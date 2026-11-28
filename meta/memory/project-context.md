@@ -5,7 +5,7 @@
 - **Target Audience:** Primary & lower secondary school students in Switzerland (PER cycles 1-8H & Cycle 3 up to 10CO in Romandie; Zyklus 1-3 in German-speaking cantons like Oberwallis / Lehrplan 21) and their teachers.
 - **Goal:** Teach CS concepts (algorithms, binary, networks, cryptography, logic) through interactive, distraction-free web applications complementing the *Décodages* and *Connected* teaching materials in French and Swiss Standard German (de-CH).
 
-## 2. Application Portfolio (25 Webapps & 2 Portals)
+## 2. Application Portfolio (34 Webapps & 2 Portals)
 - **Portals:**
   - `index.html`: Main portal with smart sticky header, on-demand search toggle, detailed/compact view switcher, and student/teacher spaces.
   - `indexC1.html`: Simplified Cycle 1 portal for young learners (4-7 years old).
@@ -30,6 +30,6 @@
 
 ## 4. Current Status & Active Focus
 - **Active Focus:** Suite-wide comprehensive audit, multi-device classroom UX (TBI, tablets, mobile, desktop), offline PWA reliability, and icon/registry compliance.
-- **Production Portfolio:** 13 production student webapps (including Machine à chiffrer, Simulateur de téléchargement, Calculatrice binaire), 6 production teacher webapps, and 6 alpha apps.
+- **Production Portfolio:** 13 production student webapps (including Machine à chiffrer, Simulateur de téléchargement, Calculatrice binaire), 6 production teacher webapps, 13 alpha student webapps, and 2 alpha teacher tools (34 webapps total).
 - **Portal & Accessibility:** Segmented detailed/compact view mode switcher (`c2_portal_view_mode`), persistent view preference, action-oriented descriptions, zero grid holes, and responsive multi-screen layout.
-- **Offline Reliability:** Service Worker cache manifest synced (`ednum-4fafad6f`, 82 offline assets). All 420 unit tests passing. Icon subset updated to 219 icons (including restored `lightbulb` and `universal-access`).
+- **Offline Reliability & Quality:** Service Worker cache manifest managed via `npm run build:sw` / `npm run check:sw`, automated unit test suite via `npm run test:unit`, and custom FontAwesome Pro subset compiled in `assets/js/fa-subset.js`.

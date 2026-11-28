@@ -1,0 +1,74 @@
+# Agent Event Log Archive (2026 Q2–Q3)
+
+*Archived milestones from April 2026 to September 2026. See [event-log.md](../event-log.md) for recent entries.*
+
+- **[2026-04-01]** [Core] Initialized repository with AGPL-3.0 license and application organization (#1).
+- **[2026-04-16]** [Tools] Launched core educational tools for binary encoding, routing, and parity (#30).
+- **[2026-04-19]** [PWA] Integrated Progressive Web App (PWA) support for offline reliability (#39).
+- **[2026-04-19]** [Accessibility] Completed deep WCAG AA audit and implemented initial fixes (#42, #46).
+- **[2026-04-19]** [Design] Implemented Glassmorphism 2.0 and unified shared confetti engine (#55).
+- **[2026-04-19]** [UX] Tablet-First UI optimizations and touch device fixes (#50, #56, #51).
+- **[2026-04-20]** [UX] Standardized audio behavior: muted by default with manual volume toggle (#60).
+- **[2026-04-20]** [Gamification] Introduced initial skin system for Automate simulator (#71, #72, #75).
+- **[2026-04-21]** [Rewards] Added "LaunchFire" rewards for perfect completions (#79, #81, #82, #83).
+- **[2026-04-22]** [Gamification] Implemented global statistics modal and ScoreManager persistence (#84).
+- **[2026-04-22]** [System] Initialized 3-layer architecture memory index (project-context, decisions, etc.).
+- **[2026-04-23]** [Architecture] Centralized audio logic into `js/audio.js`.
+- **[2026-04-24]** [UX/Pedagogy] Refined Automate simulator constraints and Routage Réseau icons/UI.
+- **[2026-04-25]** [Security] Implemented comprehensive global security/XSS mitigations (`_escapeHtml`).
+- **[2026-04-26]** [UI/UX] Replaced Automate skins modal with a sliding side drawer for accessibility.
+- **[2026-04-29]** [System] Updated `JULES.md` to restrict file modification tools to `write_to_file` only.
+- **[2026-04-30]** [Testing] Added E2E tests for `ScoreManager` and `Automate simulator`. Set up CI/CD GitHub Actions.
+- **[2026-04-30]** [Optimization] Generated FA/Lucide icon subsets, dropping full library dependency.
+- **[2026-05-01]** [UI/UX] Standardized top `.tabs` navigation. Deprecated `.nav-bar` bottom tab bars.
+- **[2026-05-02]** [UX] Enabled touch-based drag-and-drop for mobile devices (Machine à Trier).
+- **[2026-05-05]** [System] Updated memory files with Playwright, architecture, and UI/UX pattern rules.
+- **[2026-05-07]** [UX] Refactored `url-params.js` with `.unlinked` CSS class. Added QR code generation.
+- **[2026-05-09]** [Feature] Created `indexC1.html`, a simplified portal for Cycle 1 (4-7 years old).
+- **[2026-05-10]** [PWA] Introduced `scripts/generate-sw-manifest.js` for automatic SW cache generation.
+- **[2026-05-12]** [Distribution] Created `package.json` and `bin/ednum.js` to publish as `@ednum/suite-ednum`.
+- **[2026-05-14]** [Testing] Reorganized tests to `meta/tests/unit/` and `meta/tests/e2e/`.
+- **[2026-05-14]** [UX/Refactor] Redesigned Simulateur Automate "Chasse aux paires" and "Spell" modes.
+- **[2026-05-14]** [UI/UX] Replaced native `title` tooltips with custom `data-tooltip` CSS tooltips.
+- **[2026-05-14]** [Code Quality] Centralized victory streaks API to `handleStreakCelebration()` (`confetti.js`).
+- **[2026-05-15]** [Rebranding] Applied rebranding to `index.html` and `indexC1.html` (red/white palette).
+- **[2026-05-17]** [Configuration] Programmatically bulk-configured FontAwesome Pro Kit via internal PUT API.
+- **[2026-05-20]** [Security/PWA] Fixed inline XSS handlers, added toast `aria-live`, and enabled PWA `skipWaiting`.
+- **[2026-05-20]** [Quality] Cleaned up CSS `!important` declarations and added 4 E2E test suites.
+- **[2026-05-21]** [Refactor] Extracted inline styles to `assets/css/` and migrated remaining `onclick` attributes.
+- **[2026-05-22]** [Feature] Added Easy/Hard difficulty levels to Coffre-fort and excluded Password utility from scores.
+- **[2026-05-25]** [Feature] Added color mode (4 colors, 2 bits/pixel) and cooperative share links to Pixel Studio.
+- **[2026-05-25]** [Cleanup] Removed deprecated alpha app `pixels_binaires.html` (absorbed into Pixel Studio).
+- **[2026-05-27]** [Feature] Polished Pseudo-code with linear progression, neutral drone SVG, and stats modal fixes.
+- **[2026-05-27]** [Bugfix] Fixed timer races in Automate, theme dark mode transitions, and select element contrast.
+- **[2026-05-27]** [Registry] Registered Dresseur de neurones and diversified alpha application theme palettes.
+- **[2026-05-28]** [Scores] Overhauled Machine à Trier scoring: victories require complete bin clearance.
+- **[2026-05-28]** [UX] Added swap icons (↕) and onboarding hints to Réseau de tri and Automate simulator.
+- **[2026-05-28]** [Registry] Renamed Bases du pseudocode to Pseudo-code and aligned curriculum references to 9CO.
+- **[2026-05-28]** [Feature] Redesigned Ticket Vending Machine and Loudspeaker hardware panels in Pseudo-code.
+- **[2026-05-29]** [UI/A11y] Modernized Cycle 1 portal with duotone icons and integrated High Contrast toggles.
+- **[2026-05-30]** [A11y] Added keyboard grid navigation and custom grid sharing to Automate simulator.
+- **[2026-08-12]** [Scores] Harmonized ScoreManager labels, fixed attempt count tracking, and added score bars.
+- **[2026-08-19]** [Docs] Overhauled and expanded comprehensive user guides across all 14 applications (`meta/tuto/`).
+- **[2026-08-20]** [Security] Resolved VICE security alerts #74 and #75 (DOM XSS and dependency updates).
+- **[2026-08-22]** [Feature] Added classroom projection (TBI) mode with container overflow safeguards.
+- **[2026-08-24]** [Feature] Extracted Password Generator into standalone webapp and added QR Code Generator for teachers.
+- **[2026-08-26]** [PWA] Automated Service Worker manifest hashing workflow and enabled client `skipWaiting` toast.
+- **[2026-08-27]** [Design] Harmonized background gradients across all webapps using pure CSS tokens.
+- **[2026-08-27]** [CI/Testing] Added jsdom to CI workflow, refined Playwright test suite, and updated AGPL-3.0 attribution.
+- **[2026-08-28]** [Mobile/UX] Improved smartphone responsiveness across Password Generator and portal category filters.
+- **[2026-08-30]** [Docs] Updated high-DPI screenshots across all 16 applications and refreshed documentation.
+- **[2026-09-03]** [Portal] Overhauled main and Cycle 1 portals with smart sticky headers, role toggle, and Utilitaires cards.
+- **[2026-09-04]** [PWA/Apps] Added PWA install guide, promoted QR code to prod, and created Tri par insertion (10CO).
+- **[2026-09-06]** [Feature/Teacher] Launched and promoted Minuteur visuel (`time_timer.html`) to production.
+- **[2026-09-06]** [Feature/Alpha] Added Tape-Texte (Dactylo) touch typing webapp with Swiss Romand QWERTZ layout.
+- **[2026-09-06]** [A11y/Dark Mode] Audited and resolved dark mode text input contrast issues across all 26 HTML webapps.
+- **[2026-09-06]** [Security/Registry] Fixed DOM XSS alert #94 in `portal.js` and updated Swiss curriculum references.
+- **[2026-09-07]** [Memory] Consolidated and pruned the 5 canonical agent memory files.
+- **[2026-09-08]** [Polish] Added customizable audio tones to Minuteur visuel and refined Password Generator rules.
+- **[2026-09-10]** [UI/Navigation] Standardized dedicated `[←]` back buttons and clean headers across all 26 webapps.
+- **[2026-09-11]** [PWA] Bypassed Service Worker registration for web crawlers and hardened `qrcode.html`.
+- **[2026-09-13]** [Portal] Harmonized teacher tool badges (`.badge.prof`) across all cards in `portal.js`.
+- **[2026-09-16]** [Teacher/Production] Promoted Roue de la chance to production with presets and list persistence.
+- **[2026-09-17]** [Teacher/Tools] Added offline class roster import (XLS/XLSX/CSV) to Tirage au sort and created Anonymiseur.
+- **[2026-09-18]** [Compliance] Updated regulatory documentation (LIPDA/LPD, Valais DPO, LHand / eCH-0059 accessibility).

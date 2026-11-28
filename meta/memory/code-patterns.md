@@ -164,7 +164,7 @@ This document records code conventions, reusable hooks, and established project 
 - **Declarative HTML Translation:**
   - `data-i18n="app.key"`: Translates text content while caching original French fallback in `data-i18n-orig`.
   - `data-i18n-attr="title:app.title_key;aria-label:app.aria_key"`: Translates attributes separated by `;`.
-  - `data-i18n-html="app.html_key"`: Translates simple safe HTML templates (e.g. bold or emphasis).
+  - `data-i18n-html="app.html_key"`: Injects simple safe HTML templates parsed via `DOMParser` with an element allowlist (never direct `.innerHTML` assignment).
 - **Programmatic Translations in JavaScript:**
   ```javascript
   const label = I18N.t('scores.streak', 'Série de {count} !', { count: currentStreak });
