@@ -250,3 +250,103 @@ test('theme.js - Event Listeners', async (t) => {
         assert.strictEqual(window.sessionStorage.length, 0, 'sessionStorage should be empty');
     });
 });
+
+test('theme.js - Projection mode (setProjectionMode, toggle button, Escape, hook)', async (t) => {
+    const projHtml = `
+        <button id="projection-toggle-btn" title="Mode TNI/TBI" aria-label="Mode TNI/TBI">
+            <i id="icon-proj-expand"></i>
+            <i id="icon-proj-compress" style="display:none;"></i>
+            <span id="projectionToggleText" data-i18n="common.tbi_mode">Mode TNI/TBI</span>
+        </button>
+    `;
+
+    await t.test('setProjectionMode toggles body class, icons, label, attributes and data-i18n', () => {
+        const window = setupDOM(projHtml);
+        const document = window.document;
+        const btn = document.getElementById('projection-toggle-btn');
+        const expand = document.getElementById('icon-proj-expand');
+        const compress = document.getElementById('icon-proj-compress');
+        const text = document.getElementById('projectionToggleText');
+
+        assert.strictEqual(typeof window.setProjectionMode, 'function', 'window.setProjectionMode should be exposed');
+
+        window.setProjectionMode(true);
+        assert.strictEqual(document.body.classList.contains('projection'), true);
+        assert.strictEqual(expand.style.display, 'none');
+        assert.strictEqual(compress.style.display, 'inline-block');
+        assert.strictEqual(text.textContent, 'Quitter mode TNI/TBI');
+        assert.strictEqual(text.getAttribute('data-i18n'), 'common.tbi_exit');
+        assert.strictEqual(btn.getAttribute('title'), 'Quitter le mode TNI/TBI (Échap)');
+        assert.strictEqual(btn.getAttribute('aria-label'), 'Quitter le mode TNI/TBI');
+        assert.strictEqual(btn.getAttribute('aria-pressed'), 'true');
+
+        window.setProjectionMode(false);
+        assert.strictEqual(document.body.classList.contains('projection'), false);
+        assert.strictEqual(expand.style.display, 'inline-block');
+        assert.strictEqual(compress.style.display, 'none');
+        assert.strictEqual(text.textContent, 'Mode TNI/TBI');
+        assert.strictEqual(text.getAttribute('data-i18n'), 'common.tbi_mode');
+        assert.strictEqual(btn.getAttribute('title'), 'Mode TNI/TBI');
+        assert.strictEqual(btn.getAttribute('aria-label'), 'Mode TNI/TBI');
+        assert.strictEqual(btn.getAttribute('aria-pressed'), 'false');
+    });
+
+    await t.test('setProjectionMode uses window.I18N.t when available', () => {
+        const window = setupDOM(projHtml);
+        const document = window.document;
+        window.I18N = {
+            t: (key) => ({
+                'common.tbi_exit': 'DE_EXIT',
+                'common.tbi_mode': 'DE_MODE',
+                'common.tbi_exit_esc': 'DE_EXIT_ESC',
+                'common.tbi_exit_short': 'DE_EXIT_SHORT'
+            }[key] || key)
+        };
+
+        window.setProjectionMode(true);
+        assert.strictEqual(document.getElementById('projectionToggleText').textContent, 'DE_EXIT');
+        assert.strictEqual(document.getElementById('projection-toggle-btn').getAttribute('title'), 'DE_EXIT_ESC');
+        assert.strictEqual(document.getElementById('projection-toggle-btn').getAttribute('aria-label'), 'DE_EXIT_SHORT');
+
+        window.setProjectionMode(false);
+        assert.strictEqual(document.getElementById('projectionToggleText').textContent, 'DE_MODE');
+        assert.strictEqual(document.getElementById('projection-toggle-btn').getAttribute('title'), 'DE_MODE');
+        assert.strictEqual(document.getElementById('projection-toggle-btn').getAttribute('aria-label'), 'DE_MODE');
+    });
+
+    await t.test('clicking #projection-toggle-btn toggles projection mode and plays click sound', () => {
+        const window = setupDOM(projHtml);
+        const document = window.document;
+        document.dispatchEvent(new window.Event('DOMContentLoaded'));
+        const played = [];
+        window.playSound = (sound) => played.push(sound);
+
+        const btn = document.getElementById('projection-toggle-btn');
+        btn.dispatchEvent(new window.MouseEvent('click'));
+        assert.strictEqual(document.body.classList.contains('projection'), true);
+        assert.deepStrictEqual(played, ['click']);
+
+        btn.dispatchEvent(new window.MouseEvent('click'));
+        assert.strictEqual(document.body.classList.contains('projection'), false);
+        assert.deepStrictEqual(played, ['click', 'click']);
+    });
+
+    await t.test('pressing Escape exits projection mode only when active', () => {
+        const window = setupDOM(projHtml);
+        const document = window.document;
+        document.dispatchEvent(new window.Event('DOMContentLoaded'));
+        const calls = [];
+        window.__onProjectionChange = (active) => calls.push(active);
+
+        document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+        assert.strictEqual(document.body.classList.contains('projection'), false);
+        assert.deepStrictEqual(calls, [], 'Escape should not trigger setProjectionMode when not in projection mode');
+
+        window.setProjectionMode(true);
+        assert.deepStrictEqual(calls, [true]);
+
+        document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+        assert.strictEqual(document.body.classList.contains('projection'), false);
+        assert.deepStrictEqual(calls, [true, false]);
+    });
+});

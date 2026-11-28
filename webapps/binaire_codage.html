@@ -935,46 +935,6 @@
             if (e.detail?.mode === 'dec_to_bin') newDecToBin();
             else if (e.detail?.mode === 'bin_to_dec') newBinToDec();
         });
-
-        // Mode TNI/TBI / Projection
-        const elProjBtn = document.getElementById('projection-toggle-btn');
-        const elProjText = document.getElementById('projectionToggleText');
-
-        const bcT = (key, fb, vars) => (window.I18N && typeof window.I18N.t === 'function') ? window.I18N.t(key, fb, vars) : fb;
-
-        function setProjectionMode(active) {
-            if (active) {
-                document.body.classList.add('projection');
-                if (elProjText) elProjText.textContent = bcT('common.tbi_exit', 'Quitter mode TNI/TBI');
-            } else {
-                document.body.classList.remove('projection');
-                if (elProjText) elProjText.textContent = bcT('common.tbi_mode', 'Mode TNI/TBI');
-            }
-            const iconExpand = document.getElementById('icon-proj-expand');
-            const iconCompress = document.getElementById('icon-proj-compress');
-            if (iconExpand && iconCompress) {
-                iconExpand.style.display = active ? 'none' : 'inline-block';
-                iconCompress.style.display = active ? 'inline-block' : 'none';
-            }
-            if (elProjBtn) {
-                elProjBtn.setAttribute('title', active ? bcT('common.tbi_exit_esc', 'Quitter le mode TNI/TBI (Échap)') : bcT('common.tbi_mode', 'Mode TNI/TBI'));
-                elProjBtn.setAttribute('aria-label', active ? bcT('common.tbi_exit_short', 'Quitter le mode TNI/TBI') : bcT('common.tbi_mode', 'Mode TNI/TBI'));
-            }
-        }
-
-        if (elProjBtn) {
-            elProjBtn.addEventListener('click', () => {
-                const isProj = document.body.classList.contains('projection');
-                setProjectionMode(!isProj);
-                if (typeof playSound === 'function') playSound('click');
-            });
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && document.body.classList.contains('projection')) {
-                setProjectionMode(false);
-            }
-        });
     </script>
     <script src="../assets/js/url-params.js"></script>
 

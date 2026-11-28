@@ -1626,40 +1626,6 @@
             }
         });
 
-        // Mode TNI/TBI / Projection
-        const elProjBtn = document.getElementById('projection-toggle-btn');
-        function setProjectionMode(active) {
-            if (active) {
-                document.body.classList.add('projection');
-            } else {
-                document.body.classList.remove('projection');
-            }
-            const iconExpand = document.getElementById('icon-proj-expand');
-            const iconCompress = document.getElementById('icon-proj-compress');
-            if (iconExpand && iconCompress) {
-                iconExpand.style.display = active ? 'none' : 'inline-block';
-                iconCompress.style.display = active ? 'inline-block' : 'none';
-            }
-            if (elProjBtn) {
-                elProjBtn.setAttribute('title', active ? tt('common.tbi_exit_esc', 'Quitter le mode TNI/TBI (Échap)') : tt('common.tbi_mode', 'Mode TNI/TBI'));
-                elProjBtn.setAttribute('aria-label', active ? tt('common.tbi_exit_short', 'Quitter le mode TNI/TBI') : tt('common.tbi_mode', 'Mode TNI/TBI'));
-            }
-        }
-
-        if (elProjBtn) {
-            elProjBtn.addEventListener('click', () => {
-                const isProj = document.body.classList.contains('projection');
-                setProjectionMode(!isProj);
-                if (typeof playSound === 'function') playSound('click');
-            });
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && document.body.classList.contains('projection')) {
-                setProjectionMode(false);
-            }
-        });
-
         window.__onResetApp = function () {
             if (rollTimer) { clearInterval(rollTimer); rollTimer = null; }
             try {

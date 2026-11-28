@@ -15,12 +15,15 @@ const { JSDOM } = require('jsdom');
 describe('bareme.html - mathematical engine & DOM interactions', () => {
     const filePath = path.resolve(__dirname, '../../../webapps/teacher/bareme.html');
     const htmlContent = fs.readFileSync(filePath, 'utf8');
+    const themeSrc = fs.readFileSync(path.resolve(__dirname, '../../../assets/js/theme.js'), 'utf8');
 
     function createEnv() {
         const dom = new JSDOM(htmlContent, {
             runScripts: 'dangerously',
             url: 'http://localhost/webapps/teacher/bareme.html'
         });
+        dom.window.eval(themeSrc);
+        dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
         return { dom, window: dom.window, document: dom.window.document };
     }
 

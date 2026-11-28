@@ -2077,44 +2077,13 @@
         }
 
         // ==========================================
-        // PROJECTION TNI/TBI
+        // PROJECTION TNI/TBI (centralisé dans theme.js)
         // ==========================================
-        const projBtn = document.getElementById('projection-toggle-btn');
-        function setProjectionMode(active) {
-            if (active) {
-                document.body.classList.add('projection');
+        window.__onProjectionChange = function (active) {
+            if (active && typeof showToast === 'function') {
                 showToast(qt('qrcode.toast_tbi_on', 'Mode TNI/TBI activé (Échap pour quitter)'), 'info');
-            } else {
-                document.body.classList.remove('projection');
             }
-            updateProjBtnUI(active);
-        }
-
-        function updateProjBtnUI(isProj) {
-            const iconExpand = document.getElementById('icon-proj-expand');
-            const iconCompress = document.getElementById('icon-proj-compress');
-            if (iconExpand && iconCompress) {
-                iconExpand.style.display = isProj ? 'none' : 'inline-block';
-                iconCompress.style.display = isProj ? 'inline-block' : 'none';
-            }
-            if (projBtn) {
-                projBtn.setAttribute('title', isProj ? qt('common.tbi_exit_esc', 'Quitter le mode TNI/TBI (Échap)') : qt('common.tbi_mode', 'Mode TNI/TBI'));
-                projBtn.setAttribute('aria-label', isProj ? qt('common.tbi_exit_short', 'Quitter le mode TNI/TBI') : qt('common.tbi_mode', 'Mode TNI/TBI'));
-            }
-        }
-
-        if (projBtn) {
-            projBtn.addEventListener('click', () => {
-                const isProj = document.body.classList.contains('projection');
-                setProjectionMode(!isProj);
-            });
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && document.body.classList.contains('projection')) {
-                setProjectionMode(false);
-            }
-        });
+        };
 
         // Reset
         function resetAll() {

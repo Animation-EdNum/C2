@@ -10,6 +10,7 @@ const RosterImport = require('../../../assets/js/roster-import.js');
 
 const htmlPath = path.resolve(__dirname, '../../../webapps/teacher/tirage.html');
 const htmlSrc = fs.readFileSync(htmlPath, 'utf-8');
+const themeSrc = fs.readFileSync(path.resolve(__dirname, '../../../assets/js/theme.js'), 'utf-8');
 
 function setupDOM() {
     const dom = new JSDOM(htmlSrc, {
@@ -21,6 +22,7 @@ function setupDOM() {
     dom.window.RosterImport = RosterImport;
     dom.window.URL.createObjectURL = () => 'blob:mock-download-url';
     dom.window.URL.revokeObjectURL = () => {};
+    dom.window.eval(themeSrc);
 
     return new Promise(resolve => {
         setTimeout(() => {

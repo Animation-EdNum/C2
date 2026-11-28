@@ -2117,7 +2117,7 @@
 
             // --- INITIALISATION DES NIVEAUX ---
             function initLevelSelect() {
-                levelSelect.innerHTML = '';
+                levelSelect.replaceChildren();
                 LEVELS.forEach((lvl, i) => {
                     const opt = document.createElement('option');
                     opt.value = i;
@@ -2148,7 +2148,7 @@
             const keyElementMap = {}; // id -> element
 
             function buildKeyboard() {
-                visualKeyboard.innerHTML = '';
+                visualKeyboard.replaceChildren();
                 getKeyboardRows().forEach(row => {
                     const rowEl = document.createElement('div');
                     rowEl.className = 'keyboard-row';
@@ -2177,39 +2177,33 @@
                 });
             }
 
-            function unescapeBasicHtml(str) {
-                return String(str)
-                    .replace(/&lt;/g, '<')
-                    .replace(/&gt;/g, '>')
-                    .replace(/&quot;/g, '"')
-                    .replace(/&#39;/g, "'")
-                    .replace(/&amp;/g, '&');
-            }
-
             function setRichHintContent(el, iconName, rawStr) {
-                if (!el) return;
-                el.textContent = '';
+                if (!el) {
+                    return;
+                }
+                el.replaceChildren();
                 if (iconName) {
                     const ic = document.createElement('i');
                     ic.setAttribute('data-fa', iconName);
                     el.append(ic, document.createTextNode(' '));
                 }
-                const tokenRe = /<(strong|span class="kbd-chip")>(.*?)<\/(strong|span)>/g;
-                let last = 0;
-                let m;
-                while ((m = tokenRe.exec(rawStr)) !== null) {
-                    if (m.index > last) {
-                        el.appendChild(document.createTextNode(unescapeBasicHtml(rawStr.slice(last, m.index))));
+                const doc = new DOMParser().parseFromString(String(rawStr ?? ''), 'text/html');
+                for (const node of doc.body.childNodes) {
+                    if (node.nodeType === Node.TEXT_NODE) {
+                        el.appendChild(document.createTextNode(node.textContent));
+                    } else if (node.nodeType === Node.ELEMENT_NODE) {
+                        const tag = node.tagName.toLowerCase();
+                        if (tag === 'strong') {
+                            const strong = document.createElement('strong');
+                            strong.textContent = node.textContent;
+                            el.appendChild(strong);
+                        } else if (tag === 'span' && node.classList.contains('kbd-chip')) {
+                            const chip = document.createElement('span');
+                            chip.className = 'kbd-chip';
+                            chip.textContent = node.textContent;
+                            el.appendChild(chip);
+                        }
                     }
-                    const tag = m[1].startsWith('span') ? 'span' : 'strong';
-                    const node = document.createElement(tag);
-                    if (tag === 'span') node.className = 'kbd-chip';
-                    node.textContent = unescapeBasicHtml(m[2]);
-                    el.appendChild(node);
-                    last = tokenRe.lastIndex;
-                }
-                if (last < rawStr.length) {
-                    el.appendChild(document.createTextNode(unescapeBasicHtml(rawStr.slice(last))));
                 }
             }
 
@@ -2262,7 +2256,7 @@
             // --- RENDU DU TEXTE D'EXERCICE ---
             function renderText() {
                 const text = LEVELS[currentLevelIdx].text;
-                textDisplay.innerHTML = '';
+                textDisplay.replaceChildren();
 
                 for (let i = 0; i < text.length; i++) {
                     const char = text[i];
@@ -3165,7 +3159,7 @@
                 let totalAcc = 0;
 
                 if (dactyloScoresTableBody) {
-                    dactyloScoresTableBody.innerHTML = '';
+                    dactyloScoresTableBody.replaceChildren();
 
                     LEVELS.forEach((lvl, idx) => {
                         const tr = document.createElement('tr');

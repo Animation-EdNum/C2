@@ -1785,36 +1785,20 @@
             }
         });
 
-        // Mode TNI / Plein écran
-        const projBtn = document.getElementById('projection-toggle-btn');
-        function setProjectionMode(active) {
-            const isProj = document.body.classList.toggle('projection', active);
-            const iconExpand = document.getElementById('icon-proj-expand');
-            const iconCompress = document.getElementById('icon-proj-compress');
-            if (iconExpand && iconCompress) {
-                iconExpand.style.display = isProj ? 'none' : 'inline-block';
-                iconCompress.style.display = isProj ? 'inline-block' : 'none';
+        // Mode TNI / Plein écran (centralisé dans theme.js)
+        window.__onProjectionChange = function () {
+            if (window.fa?.createIcons) {
+                window.fa.createIcons();
             }
-            if (projBtn) {
-                projBtn.setAttribute('title', isProj ? bt('bareme.tbi_exit_esc', 'Quitter le mode TNI (Échap)') : bt('bareme.tbi_mode', 'Mode TNI/Plein écran (F)'));
-                projBtn.setAttribute('aria-label', isProj ? bt('bareme.tbi_exit', 'Quitter le mode TNI') : bt('bareme.tbi_aria', 'Mode TNI/Plein écran'));
-            }
-            if (window.fa?.createIcons) window.fa.createIcons();
             updateAll();
-        }
-
-        if (projBtn) {
-            projBtn.addEventListener('click', () => {
-                setProjectionMode(!document.body.classList.contains('projection'));
-            });
-        }
+        };
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && document.body.classList.contains('projection')) {
-                setProjectionMode(false);
-            } else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+            if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
                 e.preventDefault();
-                setProjectionMode(!document.body.classList.contains('projection'));
+                if (typeof window.setProjectionMode === 'function') {
+                    window.setProjectionMode(!document.body.classList.contains('projection'));
+                }
             }
         });
 
@@ -1876,7 +1860,6 @@
             window.updateAll = updateAll;
             window.getShareUrl = getShareUrl;
             window.loadFromUrlParams = loadFromUrlParams;
-            window.setProjectionMode = setProjectionMode;
             window.getOptimalScreenGroups = getOptimalScreenGroups;
             window.exportImage = exportImage;
         }
@@ -1889,7 +1872,6 @@
                 updateAll,
                 getShareUrl,
                 loadFromUrlParams,
-                setProjectionMode,
                 getOptimalScreenGroups
             };
         }

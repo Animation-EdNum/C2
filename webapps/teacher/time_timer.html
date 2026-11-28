@@ -2264,223 +2264,145 @@
             }
 
             // Synthesized sounds
-            function playZenChime(isTest = false) {
-                if (isMuted) return;
-                try {
-                    const ctx = getAudioContext();
-                    if (!ctx) return;
-                    const now = ctx.currentTime;
+            const SOUND_PRESETS = {
+                zen: {
+                    testDurationMs: 2700,
                     // Harmonious pentatonic chime (F4, A4, C5, E5, A5)
-                    const notes = [349.23, 440.00, 523.25, 659.25, 880.00];
-                    notes.forEach((freq, idx) => {
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(freq, now + idx * 0.12);
-
-                        gain.gain.setValueAtTime(0.0001, now + idx * 0.12);
-                        gain.gain.linearRampToValueAtTime(0.18, now + idx * 0.12 + 0.04);
-                        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 2.5);
-
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-
-                        osc.start(now + idx * 0.12);
-                        osc.stop(now + idx * 0.12 + 2.6);
-
-                        if (isTest) {
-                            activeTestWebAudioNodes.push(osc);
-                        }
-                    });
-                    if (isTest) {
-                        activeTestTimeout = setTimeout(() => {
-                            stopAllTestSounds();
-                        }, 2700);
-                    }
-                } catch (e) { console.error(e); }
-            }
-
-            function playSchoolBell(isTest = false) {
-                if (isMuted) return;
-                try {
-                    const ctx = getAudioContext();
-                    if (!ctx) return;
-                    const now = ctx.currentTime;
+                    notes: [349.23, 440.00, 523.25, 659.25, 880.00].map((freq, idx) => ({
+                        freq,
+                        delay: idx * 0.12,
+                        type: 'sine',
+                        initialGain: 0.0001,
+                        peakGain: 0.18,
+                        attack: 0.04,
+                        endGain: 0.0001,
+                        decay: 2.5,
+                        stopAt: 2.6
+                    }))
+                },
+                bell: {
+                    testDurationMs: 2000,
                     // Bell with slight frequency beating (784Hz + 788Hz)
-                    [784, 788, 1568].forEach((freq, i) => {
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        osc.type = i === 2 ? 'sine' : 'triangle';
-                        osc.frequency.setValueAtTime(freq, now);
-
-                        gain.gain.setValueAtTime(0.16, now);
-                        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
-
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-
-                        osc.start(now);
-                        osc.stop(now + 1.9);
-
-                        if (isTest) {
-                            activeTestWebAudioNodes.push(osc);
-                        }
-                    });
-                    if (isTest) {
-                        activeTestTimeout = setTimeout(() => {
-                            stopAllTestSounds();
-                        }, 2000);
-                    }
-                } catch (e) { console.error(e); }
-            }
-
-            function playDingDong(isTest = false) {
-                if (isMuted) return;
-                try {
-                    const ctx = getAudioContext();
-                    if (!ctx) return;
-                    const now = ctx.currentTime;
+                    notes: [
+                        { freq: 784, delay: 0, type: 'triangle', initialGain: 0.16, endGain: 0.001, decay: 1.8, stopAt: 1.9 },
+                        { freq: 788, delay: 0, type: 'triangle', initialGain: 0.16, endGain: 0.001, decay: 1.8, stopAt: 1.9 },
+                        { freq: 1568, delay: 0, type: 'sine', initialGain: 0.16, endGain: 0.001, decay: 1.8, stopAt: 1.9 }
+                    ]
+                },
+                dingdong: {
+                    testDurationMs: 1800,
                     // Ding (E5) then Dong (C5)
-                    [[659.25, 0], [523.25, 0.4]].forEach(([freq, delay]) => {
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(freq, now + delay);
+                    notes: [
+                        { freq: 659.25, delay: 0, type: 'sine', initialGain: 0.001, peakGain: 0.2, attack: 0.02, endGain: 0.001, decay: 1.2, stopAt: 1.3 },
+                        { freq: 523.25, delay: 0.4, type: 'sine', initialGain: 0.001, peakGain: 0.2, attack: 0.02, endGain: 0.001, decay: 1.2, stopAt: 1.3 }
+                    ]
+                },
+                beeps: {
+                    testDurationMs: 600,
+                    notes: [0, 0.18, 0.36].map((delay) => ({
+                        freq: 880,
+                        delay,
+                        type: 'square',
+                        initialGain: 0.08,
+                        endGain: 0.001,
+                        decay: 0.1,
+                        stopAt: 0.12
+                    }))
+                },
+                warning_loud: {
+                    testDurationMs: 1800,
+                    allowWhenMutedTest: true,
+                    // Bright, resonant 3-tone ascending alert chime (D5, G5, C6)
+                    notes: [
+                        { freq: 587.33, delay: 0, gain: 0.26, dur: 0.7 },
+                        { freq: 783.99, delay: 0.18, gain: 0.30, dur: 0.8 },
+                        { freq: 1046.50, delay: 0.36, gain: 0.36, dur: 1.4 }
+                    ].flatMap(({ freq, delay, gain, dur }) => [1, 2].map((mult) => ({
+                        freq: freq * mult,
+                        delay,
+                        type: mult === 1 ? 'triangle' : 'sine',
+                        initialGain: 0.001,
+                        peakGain: mult === 1 ? gain : gain * 0.3,
+                        attack: 0.015,
+                        endGain: 0.001,
+                        decay: dur,
+                        stopAt: dur + 0.1
+                    })))
+                },
+                warning_discrete: {
+                    testDurationMs: 1000,
+                    allowWhenMutedTest: true,
+                    // Soft double chime (A4, C5)
+                    notes: [440, 523.25].map((freq, i) => ({
+                        freq,
+                        delay: i * 0.15,
+                        type: 'sine',
+                        initialGain: 0.001,
+                        peakGain: 0.12,
+                        attack: 0.02,
+                        endGain: 0.001,
+                        decay: 0.6,
+                        stopAt: 0.7
+                    }))
+                }
+            };
 
-                        gain.gain.setValueAtTime(0.001, now + delay);
-                        gain.gain.linearRampToValueAtTime(0.2, now + delay + 0.02);
-                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 1.2);
-
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-
-                        osc.start(now + delay);
-                        osc.stop(now + delay + 1.3);
-
-                        if (isTest) {
-                            activeTestWebAudioNodes.push(osc);
-                        }
-                    });
-                    if (isTest) {
-                        activeTestTimeout = setTimeout(() => {
-                            stopAllTestSounds();
-                        }, 1800);
-                    }
-                } catch (e) { console.error(e); }
-            }
-
-            function playBeeps(isTest = false) {
-                if (isMuted) return;
-                try {
-                    const ctx = getAudioContext();
-                    if (!ctx) return;
-                    const now = ctx.currentTime;
-                    [0, 0.18, 0.36].forEach(delay => {
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        osc.type = 'square';
-                        osc.frequency.setValueAtTime(880, now + delay);
-
-                        gain.gain.setValueAtTime(0.08, now + delay);
-                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.1);
-
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-
-                        osc.start(now + delay);
-                        osc.stop(now + delay + 0.12);
-
-                        if (isTest) {
-                            activeTestWebAudioNodes.push(osc);
-                        }
-                    });
-                    if (isTest) {
-                        activeTestTimeout = setTimeout(() => {
-                            stopAllTestSounds();
-                        }, 600);
-                    }
-                } catch (e) { console.error(e); }
-            }
-
-            function playWarningSound(isTest = false) {
-                if (isMuted && !isTest) {
+            function playTonePreset(presetKey, isTest = false, timeoutTarget = 'main') {
+                const preset = SOUND_PRESETS[presetKey];
+                if (!preset) {
+                    return;
+                }
+                if (isMuted && !(preset.allowWhenMutedTest && isTest)) {
                     return;
                 }
                 try {
                     const ctx = getAudioContext();
-                    if (!ctx) return;
+                    if (!ctx) {
+                        return;
+                    }
                     const now = ctx.currentTime;
-                    const tone = settings.warningSoundType || 'discrete';
+                    preset.notes.forEach((note) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        const startTime = now + note.delay;
 
-                    if (tone === 'loud') {
-                        // Much less discreet: bright, resonant 3-tone ascending alert chime (D5, G5, C6)
-                        const notes = [
-                            { freq: 587.33, delay: 0, gain: 0.26, dur: 0.7 },      // D5
-                            { freq: 783.99, delay: 0.18, gain: 0.30, dur: 0.8 },   // G5
-                            { freq: 1046.50, delay: 0.36, gain: 0.36, dur: 1.4 }  // C6 (bright, carrying)
-                        ];
+                        osc.type = note.type;
+                        osc.frequency.setValueAtTime(note.freq, startTime);
 
-                        notes.forEach(({ freq, delay, gain: maxGain, dur }) => {
-                            [1, 2].forEach(mult => {
-                                const osc = ctx.createOscillator();
-                                const gain = ctx.createGain();
-                                osc.type = mult === 1 ? 'triangle' : 'sine';
-                                osc.frequency.setValueAtTime(freq * mult, now + delay);
-
-                                const g = mult === 1 ? maxGain : maxGain * 0.3;
-                                gain.gain.setValueAtTime(0.001, now + delay);
-                                gain.gain.linearRampToValueAtTime(g, now + delay + 0.015);
-                                gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
-
-                                osc.connect(gain);
-                                gain.connect(ctx.destination);
-
-                                osc.start(now + delay);
-                                osc.stop(now + delay + dur + 0.1);
-
-                                if (isTest) {
-                                    activeTestWebAudioNodes.push(osc);
-                                }
-                            });
-                        });
-
-                        if (isTest) {
-                            activeTestWarningTimeout = setTimeout(() => {
-                                stopAllTestSounds();
-                            }, 1800);
+                        gain.gain.setValueAtTime(note.initialGain, startTime);
+                        if (note.attack && note.peakGain !== undefined) {
+                            gain.gain.linearRampToValueAtTime(note.peakGain, startTime + note.attack);
                         }
-                    } else {
-                        // Discrete version (default): soft double chime (A4, C5)
-                        [440, 523.25].forEach((freq, i) => {
-                            const osc = ctx.createOscillator();
-                            const gain = ctx.createGain();
-                            osc.type = 'sine';
-                            osc.frequency.setValueAtTime(freq, now + i * 0.15);
+                        gain.gain.exponentialRampToValueAtTime(note.endGain, startTime + note.decay);
 
-                            gain.gain.setValueAtTime(0.001, now + i * 0.15);
-                            gain.gain.linearRampToValueAtTime(0.12, now + i * 0.15 + 0.02);
-                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.15 + 0.6);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
 
-                            osc.connect(gain);
-                            gain.connect(ctx.destination);
-
-                            osc.start(now + i * 0.15);
-                            osc.stop(now + i * 0.15 + 0.7);
-
-                            if (isTest) {
-                                activeTestWebAudioNodes.push(osc);
-                            }
-                        });
+                        osc.start(startTime);
+                        osc.stop(startTime + note.stopAt);
 
                         if (isTest) {
-                            activeTestWarningTimeout = setTimeout(() => {
-                                stopAllTestSounds();
-                            }, 1000);
+                            activeTestWebAudioNodes.push(osc);
+                        }
+                    });
+                    if (isTest) {
+                        const timerId = setTimeout(() => {
+                            stopAllTestSounds();
+                        }, preset.testDurationMs);
+                        if (timeoutTarget === 'warning') {
+                            activeTestWarningTimeout = timerId;
+                        } else {
+                            activeTestTimeout = timerId;
                         }
                     }
                 } catch (e) {
                     console.error(e);
                 }
+            }
+
+            function playWarningSound(isTest = false) {
+                const presetKey = settings.warningSoundType === 'loud' ? 'warning_loud' : 'warning_discrete';
+                playTonePreset(presetKey, isTest, 'warning');
             }
 
             function playTickSound() {
@@ -2584,16 +2506,16 @@
                     }
                 }
                 // Fallback to zen chime if custom audio fails or is missing
-                playZenChime(isTest);
+                playTonePreset('zen', isTest);
             }
 
             function playEndSound() {
                 const soundType = soundSelect.value;
-                if (soundType === 'zen') playZenChime(false);
-                else if (soundType === 'bell') playSchoolBell(false);
-                else if (soundType === 'dingdong') playDingDong(false);
-                else if (soundType === 'beeps') playBeeps(false);
-                else if (soundType === 'custom') playCustomSound(false);
+                if (soundType === 'custom') {
+                    playCustomSound(false);
+                } else if (SOUND_PRESETS[soundType]) {
+                    playTonePreset(soundType, false);
+                }
             }
 
             if (testSoundBtn) {
@@ -2629,11 +2551,11 @@
                     updateTestSoundBtnUI(true);
 
                     const soundType = soundSelect.value;
-                    if (soundType === 'zen') playZenChime(true);
-                    else if (soundType === 'bell') playSchoolBell(true);
-                    else if (soundType === 'dingdong') playDingDong(true);
-                    else if (soundType === 'beeps') playBeeps(true);
-                    else if (soundType === 'custom') playCustomSound(true);
+                    if (soundType === 'custom') {
+                        playCustomSound(true);
+                    } else if (SOUND_PRESETS[soundType]) {
+                        playTonePreset(soundType, true);
+                    }
                 });
             }
 
@@ -2861,8 +2783,8 @@
 
             // Build Clock Dial (Ticks & Numbers)
             function buildClockDial() {
-                tickMarksGroup.innerHTML = '';
-                dialNumbersGroup.innerHTML = '';
+                tickMarksGroup.replaceChildren();
+                dialNumbersGroup.replaceChildren();
 
                 const isCounterClockwise = settings.direction === 'counter-clockwise';
                 const isRainbow = settings.color === 'rainbow';
@@ -3532,12 +3454,12 @@
                 } else if (e.key === '-' || e.key === 'ArrowDown') {
                     adjustSeconds(-60);
                 } else if (e.key === 't' || e.key === 'T' || e.key === 'f' || e.key === 'F') {
-                    if (projBtn) projBtn.click();
+                    if (projBtn) {
+                        projBtn.click();
+                    }
                 } else if (e.key === 'Escape') {
                     if (!celebrationOverlay.classList.contains('hidden')) {
                         hideCelebration();
-                    } else if (document.body.classList.contains('projection')) {
-                        setProjectionMode(false);
                     }
                 }
             });
@@ -3549,36 +3471,6 @@
                     requestWakeLock();
                 }
             });
-
-            // Mode TNI/TBI / Projection
-            function setProjectionMode(active) {
-                if (active) {
-                    document.body.classList.add('projection');
-                } else {
-                    document.body.classList.remove('projection');
-                }
-                updateProjectionUI(active);
-            }
-
-            function updateProjectionUI(isProj) {
-                const iconExpand = document.getElementById('icon-proj-expand');
-                const iconCompress = document.getElementById('icon-proj-compress');
-                if (iconExpand && iconCompress) {
-                    iconExpand.style.display = isProj ? 'none' : 'inline-block';
-                    iconCompress.style.display = isProj ? 'inline-block' : 'none';
-                }
-                if (projBtn) {
-                    projBtn.setAttribute('title', isProj ? tmt('common.tbi_exit_esc', 'Quitter le mode TNI/TBI (Échap)') : tmt('common.tbi_mode', 'Mode TNI/TBI'));
-                    projBtn.setAttribute('aria-label', isProj ? tmt('common.tbi_exit_short', 'Quitter le mode TNI/TBI') : tmt('common.tbi_mode', 'Mode TNI/TBI'));
-                }
-            }
-
-            if (projBtn) {
-                projBtn.addEventListener('click', () => {
-                    const isProj = document.body.classList.contains('projection');
-                    setProjectionMode(!isProj);
-                });
-            }
 
             // Options Drawer Toggle
             optionsToggleBtn.addEventListener('click', () => {

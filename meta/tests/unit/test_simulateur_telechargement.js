@@ -8,6 +8,8 @@ const path = require('path');
 const { JSDOM } = require('jsdom');
 
 const filePath = path.resolve(__dirname, '../../../webapps/simulateur_telechargement.html');
+const themePath = path.resolve(__dirname, '../../../assets/js/theme.js');
+const themeSrc = fs.readFileSync(themePath, 'utf8');
 
 function setupDOM() {
     const html = fs.readFileSync(filePath, 'utf8');
@@ -15,6 +17,7 @@ function setupDOM() {
         runScripts: 'dangerously',
         url: 'http://localhost/webapps/simulateur_telechargement.html'
     });
+    dom.window.eval(themeSrc);
     dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
     return dom.window;
 }

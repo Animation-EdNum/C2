@@ -1895,60 +1895,107 @@
         ---------------------------------------------------- */
         function initCanalsUI() {
             const container = document.getElementById('canalsContainer');
-            if (!container) return;
-            container.innerHTML = '';
+            if (!container) {
+                return;
+            }
+            container.replaceChildren();
+
+            const unitS = st('simulateur_telechargement.unit_s', 's');
+            const guessPrefixText = st('simulateur_telechargement.guess_prefix', 'Je pense que c\'est :');
+            const guessOptions = [
+                { type: 'texte', emoji: '📄', label: st('simulateur_telechargement.media_texte_name', 'Texte') },
+                { type: 'image', emoji: '🖼️', label: st('simulateur_telechargement.media_image_name', 'Image') },
+                { type: 'audio', emoji: '🎵', label: st('simulateur_telechargement.media_audio_name', 'Audio') },
+                { type: 'video', emoji: '🎬', label: st('simulateur_telechargement.media_video_name', 'Vidéo') }
+            ];
 
             state.canals.forEach(c => {
                 const startLbl = st('simulateur_telechargement.start_canal_aria', `Démarrer le canal ${c.id}`, { id: c.id });
-                const tTxt = st('simulateur_telechargement.media_texte_name', 'Texte');
-                const tImg = st('simulateur_telechargement.media_image_name', 'Image');
-                const tAud = st('simulateur_telechargement.media_audio_name', 'Audio');
-                const tVid = st('simulateur_telechargement.media_video_name', 'Vidéo');
                 const card = document.createElement('div');
                 card.className = 'canal-card';
                 card.id = `canalCard-${c.id}`;
 
-                card.innerHTML = `
-                    <div class="canal-number" id="canalNum-${c.id}">${c.id}</div>
-                    <button type="button" class="canal-play-btn" id="playBtn-${c.id}" title="${startLbl}" aria-label="${startLbl}">
-                        <i data-fa="play"></i>
-                    </button>
-                    <div class="progress-block">
-                        <div class="progress-info">
-                            <span id="sizeLabel-${c.id}">${formatCanalSize(0)}</span>
-                            <span id="timeLabel-${c.id}">0,0 ${st('simulateur_telechargement.unit_s', 's')}</span>
-                        </div>
-                        <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" id="progressTrack-${c.id}">
-                            <div class="progress-fill" id="progressFill-${c.id}"></div>
-                        </div>
-                    </div>
-                    <div class="guess-block" id="guessBlock-${c.id}">
-                        <span style="font-size:0.82rem;font-weight:700;margin-right:0.2rem;color:var(--text-light);">${st('simulateur_telechargement.guess_prefix', 'Je pense que c\'est :')}</span>
-                        <button type="button" class="guess-btn" data-guess="texte" title="${tTxt}">📄 ${tTxt}</button>
-                        <button type="button" class="guess-btn" data-guess="image" title="${tImg}">🖼️ ${tImg}</button>
-                        <button type="button" class="guess-btn" data-guess="audio" title="${tAud}">🎵 ${tAud}</button>
-                        <button type="button" class="guess-btn" data-guess="video" title="${tVid}">🎬 ${tVid}</button>
-                    </div>
-                    <div class="verdict-block" id="verdictBlock-${c.id}">
-                        <div class="revealed-pill" id="revealedPill-${c.id}"></div>
-                    </div>
-                `;
+                const canalNum = document.createElement('div');
+                canalNum.className = 'canal-number';
+                canalNum.id = `canalNum-${c.id}`;
+                canalNum.textContent = String(c.id);
 
-                container.appendChild(card);
-
-                // Événements du canal
-                const playBtn = card.querySelector(`#playBtn-${c.id}`);
+                const playBtn = document.createElement('button');
+                playBtn.type = 'button';
+                playBtn.className = 'canal-play-btn';
+                playBtn.id = `playBtn-${c.id}`;
+                playBtn.setAttribute('title', startLbl);
+                playBtn.setAttribute('aria-label', startLbl);
+                setBtnIconAndLabel(playBtn, 'play');
                 playBtn.addEventListener('click', () => toggleCanal(c.id));
 
-                // Boutons de prédiction élève : validation immédiate au clic !
-                const guessBtns = card.querySelectorAll('.guess-btn');
-                guessBtns.forEach(btn => {
+                const progressBlock = document.createElement('div');
+                progressBlock.className = 'progress-block';
+
+                const progressInfo = document.createElement('div');
+                progressInfo.className = 'progress-info';
+
+                const sizeLabel = document.createElement('span');
+                sizeLabel.id = `sizeLabel-${c.id}`;
+                sizeLabel.textContent = formatCanalSize(0);
+
+                const timeLabel = document.createElement('span');
+                timeLabel.id = `timeLabel-${c.id}`;
+                timeLabel.textContent = `0,0 ${unitS}`;
+
+                progressInfo.append(sizeLabel, timeLabel);
+
+                const progressTrack = document.createElement('div');
+                progressTrack.className = 'progress-track';
+                progressTrack.setAttribute('role', 'progressbar');
+                progressTrack.setAttribute('aria-valuenow', '0');
+                progressTrack.setAttribute('aria-valuemin', '0');
+                progressTrack.setAttribute('aria-valuemax', '100');
+                progressTrack.id = `progressTrack-${c.id}`;
+
+                const progressFill = document.createElement('div');
+                progressFill.className = 'progress-fill';
+                progressFill.id = `progressFill-${c.id}`;
+                progressTrack.appendChild(progressFill);
+
+                progressBlock.append(progressInfo, progressTrack);
+
+                const guessBlock = document.createElement('div');
+                guessBlock.className = 'guess-block';
+                guessBlock.id = `guessBlock-${c.id}`;
+
+                const guessPrefix = document.createElement('span');
+                guessPrefix.style.cssText = 'font-size:0.82rem;font-weight:700;margin-right:0.2rem;color:var(--text-light);';
+                guessPrefix.textContent = guessPrefixText;
+                guessBlock.appendChild(guessPrefix);
+
+                guessOptions.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'guess-btn';
+                    btn.setAttribute('data-guess', opt.type);
+                    btn.setAttribute('title', opt.label);
+                    btn.textContent = `${opt.emoji} ${opt.label}`;
                     btn.addEventListener('click', () => {
-                        if (c.isRevealed) return;
-                        const guessType = btn.getAttribute('data-guess');
-                        makeGuessAndValidate(c.id, guessType);
+                        if (c.isRevealed) {
+                            return;
+                        }
+                        makeGuessAndValidate(c.id, opt.type);
                     });
+                    guessBlock.appendChild(btn);
                 });
+
+                const verdictBlock = document.createElement('div');
+                verdictBlock.className = 'verdict-block';
+                verdictBlock.id = `verdictBlock-${c.id}`;
+
+                const revealedPill = document.createElement('div');
+                revealedPill.className = 'revealed-pill';
+                revealedPill.id = `revealedPill-${c.id}`;
+                verdictBlock.appendChild(revealedPill);
+
+                card.append(canalNum, playBtn, progressBlock, guessBlock, verdictBlock);
+                container.appendChild(card);
             });
 
             window.fa?.createIcons?.();
@@ -2272,11 +2319,16 @@
             const gridMo = document.getElementById('gridMo');
             const gridGo = document.getElementById('gridGo');
 
-            if (!gridKo || !gridMo || !gridGo) return;
+            if (!gridKo || !gridMo || !gridGo) {
+                return;
+            }
 
-            gridKo.innerHTML = '';
-            gridMo.innerHTML = '';
-            gridGo.innerHTML = '';
+            gridKo.replaceChildren();
+            gridMo.replaceChildren();
+            gridGo.replaceChildren();
+
+            const etaLabelText = st('simulateur_telechargement.lab_eta_label', 'Temps estimé :');
+            const simBtnText = st('simulateur_telechargement.lab_btn_sim', 'Simuler le téléchargement');
 
             FICHE2_OBJECTS.forEach(obj => {
                 const tObj = getFiche2Text(obj);
@@ -2284,30 +2336,62 @@
                 card.className = 'object-card';
                 card.id = `objCard-${obj.id}`;
 
-                card.innerHTML = `
-                    <div class="object-card-header">
-                        <span class="object-title">${obj.icon} ${tObj.title}</span>
-                        <span class="object-size-badge">${tObj.sizeDisplay}</span>
-                    </div>
-                    <p style="font-size:0.83rem;color:var(--text-light);margin:0;">${tObj.desc}</p>
-                    <div class="object-eta-box">
-                        <span>${st('simulateur_telechargement.lab_eta_label', 'Temps estimé :')}</span>
-                        <span class="object-eta-time" id="eta-${obj.id}">...</span>
-                    </div>
-                    <div class="progress-track" style="height:14px;display:none;margin-top:0.35rem;" id="simTrack-${obj.id}">
-                        <div class="progress-fill" id="simFill-${obj.id}"></div>
-                    </div>
-                    <div class="sim-live-status" id="simStatus-${obj.id}" style="display:none;margin-top:0.25rem;"></div>
-                    <button type="button" class="object-sim-btn" id="simBtn-${obj.id}">
-                        <i data-fa="download"></i> ${st('simulateur_telechargement.lab_btn_sim', 'Simuler le téléchargement')}
-                    </button>
-                `;
+                const header = document.createElement('div');
+                header.className = 'object-card-header';
+
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'object-title';
+                titleSpan.textContent = `${obj.icon} ${tObj.title}`;
+
+                const sizeBadge = document.createElement('span');
+                sizeBadge.className = 'object-size-badge';
+                sizeBadge.textContent = tObj.sizeDisplay;
+
+                header.append(titleSpan, sizeBadge);
+
+                const descP = document.createElement('p');
+                descP.style.cssText = 'font-size:0.83rem;color:var(--text-light);margin:0;';
+                descP.textContent = tObj.desc;
+
+                const etaBox = document.createElement('div');
+                etaBox.className = 'object-eta-box';
+
+                const etaLbl = document.createElement('span');
+                etaLbl.textContent = etaLabelText;
+
+                const etaTime = document.createElement('span');
+                etaTime.className = 'object-eta-time';
+                etaTime.id = `eta-${obj.id}`;
+                etaTime.textContent = '...';
+
+                etaBox.append(etaLbl, etaTime);
+
+                const simTrack = document.createElement('div');
+                simTrack.className = 'progress-track';
+                simTrack.style.cssText = 'height:14px;display:none;margin-top:0.35rem;';
+                simTrack.id = `simTrack-${obj.id}`;
+
+                const simFill = document.createElement('div');
+                simFill.className = 'progress-fill';
+                simFill.id = `simFill-${obj.id}`;
+                simTrack.appendChild(simFill);
+
+                const simStatus = document.createElement('div');
+                simStatus.className = 'sim-live-status';
+                simStatus.id = `simStatus-${obj.id}`;
+                simStatus.style.cssText = 'display:none;margin-top:0.25rem;';
+
+                const simBtn = document.createElement('button');
+                simBtn.type = 'button';
+                simBtn.className = 'object-sim-btn';
+                simBtn.id = `simBtn-${obj.id}`;
+                setBtnIconAndLabel(simBtn, 'download', simBtnText);
+                simBtn.addEventListener('click', () => simulateObjectDownload(obj));
+
+                card.append(header, descP, etaBox, simTrack, simStatus, simBtn);
 
                 const targetGrid = obj.category === 'ko' ? gridKo : (obj.category === 'mo' ? gridMo : gridGo);
                 targetGrid.appendChild(card);
-
-                const simBtn = card.querySelector(`#simBtn-${obj.id}`);
-                simBtn.addEventListener('click', () => simulateObjectDownload(obj));
             });
 
             updateObjectCalculations();
@@ -2472,7 +2556,9 @@
         ---------------------------------------------------- */
         function openMediaModal(mediaKey) {
             const mediaRaw = MEDIAS_CONFIG[mediaKey];
-            if (!mediaRaw) return;
+            if (!mediaRaw) {
+                return;
+            }
             const media = getMediaText(mediaRaw);
 
             document.getElementById('modalTitle').textContent = `${media.icon} ${media.name}`;
@@ -2480,21 +2566,41 @@
             document.getElementById('modalDescription').textContent = media.description;
 
             const illu = document.getElementById('modalIllustration');
-            illu.innerHTML = getSvgIllustration(mediaKey);
+            if (illu) {
+                const svgEl = getSvgIllustration(mediaKey);
+                if (svgEl) {
+                    illu.replaceChildren(svgEl);
+                } else {
+                    illu.replaceChildren();
+                }
+            }
 
             const stats = document.getElementById('modalStatsBox');
             const uS = st('simulateur_telechargement.unit_s', 's');
-            stats.innerHTML = `
-                <div style="display:flex;justify-content:space-between;margin-bottom:0.35rem;">
-                    <strong>${st('simulateur_telechargement.modal_est_size', 'Taille estimée :')}</strong> <span>${media.sizeDisplay}</span>
-                </div>
-                <div style="display:flex;justify-content:space-between;margin-bottom:0.35rem;">
-                    <strong>${st('simulateur_telechargement.modal_challenge_time', 'Temps au défi :')}</strong> <span>~${media.duration.toFixed(1)} ${uS}</span>
-                </div>
-                <div style="font-size:0.85rem;color:var(--text-light);margin-top:0.5rem;border-top:1px dashed var(--border);padding-top:0.4rem;">
-                    💡 <em>${media.analogy}</em>
-                </div>
-            `;
+
+            const rowSize = document.createElement('div');
+            rowSize.style.cssText = 'display:flex;justify-content:space-between;margin-bottom:0.35rem;';
+            const sizeLabel = document.createElement('strong');
+            sizeLabel.textContent = st('simulateur_telechargement.modal_est_size', 'Taille estimée :');
+            const sizeValue = document.createElement('span');
+            sizeValue.textContent = media.sizeDisplay;
+            rowSize.append(sizeLabel, sizeValue);
+
+            const rowTime = document.createElement('div');
+            rowTime.style.cssText = 'display:flex;justify-content:space-between;margin-bottom:0.35rem;';
+            const timeLabel = document.createElement('strong');
+            timeLabel.textContent = st('simulateur_telechargement.modal_challenge_time', 'Temps au défi :');
+            const timeValue = document.createElement('span');
+            timeValue.textContent = `~${media.duration.toFixed(1)} ${uS}`;
+            rowTime.append(timeLabel, timeValue);
+
+            const rowAnalogy = document.createElement('div');
+            rowAnalogy.style.cssText = 'font-size:0.85rem;color:var(--text-light);margin-top:0.5rem;border-top:1px dashed var(--border);padding-top:0.4rem;';
+            const analogyEm = document.createElement('em');
+            analogyEm.textContent = media.analogy;
+            rowAnalogy.append(document.createTextNode('💡 '), analogyEm);
+
+            stats.replaceChildren(rowSize, rowTime, rowAnalogy);
 
             const modal = document.getElementById('mediaModal');
             modal.classList.add('open');
@@ -2506,19 +2612,20 @@
         }
 
         function getSvgIllustration(mediaKey) {
+            let svgMarkup;
             if (mediaKey === 'texte') {
-                return `
+                svgMarkup = `
                     <svg viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="30" y="15" width="140" height="90" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
                         <line x1="45" y1="35" x2="155" y2="35" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
                         <line x1="45" y1="50" x2="155" y2="50" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
                         <line x1="45" y1="65" x2="155" y2="65" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
                         <line x1="45" y1="80" x2="110" y2="80" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
-                        <text x="100" y="100" fill="#2563eb" font-size="9" font-weight="bold" text-anchor="middle">${st('simulateur_telechargement.svg_book_label', 'LIVRE DE 311 PAGES')}</text>
+                        <text x="100" y="100" fill="#2563eb" font-size="9" font-weight="bold" text-anchor="middle"></text>
                     </svg>
                 `;
             } else if (mediaKey === 'image') {
-                return `
+                svgMarkup = `
                     <svg viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="25" y="15" width="150" height="90" rx="6" fill="#0284c7" stroke="#16a34a" stroke-width="2"/>
                         <polygon points="25,105 80,45 130,105" fill="#16a34a"/>
@@ -2529,7 +2636,7 @@
                     </svg>
                 `;
             } else if (mediaKey === 'audio') {
-                return `
+                svgMarkup = `
                     <svg viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <!-- Fond doux circulaire -->
                         <circle cx="100" cy="60" r="50" fill="#ea580c" opacity="0.12"/>
@@ -2554,7 +2661,7 @@
                     </svg>
                 `;
             } else {
-                return `
+                svgMarkup = `
                     <svg viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="30" y="20" width="140" height="80" rx="6" fill="#1e1b4b" stroke="#9333ea" stroke-width="2"/>
                         <rect x="35" y="24" width="8" height="6" rx="1" fill="#c084fc"/>
@@ -2570,6 +2677,19 @@
                     </svg>
                 `;
             }
+
+            const parsedDoc = new DOMParser().parseFromString(svgMarkup, 'text/html');
+            const svgEl = parsedDoc.body.firstElementChild;
+            if (!svgEl) {
+                return null;
+            }
+            if (mediaKey === 'texte') {
+                const labelEl = svgEl.querySelector('text');
+                if (labelEl) {
+                    labelEl.textContent = st('simulateur_telechargement.svg_book_label', 'LIVRE DE 311 PAGES');
+                }
+            }
+            return document.importNode(svgEl, true);
         }
 
         /* ----------------------------------------------------
@@ -2624,39 +2744,11 @@
                 });
             });
 
-            // Mode TBI Projection (sans plein écran navigateur)
-            const projBtn = document.getElementById('projection-toggle-btn');
-            function setProjectionMode(active) {
-                document.body.classList.toggle('mode-tbi', active);
-                document.body.classList.toggle('projection', active);
-                const iconExpand = document.getElementById('icon-proj-expand');
-                const iconCompress = document.getElementById('icon-proj-compress');
-                if (iconExpand && iconCompress) {
-                    iconExpand.style.display = active ? 'none' : 'inline-block';
-                    iconCompress.style.display = active ? 'inline-block' : 'none';
-                }
-                const projText = document.getElementById('projectionToggleText');
-                if (projText) {
-                    projText.textContent = active ? st('simulateur_telechargement.normal_mode', 'Mode normal') : st('common.tbi_mode', 'Mode TNI/TBI');
-                }
-                if (projBtn) {
-                    projBtn.setAttribute('title', active ? st('common.tbi_exit_esc', 'Quitter le mode TNI/TBI (Échap)') : st('common.tbi_mode', 'Mode TNI/TBI'));
-                    projBtn.setAttribute('aria-label', active ? st('common.tbi_exit_short', 'Quitter le mode TNI/TBI') : st('common.tbi_mode', 'Mode TNI/TBI'));
-                }
-            }
-
-            if (projBtn) {
-                projBtn.addEventListener('click', () => {
-                    const isTbi = document.body.classList.contains('mode-tbi') || document.body.classList.contains('projection');
-                    setProjectionMode(!isTbi);
-                });
-            }
-
-            if (document.body.classList.contains('projection') || document.body.classList.contains('mode-tbi')) {
-                setProjectionMode(true);
-            }
-
             // Réinitialisation globale de l'application via le bouton standard C2
+            window.__onProjectionChange = function (active) {
+                document.body.classList.toggle('mode-tbi', Boolean(active));
+            };
+
             window.__onResetApp = function () {
                 resetCanals();
                 cancelAllLabObjects();
@@ -2666,18 +2758,20 @@
                 }
             };
 
-            // Fermeture de la modale prioritaire avant sortie du mode TBI
+            // Fermeture de la modale sur appui Échap ou clic extérieur
             document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
             document.getElementById('mediaModal').addEventListener('click', (e) => {
-                if (e.target.id === 'mediaModal') closeModal();
+                if (e.target.id === 'mediaModal') {
+                    closeModal();
+                }
             });
             document.addEventListener('keydown', (e) => {
-                if (e.key !== 'Escape') return;
+                if (e.key !== 'Escape') {
+                    return;
+                }
                 const modal = document.getElementById('mediaModal');
                 if (modal && modal.classList.contains('open')) {
                     closeModal();
-                } else if (document.body.classList.contains('mode-tbi') || document.body.classList.contains('projection')) {
-                    setProjectionMode(false);
                 }
             });
         });

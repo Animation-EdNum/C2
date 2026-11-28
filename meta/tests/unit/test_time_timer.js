@@ -4,6 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 
+const themeSrc = fs.readFileSync(path.resolve(__dirname, '../../../assets/js/theme.js'), 'utf8');
+
 function setupTimeTimerDOM() {
     const htmlPath = path.resolve(__dirname, '../../../webapps/teacher/time_timer.html');
     const html = fs.readFileSync(htmlPath, 'utf8');
@@ -11,6 +13,7 @@ function setupTimeTimerDOM() {
         runScripts: 'dangerously',
         url: 'http://localhost/'
     });
+    dom.window.eval(themeSrc);
     return dom.window;
 }
 

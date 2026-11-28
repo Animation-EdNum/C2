@@ -14,6 +14,13 @@
 
 (function () {
 
+    function translate(key, fallback) {
+        if (typeof window !== 'undefined' && window.I18N && typeof window.I18N.t === 'function') {
+            return window.I18N.t(key, fallback);
+        }
+        return fallback;
+    }
+
     function setTheme(theme) {
         if (theme === 'dark') {
             document.body.classList.remove('high-contrast');
@@ -28,22 +35,19 @@
 
         const iconSun = document.getElementById('icon-sun');
         const iconMoon = document.getElementById('icon-moon');
-        if (iconSun) iconSun.style.display = theme === 'dark' ? 'block' : 'none';
-        if (iconMoon) iconMoon.style.display = theme === 'light' ? 'block' : 'none';
-
-        const t = function (key, fallback) {
-            if (typeof window !== 'undefined' && window.I18N && typeof window.I18N.t === 'function') {
-                return window.I18N.t(key, fallback);
-            }
-            return fallback;
-        };
+        if (iconSun) {
+            iconSun.style.display = theme === 'dark' ? 'block' : 'none';
+        }
+        if (iconMoon) {
+            iconMoon.style.display = theme === 'light' ? 'block' : 'none';
+        }
 
         const themeToggleText = document.getElementById('themeToggleText');
         if (themeToggleText) {
             if (theme === 'dark') {
-                themeToggleText.textContent = t('theme.light', 'Clair');
+                themeToggleText.textContent = translate('theme.light', 'Clair');
             } else {
-                themeToggleText.textContent = t('theme.dark', 'Sombre');
+                themeToggleText.textContent = translate('theme.dark', 'Sombre');
             }
         }
 
@@ -51,9 +55,9 @@
         const hcToggleText = document.getElementById('hcToggleText');
         if (hcToggleText) {
             if (theme === 'high-contrast') {
-                hcToggleText.textContent = t('theme.disable_contrast', 'Désactiver contraste');
+                hcToggleText.textContent = translate('theme.disable_contrast', 'Désactiver contraste');
             } else {
-                hcToggleText.textContent = t('theme.high_contrast', 'Contraste élevé');
+                hcToggleText.textContent = translate('theme.high_contrast', 'Contraste élevé');
             }
         }
 
@@ -75,6 +79,47 @@
             window.__onThemeChange(theme);
         }
     }
+
+    function setProjectionMode(active) {
+        const isProj = Boolean(active);
+        document.body.classList.toggle('projection', isProj);
+
+        const iconExpand = document.getElementById('icon-proj-expand');
+        const iconCompress = document.getElementById('icon-proj-compress');
+        if (iconExpand) {
+            iconExpand.style.display = isProj ? 'none' : 'inline-block';
+        }
+        if (iconCompress) {
+            iconCompress.style.display = isProj ? 'inline-block' : 'none';
+        }
+
+        const projText = document.getElementById('projectionToggleText');
+        if (projText) {
+            const labelKey = isProj ? 'common.tbi_exit' : 'common.tbi_mode';
+            const labelFallback = isProj ? 'Quitter mode TNI/TBI' : 'Mode TNI/TBI';
+            projText.setAttribute('data-i18n', labelKey);
+            projText.textContent = translate(labelKey, labelFallback);
+        }
+
+        const projBtn = document.getElementById('projection-toggle-btn');
+        if (projBtn) {
+            const titleText = isProj
+                ? translate('common.tbi_exit_esc', 'Quitter le mode TNI/TBI (Échap)')
+                : translate('common.tbi_mode', 'Mode TNI/TBI');
+            const ariaText = isProj
+                ? translate('common.tbi_exit_short', 'Quitter le mode TNI/TBI')
+                : translate('common.tbi_mode', 'Mode TNI/TBI');
+            projBtn.setAttribute('title', titleText);
+            projBtn.setAttribute('aria-label', ariaText);
+            projBtn.setAttribute('aria-pressed', isProj ? 'true' : 'false');
+        }
+
+        if (typeof window.__onProjectionChange === 'function') {
+            window.__onProjectionChange(isProj);
+        }
+    }
+
+    window.setProjectionMode = setProjectionMode;
 
     const saved = localStorage.getItem('global_theme') || 'light';
     setTheme(saved);
@@ -113,20 +158,13 @@
                     divider.id = 'hc-dropdown-divider';
                     dropdownContent.insertBefore(divider, themeBtn.nextSibling);
 
-                    const t = function (key, fallback) {
-                        if (typeof window !== 'undefined' && window.I18N && typeof window.I18N.t === 'function') {
-                            return window.I18N.t(key, fallback);
-                        }
-                        return fallback;
-                    };
-
                     const hcBtn = document.createElement('button');
                     hcBtn.className = 'menu-item-btn';
                     hcBtn.id = 'high-contrast-toggle-btn';
-                    hcBtn.setAttribute('aria-label', t('theme.hc_toggle_aria', 'Activer/Désactiver le contraste élevé'));
+                    hcBtn.setAttribute('aria-label', translate('theme.hc_toggle_aria', 'Activer/Désactiver le contraste élevé'));
 
                     const savedTheme = localStorage.getItem('global_theme') || 'light';
-                    const initialText = savedTheme === 'high-contrast' ? t('theme.disable_contrast', 'Désactiver contraste') : t('theme.high_contrast', 'Contraste élevé');
+                    const initialText = savedTheme === 'high-contrast' ? translate('theme.disable_contrast', 'Désactiver contraste') : translate('theme.high_contrast', 'Contraste élevé');
                     const initialIcon = savedTheme === 'high-contrast' ? 'circle-check' : 'eye';
 
                     const hcIcon = document.createElement('i');
@@ -146,6 +184,23 @@
                 }
             }
         }
+
+        const projBtn = document.getElementById('projection-toggle-btn');
+        if (projBtn) {
+            projBtn.addEventListener('click', () => {
+                const isProj = document.body.classList.contains('projection');
+                setProjectionMode(!isProj);
+                if (typeof window.playSound === 'function') {
+                    window.playSound('click');
+                }
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.body.classList.contains('projection')) {
+                setProjectionMode(false);
+            }
+        });
 
         const optionsBtn = document.getElementById('options-menu-btn');
         const optionsContent = document.querySelector('.settings-dropdown-content');
@@ -170,7 +225,9 @@
         if (resetCacheBtn) {
             resetCacheBtn.addEventListener('click', async (e) => {
                 const content = document.querySelector('.settings-dropdown-content.show');
-                if (content) content.classList.remove('show');
+                if (content) {
+                    content.classList.remove('show');
+                }
                 document.querySelectorAll('.app-header.dropdown-open').forEach(h => h.classList.remove('dropdown-open'));
 
                 if (typeof window.__onResetApp === 'function') {
@@ -179,9 +236,7 @@
                     window.__onResetApp();
                     return;
                 }
-                const confirmMsg = (typeof window !== 'undefined' && window.I18N && typeof window.I18N.t === 'function')
-                    ? window.I18N.t('theme.reset_confirm', "Êtes-vous sûr de vouloir réinitialiser l'application ? Cela effacera toutes les données sauvegardées (scores, progression, cache).")
-                    : "Êtes-vous sûr de vouloir réinitialiser l'application ? Cela effacera toutes les données sauvegardées (scores, progression, cache).";
+                const confirmMsg = translate('theme.reset_confirm', "Êtes-vous sûr de vouloir réinitialiser l'application ? Cela effacera toutes les données sauvegardées (scores, progression, cache).");
                 if (confirm(confirmMsg)) {
                     // Clear localStorage and sessionStorage
                     try {

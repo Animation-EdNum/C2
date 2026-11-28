@@ -2448,6 +2448,15 @@
             'verdana': 'Verdana'
         };
 
+        function createFaIcon(name, styleText = '') {
+            const icon = document.createElement('i');
+            icon.setAttribute('data-fa', name);
+            if (styleText) {
+                icon.setAttribute('style', styleText);
+            }
+            return icon;
+        }
+
         // --- GESTION DES PROFILS D'AMÉNAGEMENT ---
         function loadSavedProfiles() {
             try {
@@ -2476,26 +2485,35 @@
                 els.modalSummaryFont.textContent = FONT_LABELS[state.font] || state.font;
             }
             if (els.modalSummaryAccommodations) {
-                const chips = [];
-                if (state.accommodations.zorzi) {
-                    chips.push('<span class="profile-summary-chip chip-zorzi">Espacement Zorzi</span>');
+                const activeChipSpecs = [
+                    [state.accommodations.zorzi, 'profile-summary-chip chip-zorzi', 'Espacement Zorzi'],
+                    [state.accommodations.pastel, 'profile-summary-chip chip-pastel', 'Fond pastel'],
+                    [state.accommodations.graphemes, 'profile-summary-chip chip-graphemes', 'Graphèmes CERAS'],
+                    [state.accommodations.silentLetters, 'profile-summary-chip chip-silent', 'Lettres muettes'],
+                    [state.accommodations.syllables, 'profile-summary-chip chip-syllables', 'Syllabes bicolores']
+                ];
+                const nodes = [];
+                activeChipSpecs.forEach(([enabled, className, label]) => {
+                    if (!enabled) {
+                        return;
+                    }
+                    if (nodes.length > 0) {
+                        nodes.push(document.createTextNode(' '));
+                    }
+                    const chip = document.createElement('span');
+                    chip.className = className;
+                    chip.textContent = label;
+                    nodes.push(chip);
+                });
+                if (nodes.length === 0) {
+                    const empty = document.createElement('span');
+                    empty.style.fontSize = '0.78rem';
+                    empty.style.color = 'var(--text-muted)';
+                    empty.style.fontStyle = 'italic';
+                    empty.textContent = 'Aucun aménagement actif';
+                    nodes.push(empty);
                 }
-                if (state.accommodations.pastel) {
-                    chips.push('<span class="profile-summary-chip chip-pastel">Fond pastel</span>');
-                }
-                if (state.accommodations.graphemes) {
-                    chips.push('<span class="profile-summary-chip chip-graphemes">Graphèmes CERAS</span>');
-                }
-                if (state.accommodations.silentLetters) {
-                    chips.push('<span class="profile-summary-chip chip-silent">Lettres muettes</span>');
-                }
-                if (state.accommodations.syllables) {
-                    chips.push('<span class="profile-summary-chip chip-syllables">Syllabes bicolores</span>');
-                }
-                if (chips.length === 0) {
-                    chips.push('<span style="font-size:0.78rem; color:var(--text-muted); font-style:italic;">Aucun aménagement actif</span>');
-                }
-                els.modalSummaryAccommodations.innerHTML = chips.join(' ');
+                els.modalSummaryAccommodations.replaceChildren(...nodes);
             }
             els.modalSaveProfile.style.display = 'flex';
             if (window.fa?.createIcons) {
@@ -2631,7 +2649,10 @@
                 els.worksheetEditor.focus();
                 if (els.btnToggleEditLabel) els.btnToggleEditLabel.textContent = 'Appliquer';
                 if (els.worksheetEditStatus) {
-                    els.worksheetEditStatus.innerHTML = '<i data-fa="check" style="margin-right:4px;"></i> Tapez ou collez votre texte, puis cliquez à côté pour adapter';
+                    els.worksheetEditStatus.replaceChildren(
+                        createFaIcon('check', 'margin-right:4px;'),
+                        document.createTextNode(' Tapez ou collez votre texte, puis cliquez à côté pour adapter')
+                    );
                 }
             } else {
                 const val = els.worksheetEditor.value;
@@ -2641,7 +2662,14 @@
                 els.adapterWorksheetText.style.display = 'block';
                 if (els.btnToggleEditLabel) els.btnToggleEditLabel.textContent = 'Modifier le texte';
                 if (els.worksheetEditStatus) {
-                    els.worksheetEditStatus.innerHTML = '<i data-fa="pen" style="margin-right:4px;"></i> Cliquez sur le texte pour l\'éditer';
+                    const labelSpan = document.createElement('span');
+                    labelSpan.setAttribute('data-i18n', 'sim_dyslexie.click_to_edit');
+                    labelSpan.textContent = window.I18N ? window.I18N.t('sim_dyslexie.click_to_edit', "Cliquez sur le texte pour l'éditer") : "Cliquez sur le texte pour l'éditer";
+                    els.worksheetEditStatus.replaceChildren(
+                        createFaIcon('pen', 'margin-right:4px;'),
+                        document.createTextNode(' '),
+                        labelSpan
+                    );
                 }
                 renderAdapter();
             }
@@ -3015,9 +3043,9 @@
             return silent;
         }
 
-        function formatTokenText(tokenText, isWord, prevWord = '') {
+        function renderTokenParts(tokenText, isWord, prevWord, appendText, wrapSpan) {
             if (!isWord) {
-                return escapeHtml(tokenText);
+                return appendText(tokenText);
             }
 
             const isDe = typeof window !== 'undefined' && window.I18N && typeof window.I18N.getLang === 'function' && window.I18N.getLang() === 'de';
@@ -3026,7 +3054,7 @@
             const useSilent = !isDe && state.accommodations.silentLetters;
 
             if (!useSyllables && !useGraphemes && !useSilent) {
-                return escapeHtml(tokenText);
+                return appendText(tokenText);
             }
 
             const graphemeMatches = useGraphemes ? findGraphemes(tokenText) : [];
@@ -3040,7 +3068,7 @@
             });
 
             function renderSubstr(text, offset, len) {
-                let res = '';
+                const items = [];
                 let i = 0;
                 while (i < len) {
                     const charIdx = offset + i;
@@ -3048,7 +3076,7 @@
                     const gm = graphemeMatches.find(m => m.start === charIdx);
                     if (gm && gm.end <= offset + len) {
                         const gLen = gm.end - gm.start;
-                        res += `<span class="${gm.className}">${escapeHtml(text.slice(i, i + gLen))}</span>`;
+                        items.push(wrapSpan(gm.className, appendText(text.slice(i, i + gLen))));
                         i += gLen;
                         continue;
                     }
@@ -3058,14 +3086,14 @@
                         while (i + sLen < len && rawSilent.has(offset + i + sLen)) {
                             sLen++;
                         }
-                        res += `<span class="silent-letter">${escapeHtml(text.slice(i, i + sLen))}</span>`;
+                        items.push(wrapSpan('silent-letter', appendText(text.slice(i, i + sLen))));
                         i += sLen;
                         continue;
                     }
-                    res += escapeHtml(text[i]);
+                    items.push(appendText(text[i]));
                     i++;
                 }
-                return res;
+                return items;
             }
 
             if (!useSyllables) {
@@ -3075,10 +3103,42 @@
             const syllables = syllabifyWord(tokenText);
             let charOffset = 0;
             return syllables.map((syl, idx) => {
-                const sylContent = renderSubstr(syl, charOffset, syl.length);
+                const sylItems = renderSubstr(syl, charOffset, syl.length);
                 charOffset += syl.length;
-                return `<span class="syl-${idx % 2 === 0 ? 'even' : 'odd'}">${sylContent}</span>`;
-            }).join('');
+                return wrapSpan(`syl-${idx % 2 === 0 ? 'even' : 'odd'}`, sylItems);
+            });
+        }
+
+        function buildTokenFragment(tokenText, isWord, prevWord = '') {
+            const frag = document.createDocumentFragment();
+            const appendText = (txt) => document.createTextNode(txt);
+            const wrapSpan = (className, children) => {
+                const span = document.createElement('span');
+                span.className = className;
+                if (Array.isArray(children)) {
+                    span.append(...children);
+                } else {
+                    span.append(children);
+                }
+                return span;
+            };
+            const result = renderTokenParts(tokenText, isWord, prevWord, appendText, wrapSpan);
+            if (Array.isArray(result)) {
+                frag.append(...result);
+            } else {
+                frag.append(result);
+            }
+            return frag;
+        }
+
+        function formatTokenText(tokenText, isWord, prevWord = '') {
+            const appendText = (txt) => escapeHtml(txt);
+            const wrapSpan = (className, children) => {
+                const inner = Array.isArray(children) ? children.join('') : children;
+                return `<span class="${className}">${inner}</span>`;
+            };
+            const result = renderTokenParts(tokenText, isWord, prevWord, appendText, wrapSpan);
+            return Array.isArray(result) ? result.join('') : result;
         }
 
         function applyAccommodationClasses(el) {
@@ -3104,30 +3164,45 @@
 
             applyAccommodationClasses(els.dyslexicOutput);
 
+            const accSignature = `${state.accommodations.syllables ? 1 : 0}${state.accommodations.graphemes ? 1 : 0}${state.accommodations.silentLetters ? 1 : 0}`;
+
             if (els.dyslexicOutput.children.length !== state.baseTokens.length) {
-                els.dyslexicOutput.innerHTML = state.baseTokens.map((t, idx) => {
+                const tokenSpans = state.baseTokens.map((t, idx) => {
                     const prev = getPrevWord(state.baseTokens, idx);
-                    return `<span id="tok-${t.id}">${formatTokenText(t.original, t.isWord, prev)}</span>`;
-                }).join('');
+                    const span = document.createElement('span');
+                    span.id = `tok-${t.id}`;
+                    span.dataset.renderedText = t.original;
+                    span.dataset.accSig = accSignature;
+                    span.replaceChildren(buildTokenFragment(t.original, t.isWord, prev));
+                    return span;
+                });
+                els.dyslexicOutput.replaceChildren(...tokenSpans);
             }
 
             state.baseTokens.forEach((t, idx) => {
                 const span = document.getElementById(`tok-${t.id}`);
-                if (!span) return;
+                if (!span) {
+                    return;
+                }
 
                 const prev = getPrevWord(state.baseTokens, idx);
                 const mutatedText = t.isWord ? mutateToken(t.original) : t.original;
-                const formattedHtml = formatTokenText(mutatedText, t.isWord, prev);
 
-                if (span.innerHTML !== formattedHtml) {
-                    span.innerHTML = formattedHtml;
+                if (span.dataset.renderedText !== mutatedText || span.dataset.accSig !== accSignature) {
+                    span.dataset.renderedText = mutatedText;
+                    span.dataset.accSig = accSignature;
+                    span.replaceChildren(buildTokenFragment(mutatedText, t.isWord, prev));
                 }
             });
         }
 
         function renderAdapter() {
             if (state.text.trim() === '') {
-                els.adapterWorksheetText.innerHTML = '<span style="color:var(--text-muted); font-style:italic;">Aucun texte saisi. Cliquez ici pour taper ou coller votre consigne...</span>';
+                const emptySpan = document.createElement('span');
+                emptySpan.style.color = 'var(--text-muted)';
+                emptySpan.style.fontStyle = 'italic';
+                emptySpan.textContent = 'Aucun texte saisi. Cliquez ici pour taper ou coller votre consigne...';
+                els.adapterWorksheetText.replaceChildren(emptySpan);
                 return;
             }
 
@@ -3147,12 +3222,13 @@
             }
 
             const tokens = tokenize(state.text);
-            const renderedHtml = tokens.map((t, idx) => {
+            const frag = document.createDocumentFragment();
+            tokens.forEach((t, idx) => {
                 const prev = getPrevWord(tokens, idx);
-                return formatTokenText(t.original, t.isWord, prev);
-            }).join('');
+                frag.appendChild(buildTokenFragment(t.original, t.isWord, prev));
+            });
 
-            els.adapterWorksheetText.innerHTML = renderedHtml;
+            els.adapterWorksheetText.replaceChildren(frag);
         }
 
         function updateText(newText) {
@@ -3235,7 +3311,7 @@
 
             // Refresh UI views
             if (state.activeTab === 'simulation') {
-                els.dyslexicOutput.innerHTML = '';
+                els.dyslexicOutput.replaceChildren();
                 renderOutput();
             } else if (state.activeTab === 'adapter') {
                 renderAdapter();
@@ -3803,19 +3879,37 @@
             return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
         }
 
+        let shareResetTimer = null;
+
         async function shareApp() {
             const shareUrl = getShareUrl();
             try {
                 window.history.replaceState(null, '', shareUrl);
                 await navigator.clipboard.writeText(shareUrl);
-                const originalHtml = els.btnShare.innerHTML;
-                els.btnShare.innerHTML = '<i data-fa="check"></i> <span class="hidden-mobile">Lien copié !</span>';
+                const copiedSpan = document.createElement('span');
+                copiedSpan.className = 'hidden-mobile';
+                copiedSpan.textContent = 'Lien copié !';
+                els.btnShare.replaceChildren(
+                    createFaIcon('check'),
+                    document.createTextNode(' '),
+                    copiedSpan
+                );
+                window.fa?.createIcons?.(els.btnShare);
                 if (typeof showToast === 'function') {
                     const toastMsg = window.I18N ? window.I18N.t('sim_dyslexie.toast_copied', "Lien copié avec votre profil d'aménagement !") : "Lien copié avec votre profil d'aménagement !";
                     showToast(toastMsg, "success");
                 }
-                setTimeout(() => {
-                    els.btnShare.innerHTML = originalHtml;
+                clearTimeout(shareResetTimer);
+                shareResetTimer = setTimeout(() => {
+                    const shareSpan = document.createElement('span');
+                    shareSpan.className = 'hidden-mobile';
+                    shareSpan.setAttribute('data-i18n', 'url_params.share');
+                    shareSpan.textContent = window.I18N ? window.I18N.t('url_params.share', 'Partager') : 'Partager';
+                    els.btnShare.replaceChildren(
+                        createFaIcon('share-nodes', 'width:16px;height:16px;'),
+                        document.createTextNode(' '),
+                        shareSpan
+                    );
                     window.fa?.createIcons?.(els.btnShare);
                 }, 2000);
             } catch (err) {
@@ -3903,15 +3997,31 @@
         function updateTtsUI(speaking) {
             tts.isSpeaking = speaking;
             const btn = els.btnTtsAdapter;
-            if (!btn) return;
+            if (!btn) {
+                return;
+            }
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'tts-btn-label';
 
             if (speaking) {
                 btn.classList.add('tts-active');
-                btn.innerHTML = '<i data-fa="stop" style="width:16px;height:16px;"></i> <span class="tts-btn-label">Arrêter</span>';
+                labelSpan.textContent = 'Arrêter';
+                btn.replaceChildren(
+                    createFaIcon('stop', 'width:16px;height:16px;'),
+                    document.createTextNode(' '),
+                    labelSpan
+                );
                 btn.title = 'Arrêter la lecture audio';
             } else {
                 btn.classList.remove('tts-active');
-                btn.innerHTML = '<i data-fa="volume-high" style="width:16px;height:16px;"></i> <span class="tts-btn-label" data-i18n="sim_dyslexie.btn_audio">Lecture audio</span>';
+                labelSpan.setAttribute('data-i18n', 'sim_dyslexie.btn_audio');
+                labelSpan.textContent = window.I18N ? window.I18N.t('sim_dyslexie.btn_audio', 'Lecture audio') : 'Lecture audio';
+                btn.replaceChildren(
+                    createFaIcon('volume-high', 'width:16px;height:16px;'),
+                    document.createTextNode(' '),
+                    labelSpan
+                );
                 btn.title = 'Écouter le texte à voix haute (synthèse vocale)';
             }
             if (window.fa?.createIcons) {

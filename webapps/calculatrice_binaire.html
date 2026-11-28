@@ -199,39 +199,6 @@
     <script src="../assets/js/calculatrice_binaire.js"></script>
     <script>
         window.fa?.createIcons?.();
-
-        // TBI projection mode toggle
-        const projBtn = document.getElementById('projection-toggle-btn');
-        const projText = document.getElementById('projectionToggleText');
-        function setProjectionMode(active) {
-            document.body.classList.toggle('projection', active);
-            const expIcon = document.getElementById('icon-proj-expand');
-            const compIcon = document.getElementById('icon-proj-compress');
-            if (expIcon && compIcon) {
-                expIcon.style.display = active ? 'none' : '';
-                compIcon.style.display = active ? '' : 'none';
-            }
-            if (projText) {
-                const labelKey = active ? 'common.tbi_exit' : 'common.tbi_mode';
-                const fallback = active ? 'Quitter mode TNI/TBI' : 'Mode TBI';
-                projText.setAttribute('data-i18n', labelKey);
-                projText.textContent = window.I18N ? window.I18N.t(labelKey, fallback) : fallback;
-            }
-            if (projBtn) {
-                projBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
-            }
-        }
-        if (projBtn) {
-            projBtn.addEventListener('click', () => {
-                setProjectionMode(!document.body.classList.contains('projection'));
-                if (typeof playSound === 'function') playSound('click');
-            });
-        }
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && document.body.classList.contains('projection')) {
-                setProjectionMode(false);
-            }
-        });
     </script>
     <script src="../assets/js/url-params.js"></script>
 </body>

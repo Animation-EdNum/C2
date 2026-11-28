@@ -2038,39 +2038,16 @@
             }
         });
 
-        // Projection / Fullscreen mode
-        const elProjBtn = document.getElementById('projection-toggle-btn');
-        function setProjectionMode(active) {
-            document.body.classList.toggle('projection', active);
-            const iconExpand = document.getElementById('icon-proj-expand');
-            const iconCompress = document.getElementById('icon-proj-compress');
-            if (iconExpand && iconCompress) {
-                iconExpand.style.display = active ? 'none' : 'inline-block';
-                iconCompress.style.display = active ? 'inline-block' : 'none';
-            }
-            if (elProjBtn) {
-                elProjBtn.setAttribute('title', active ? wt('common.tbi_exit_esc', 'Quitter le mode TNI/TBI (Échap)') : wt('roue_de_la_chance.tbi_mode_title', 'Mode TNI/TBI (Plein écran)'));
-            }
+        // Projection / Fullscreen mode (centralisé dans theme.js)
+        window.__onProjectionChange = function () {
             setTimeout(resizeCanvas, 50);
-        }
-
-        if (elProjBtn) {
-            elProjBtn.addEventListener('click', () => {
-                const isProj = document.body.classList.contains('projection');
-                setProjectionMode(!isProj);
-                if (typeof playSound === 'function') playSound('click');
-            });
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && document.body.classList.contains('projection')) {
-                setProjectionMode(false);
-            }
-        });
+        };
 
         document.addEventListener('fullscreenchange', () => {
             if (!document.fullscreenElement && document.body.classList.contains('projection')) {
-                setProjectionMode(false);
+                if (typeof window.setProjectionMode === 'function') {
+                    window.setProjectionMode(false);
+                }
             }
         });
 
