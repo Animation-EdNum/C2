@@ -380,6 +380,8 @@ async function captureSimDyslexie(browser, port) {
 
 async function main() {
   const onlyMissing = process.argv.includes('--missing');
+  const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+  const onlyFilter = onlyArg ? onlyArg.slice('--only='.length).replace(/\.png$/i, '') : null;
   const port = 8125;
   const server = await startServer(port);
   console.log(`Screenshot server running on http://127.0.0.1:${port}`);
@@ -411,6 +413,9 @@ async function main() {
 
   let count = 0;
   for (const task of allTasks) {
+    if (onlyFilter && task.name.replace(/\.png$/i, '') !== onlyFilter) {
+      continue;
+    }
     if (onlyMissing && fs.existsSync(path.join(outDir, task.name))) {
       continue;
     }

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
  * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
-const CACHE_NAME = 'ednum-ff64133a';
+const CACHE_NAME = 'ednum-3e432d81';
 const ASSETS = [
     './',
     './index.html',
@@ -35,6 +35,7 @@ const ASSETS = [
     './assets/css/calculatrice_binaire.css',
     './assets/css/components.css',
     './assets/css/compresseur_magique.css',
+    './assets/css/dactylo.css',
     './assets/css/generateur_mot_de_passe.css',
     './assets/css/legal.css',
     './assets/css/routage_reseau.css',
