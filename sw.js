@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
  * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
-const CACHE_NAME = 'ednum-91a1af9b';
+const CACHE_NAME = 'ednum-370e6126';
 const ASSETS = [
     './',
     './index.html',
@@ -10,22 +10,6 @@ const ASSETS = [
     './mentions-legales.html',
     './confidentialite.html',
     './cgu.html',
-    './alpha/webapps/apprendre_pseudocode.html',
-    './alpha/webapps/bulle_filtres.html',
-    './alpha/webapps/chasseur_infox.html',
-    './alpha/webapps/coffre_fort.html',
-    './alpha/webapps/compresseur_magique.html',
-    './alpha/webapps/crediter_image.html',
-    './alpha/webapps/dresseur_neurones.html',
-    './alpha/webapps/fabrique_recette.html',
-    './alpha/webapps/generateur_legendes.html',
-    './alpha/webapps/portes_logiques.html',
-    './alpha/webapps/rendu_monnaie.html',
-    './alpha/webapps/reseau_de_tri.html',
-    './alpha/webapps/reseau_villages.html',
-    './alpha/webapps/simulateur_reseau_dns.html',
-    './alpha/webapps/teacher/anonymiseur.html',
-    './alpha/webapps/teacher/createur_groupes.html',
     './assets/apple-touch-icon.png',
     './assets/css/automate.css',
     './assets/css/base.css',
@@ -53,11 +37,6 @@ const ASSETS = [
     './assets/fonts/outfit.woff2',
     './assets/icon-192.png',
     './assets/icon-512.png',
-    './assets/img/crediter/bouquetin.webp',
-    './assets/img/crediter/bresis.webp',
-    './assets/img/crediter/cervin.webp',
-    './assets/img/crediter/marmotte.webp',
-    './assets/img/crediter/salamandre.webp',
     './assets/img/mats/city.webp',
     './assets/img/mats/valais.webp',
     './assets/js/audio.js',

@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const DIRECTORIES_TO_SCAN = ['webapps', 'assets', 'alpha'];
+const DIRECTORIES_TO_SCAN = ['webapps', 'assets'];
+const EXCLUDED_PREFIXES = ['./assets/img/crediter/'];
 const ROOT_FILES = [
     './',
     './index.html',
@@ -43,7 +44,7 @@ function generateManifest() {
                 // Relativize path to rootDir and prefix with ./
                 const rel = path.relative(rootDir, f).split(path.sep).join('/');
                 return './' + rel;
-            });
+            }).filter(rel => !EXCLUDED_PREFIXES.some(prefix => rel.startsWith(prefix)));
             allFiles = allFiles.concat(filesInDir);
         }
     }
