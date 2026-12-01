@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
  * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
-const CACHE_NAME = 'ednum-762735c8';
+const CACHE_NAME = 'ednum-91a1af9b';
 const ASSETS = [
     './',
     './index.html',
@@ -53,11 +53,11 @@ const ASSETS = [
     './assets/fonts/outfit.woff2',
     './assets/icon-192.png',
     './assets/icon-512.png',
-    './assets/img/crediter/bouquetin.jpg',
-    './assets/img/crediter/bresis.jpg',
-    './assets/img/crediter/cervin.jpg',
-    './assets/img/crediter/marmotte.jpg',
-    './assets/img/crediter/salamandre.png',
+    './assets/img/crediter/bouquetin.webp',
+    './assets/img/crediter/bresis.webp',
+    './assets/img/crediter/cervin.webp',
+    './assets/img/crediter/marmotte.webp',
+    './assets/img/crediter/salamandre.webp',
     './assets/img/mats/city.webp',
     './assets/img/mats/valais.webp',
     './assets/js/audio.js',
