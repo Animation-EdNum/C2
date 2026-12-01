@@ -17,7 +17,7 @@ function setupDOM() {
     return dom.window;
 }
 
-test('sim_dyslexie.html - Adaptateur & Simulateur DYS (Valdois, fluence, pastel, TTS, polices, sons muets)', async (t) => {
+test('sim_dyslexie.html - Adaptateur & simulateur DYS (Valdois, fluence, pastel, TTS, polices, sons muets)', async (t) => {
     let window;
 
     t.beforeEach(() => {
@@ -38,11 +38,11 @@ test('sim_dyslexie.html - Adaptateur & Simulateur DYS (Valdois, fluence, pastel,
         assert.strictEqual(backBtn.getAttribute('href'), '../../index.html#teachers', 'Back button should link to teacher space');
     });
 
-    await t.test('Titre de l\'outil renommé en Adaptateur & Simulateur DYS', () => {
+    await t.test('Titre de l\'outil renommé en Adaptateur & simulateur DYS', () => {
         const title = window.document.querySelector('title').textContent;
         const h1 = window.document.querySelector('h1').textContent;
-        assert.ok(title.includes('Adaptateur & Simulateur DYS'), 'Le titre HTML doit être "Adaptateur & Simulateur DYS"');
-        assert.ok(h1.includes('Adaptateur & Simulateur DYS'), 'Le titre H1 doit être "Adaptateur & Simulateur DYS"');
+        assert.ok(title.includes('Adaptateur & simulateur DYS'), 'Le titre HTML doit être "Adaptateur & simulateur DYS"');
+        assert.ok(h1.includes('Adaptateur & simulateur DYS'), 'Le titre H1 doit être "Adaptateur & simulateur DYS"');
     });
 
     await t.test('Arrivée par défaut sur l\'adaptateur DYS et non sur le simulateur', () => {

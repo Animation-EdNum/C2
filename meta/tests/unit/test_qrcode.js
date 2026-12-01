@@ -113,7 +113,7 @@ describe('qrcode.html - QR engine & protocol encoders', () => {
         assert.strictEqual(qrVal, 'WIFI:S:Wifi_Visiteurs;T:nopass;;', 'Open Wi-Fi must specify T:nopass and omit P: field');
 
         const subtext = window.getSubtextDisplay();
-        assert.ok(subtext.includes('(Réseau ouvert)'), 'Subtext must indicate open network');
+        assert.ok(subtext.includes('(réseau ouvert)'), 'Subtext must indicate open network');
         assert.ok(!subtext.includes('Clé :'), 'Subtext must not display empty password key');
     });
 

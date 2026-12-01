@@ -48,7 +48,7 @@ def test_qrcode_reset(page: Page):
     page.locator("#inputTitle").fill("Custom Title")
     page.click("#reset-cache-btn")
     expect(page.locator("#inputUrl")).to_have_value("https://ednum.org")
-    expect(page.locator("#inputTitle")).to_have_value("Portail Éducation Numérique")
+    expect(page.locator("#inputTitle")).to_have_value("Portail éducation numérique")
     expect(page.locator(".c2-toast")).to_be_visible()
 
 def test_bareme_reset(page: Page):

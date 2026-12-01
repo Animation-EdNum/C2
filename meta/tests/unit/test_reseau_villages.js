@@ -14,7 +14,7 @@ test('reseau_villages.html - Structure & Design System Verification', async (t) 
 
     await t.test('License and Title', () => {
         assert.ok(content.includes('SPDX-License-Identifier: AGPL-3.0') || content.includes('GNU Affero General Public License'), 'Must include AGPL-3.0 header');
-        assert.ok(content.includes('Le Réseau des Villages'), 'Must contain app title');
+        assert.ok(content.includes('Réseau des villages'), 'Must contain app title');
         assert.ok(content.includes('badge-level'), 'Must contain badge-level');
         assert.ok(content.includes('badge-alpha'), 'Must contain badge-alpha');
     });

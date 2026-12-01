@@ -166,7 +166,7 @@ window.REGISTRY = [
     "isAlpha": true,
     "dataLevel": "3-5H",
     "icon": "robot",
-    "title": "La Fabrique de Recettes",
+    "title": "Fabrique de recettes",
     "desc": "Programme Chef Bot pour cuisiner des pizzas avec des séquences, des conditions et des boucles.",
     "tags": [
       "#Algorithmique",
@@ -248,7 +248,7 @@ window.REGISTRY = [
     "href": "webapps/dactylo.html",
     "dataLevel": "5H-11CO",
     "icon": "keyboard",
-    "title": "Tape-Texte",
+    "title": "Tape-texte",
     "desc": "Entraîne-toi à la saisie de texte rapide et précise sur le clavier QWERTZ suisse romand.",
     "tags": [
       "#Clavier",
@@ -320,7 +320,7 @@ window.REGISTRY = [
     "isAlpha": true,
     "dataLevel": "5-8H",
     "icon": "coins",
-    "title": "Le Rendu de Monnaie",
+    "title": "Rendu de monnaie",
     "desc": "Découvre l'algorithme glouton avec la monnaie suisse et explore les pièges des systèmes fantastiques.",
     "tags": [
       "#Algorithmique",
@@ -345,7 +345,7 @@ window.REGISTRY = [
     "isAlpha": true,
     "dataLevel": "6H-10CO",
     "icon": "magnifying-glass",
-    "title": "Chasseur d'Infox",
+    "title": "Chasseur d'infox",
     "desc": "Inspecte de faux sites web à la loupe et démasque canulars, pièges à clics, images IA et phishing.",
     "tags": [
       "#ÉducationAuxMédias",
@@ -353,7 +353,7 @@ window.REGISTRY = [
       "#FakeNews",
       "#Phishing"
     ],
-    "ref": "PER Éducation numérique · Médias & Vérification",
+    "ref": "PER Éducation numérique · Médias & vérification",
     "badges": [
       {
         "text": "6H-10CO",
@@ -445,7 +445,7 @@ window.REGISTRY = [
       "#Internet",
       "#Défi"
     ],
-    "ref": "DÉ>CODAGE 7-8 · Activité 8 — Les réseaux, Niveau 2",
+    "ref": "DÉ>CODAGE 7-8 · Activité 8 — Les réseaux, niveau 2",
     "i18n": {
       "de": {
         "title": "Netzwerk-Routing",
@@ -511,7 +511,7 @@ window.REGISTRY = [
     "dataLevel": "7-8H",
     "icon": "dt-key",
     "title": "Machine à chiffrer",
-    "desc": "Chiffre, déchiffre et analyse des messages secrets (César, Vigenère, Morse, Atbash et Hacker).",
+    "desc": "Chiffre, déchiffre et analyse des messages secrets (César, Vigenère, Morse, Atbash et hacker).",
     "tags": [
       "#Cryptographie",
       "#Sécurité",
@@ -548,14 +548,14 @@ window.REGISTRY = [
     "isAlpha": true,
     "dataLevel": "7-8H",
     "icon": "dt-chart-network",
-    "title": "Simulateur Réseau & DNS",
+    "title": "Simulateur réseau & DNS",
     "desc": "Visualise le cheminement d'une requête web, de ton ordinateur au serveur DNS et web.",
     "tags": [
       "#Réseau",
       "#Internet",
       "#DNS"
     ],
-    "ref": "DÉ>CODAGE 7-8 · Internet & Réseaux",
+    "ref": "DÉ>CODAGE 7-8 · Internet & réseaux",
     "i18n": {
       "de": {
         "title": "Netzwerk- & DNS-Simulator",
@@ -638,8 +638,8 @@ window.REGISTRY = [
     "isAlpha": true,
     "dataLevel": "7-8H",
     "icon": "scale-balanced",
-    "title": "Créditer une image (TASL)",
-    "desc": "Apprends à repérer les infos sur Wikimedia Commons et à citer les images Creative Commons (Auteur+Source en 7H, TASL complet en 8H).",
+    "title": "Atelier TASL : créditer une image",
+    "desc": "Entraîne-toi à repérer les infos sur Wikimedia Commons et à citer les images Creative Commons (auteur+source en 7H, TASL complet en 8H).",
     "tags": [
       "#CreativeCommons",
       "#TASL",
@@ -647,7 +647,61 @@ window.REGISTRY = [
       "#ÉducationAuxMédias",
       "#Wikimedia"
     ],
-    "ref": "PER EN 21+23 · Médias & Usages — Créditer ses sources (TASL)",
+    "ref": "PER EN 21+23 · Médias & usages — Créditer ses sources (TASL)",
+    "i18n": {
+      "de": {
+        "title": "TASL-Atelier: Bilder richtig angeben",
+        "desc": "Übe auf simulierten Wikimedia-Karten und im CC-Entschlüsseler, Bildquellen korrekt anzugeben (Autor+Quelle in 7. Primar, TASL in 8. Primar).",
+        "tags": [
+          "#CreativeCommons",
+          "#TASL",
+          "#Urheberrecht",
+          "#Medienbildung",
+          "#Wikimedia"
+        ],
+        "ref": "Lehrplan · Medien & Informatik — Bildquellen richtig angeben (TASL)"
+      }
+    },
+    "badges": [
+      {
+        "text": "7-8H",
+        "grey": false
+      }
+    ],
+    "category": "students_activities",
+    "inIndex": true,
+    "inC1": false
+  },
+  {
+    "id": "app-generateur-legendes",
+    "href": "alpha/webapps/generateur_legendes.html",
+    "isAlpha": true,
+    "dataLevel": "7-8H",
+    "icon": "pen-to-square",
+    "title": "Générateur de légendes pour mon exposé",
+    "desc": "Crée des légendes et crédits d'images propres (7H ou 8H TASL), vérifie les pièges courants et copie-les pour ton diaporama ou document.",
+    "tags": [
+      "#Exposé",
+      "#Légendes",
+      "#TASL",
+      "#CreativeCommons",
+      "#Outil"
+    ],
+    "ref": "PER EN 21+23 · Production de documents et citation des sources",
+    "i18n": {
+      "de": {
+        "title": "Bildlegenden-Generator für meinen Vortrag",
+        "desc": "Erstelle saubere Bildlegenden (7. oder 8. Primar TASL), prüfe häufige Fehler und kopiere sie direkt für deine Präsentation.",
+        "tags": [
+          "#Vortrag",
+          "#Bildlegenden",
+          "#TASL",
+          "#CreativeCommons",
+          "#Werkzeug"
+        ],
+        "ref": "Lehrplan · Dokumente gestalten und Bildquellen angeben"
+      }
+    },
     "badges": [
       {
         "text": "7-8H",
@@ -664,7 +718,7 @@ window.REGISTRY = [
     "isAlpha": true,
     "dataLevel": "7-8H, 9CO",
     "icon": "network-wired",
-    "title": "Le Réseau des Villages",
+    "title": "Réseau des villages",
     "desc": "Relie des villages valaisans au coût minimal sans boucle inutile grâce à l'arbre couvrant de Kruskal.",
     "tags": [
       "#Graphes",
@@ -767,7 +821,7 @@ window.REGISTRY = [
     "isAlpha": true,
     "dataLevel": "8H-10CO",
     "icon": "bullseye",
-    "title": "La Bulle de Filtres",
+    "title": "Bulle de filtres",
     "desc": "Simule l'algorithme de recommandation d'un réseau social et observe la formation d'une bulle de filtres.",
     "tags": [
       "#Algorithmes",
@@ -816,7 +870,7 @@ window.REGISTRY = [
     "isAlpha": true,
     "dataLevel": "9-10CO",
     "icon": "microchip",
-    "title": "L'Atelier des Portes Logiques",
+    "title": "Atelier des portes logiques",
     "desc": "Construis des circuits booléens (ET, OU, NON, XOR) et découvre le demi-additionneur binaire.",
     "tags": [
       "#LogiqueBooléenne",
@@ -824,7 +878,7 @@ window.REGISTRY = [
       "#Binaire",
       "#Circuits"
     ],
-    "ref": "Cycle 3 (9-10CO) · Systèmes numériques & Logique",
+    "ref": "Cycle 3 (9-10CO) · Systèmes numériques & logique",
     "badges": [
       {
         "text": "9-10CO",
@@ -1019,7 +1073,7 @@ window.REGISTRY = [
     "isTeacher": true,
     "dataLevel": null,
     "icon": "dt-eye",
-    "title": "Adaptateur & Simulateur DYS",
+    "title": "Adaptateur & simulateur DYS",
     "desc": "Adaptateur de textes pour élèves DYS et simulateur immersif.",
     "tags": [
       "#Outil",
@@ -1081,7 +1135,7 @@ window.REGISTRY = [
     "isTeacher": true,
     "dataLevel": null,
     "icon": "users",
-    "title": "Créateur de Groupes",
+    "title": "Créateur de groupes",
     "desc": "Composez instantanément des groupes et binômes équilibrés pour votre classe (parité, affinités, règles de séparation, fiches imprimables).",
     "tags": [
       "#Outil",
@@ -1090,7 +1144,7 @@ window.REGISTRY = [
       "#Équipes",
       "#Différenciation"
     ],
-    "ref": "Alpha · Outils Enseignant·e·s",
+    "ref": "Alpha · Outils enseignant·e·s",
     "badges": [
       {
         "text": "Gestion de classe",

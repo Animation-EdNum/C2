@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<!--
+  Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS)
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<html lang="fr">
+
+<head>
+    <link rel="root" href="../../">
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+    <title>✍️ Générateur de légendes pour mon exposé</title>
+    <meta property="og:title" content="Générateur de légendes pour mon exposé">
+    <meta property="og:description"
+        content="Crée facilement des légendes et crédits d'images propres (format 7H Auteur+Source ou 8H TASL complet) avec ou sans liens hypertextes pour ton exposé.">
+    <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../../assets/css/tokens.css">
+    <link rel="stylesheet" href="../../assets/css/base.css">
+    <link rel="stylesheet" href="../../assets/css/components.css">
+    <link rel="stylesheet" href="../../assets/css/utilities.css">
+    <script src="../../assets/js/i18n.js"></script>
+    <script src="../../assets/js/i18n/de.js"></script>
+    <script src="../../assets/js/audio.js"></script>
+    <script src="../../assets/js/fa-subset.js"></script>
+    <style>
+        :root {
+            --bg-gradient-start: #0f766e;
+            --bg-gradient-end: #1e293b;
+            --card-bg: rgba(255, 255, 255, 0.94);
+            --card-border: #e2e8f0;
+            --container-bg: rgba(255, 255, 255, 0.93);
+            --text-main: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --accent: #0d9488;
+            --accent-dark: #0f766e;
+            --primary: #0d9488;
+            --primary-hover: #0f766e;
+            --primary-light: rgba(13, 148, 136, 0.14);
+            --badge-bg: #ccfbf1;
+            --badge-color: #0f766e;
+            --success: #16a34a;
+            --warning: #d97706;
+            --error: #dc2626;
+            --wiki-bg: #f8fafc;
+            --card-shadow: rgba(0, 0, 0, 0.08);
+            --shadow-color: rgba(0, 0, 0, 0.25);
+        }
+
+        body.dark {
+            color-scheme: dark;
+            --bg-gradient-start: #0f172a;
+            --bg-gradient-end: #020617;
+            --card-bg: rgba(30, 41, 59, 0.92);
+            --card-border: #334155;
+            --container-bg: rgba(15, 23, 42, 0.92);
+            --text-main: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --accent: #0d9488;
+            --accent-dark: #0f766e;
+            --primary: #14b8a6;
+            --primary-hover: #2dd4bf;
+            --primary-light: rgba(45, 212, 191, 0.16);
+            --badge-bg: rgba(45, 212, 191, 0.16);
+            --badge-color: #5eead4;
+            --wiki-bg: #1e293b;
+            --card-shadow: rgba(0, 0, 0, 0.4);
+            --shadow-color: rgba(0, 0, 0, 0.55);
+        }
+
+        body.dark .badge-level,
+        body.dark .header-icon,
+        body.dark .live-caption-box a,
+        body.dark .credit-list-item a,
+        body.dark .mode-pill-btn.active,
+        body.dark .goal-icon,
+        body.dark .memo-link {
+            color: #5eead4;
+        }
+
+        body {
+            touch-action: manipulation;
+            font-family: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-main);
+        }
+
+        body>.container {
+            animation: fadeInCascade 0.45s var(--spring-easing) forwards;
+        }
+
+        .container {
+            max-width: var(--container-max-width, 1320px);
+            width: 100%;
+            margin: 0 auto;
+            background: var(--container-bg);
+            padding: 28px 32px;
+            border-radius: var(--radius-2xl);
+            box-shadow: 0 20px 60px var(--shadow-color);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+        }
+
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            margin-top: 1rem;
+        }
+
+        .goal-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            padding: 14px 18px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-left: 5px solid var(--accent);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 4px 12px var(--card-shadow);
+        }
+
+        .goal-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1 1 300px;
+        }
+
+        .goal-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: var(--radius-lg);
+            background: var(--primary-light);
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1.1rem;
+        }
+
+        .goal-text h2 {
+            font-size: 1.02rem;
+            font-weight: 800;
+            margin: 0 0 2px 0;
+        }
+
+        .goal-text p {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            margin: 0;
+        }
+
+        .mode-switcher {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .mode-pill-btn {
+            min-height: 42px;
+            padding: 6px 14px;
+            border-radius: var(--radius-lg);
+            border: 1.5px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.86rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .mode-pill-btn.active {
+            border-color: var(--accent);
+            background: var(--primary-light);
+            color: var(--accent-dark);
+        }
+
+        .gen-layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        .panel-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-xl);
+            padding: 18px 20px;
+            box-shadow: 0 4px 14px var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .panel-card h3 {
+            margin: 0;
+            font-size: 1.02rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+
+        .tasl-letter {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            background: var(--accent);
+            color: #ffffff;
+            font-size: 0.8rem;
+            font-weight: 800;
+            margin-right: 4px;
+        }
+
+        .tasl-input,
+        .tasl-select {
+            width: 100%;
+            min-height: 44px;
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--card-border);
+            background: var(--wiki-bg);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 16px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .tasl-input:focus,
+        .tasl-select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        body.dark .tasl-input,
+        body.dark .tasl-select {
+            background: #0f172a;
+            color: var(--text-main);
+            border-color: #475569;
+        }
+
+        body.dark .tasl-input:focus,
+        body.dark .tasl-select:focus {
+            background: #0f172a !important;
+            color: var(--text-main) !important;
+        }
+
+        .warning-box {
+            display: none;
+            padding: 10px 12px;
+            border-radius: var(--radius-lg);
+            background: rgba(217, 119, 6, 0.12);
+            border: 1.5px solid rgba(217, 119, 6, 0.45);
+            color: #92400e;
+            font-size: 0.84rem;
+            line-height: 1.45;
+        }
+
+        .warning-box.visible {
+            display: block;
+        }
+
+        body.dark .warning-box {
+            color: #fcd34d;
+        }
+
+        .warning-box ul {
+            margin: 4px 0 0 18px;
+            padding: 0;
+        }
+
+        .live-caption-box {
+            width: 100%;
+            background: var(--wiki-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            padding: 12px 14px;
+            font-size: 0.92rem;
+            text-align: center;
+            line-height: 1.5;
+            min-height: 48px;
+            word-break: break-word;
+        }
+
+        .live-caption-box a,
+        .credit-list-item a {
+            color: var(--accent-dark);
+            font-weight: 700;
+            text-decoration: underline;
+        }
+
+        .code-output-box {
+            background: var(--wiki-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            padding: 12px 14px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.82rem;
+            color: var(--text-main);
+            word-break: break-word;
+            line-height: 1.5;
+        }
+
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .btn-primary-tasl {
+            flex: 1 1 180px;
+            min-height: 46px;
+            padding: 10px 16px;
+            border: none;
+            border-radius: var(--radius-lg);
+            background: var(--accent);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary-tasl:hover {
+            background: var(--accent-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary-tasl {
+            min-height: 46px;
+            padding: 10px 14px;
+            border: 1.5px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            background: var(--card-bg);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.15s;
+        }
+
+        .btn-secondary-tasl:hover {
+            border-color: var(--accent);
+        }
+
+        .count-pill {
+            font-size: 0.78rem;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--primary-light);
+            color: var(--accent-dark);
+        }
+
+        body.dark .count-pill {
+            color: #5eead4;
+        }
+
+        .credit-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .credit-list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            background: var(--wiki-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+
+        .credit-list-content {
+            flex: 1 1 auto;
+            min-width: 0;
+            word-break: break-word;
+        }
+
+        .credit-list-remove {
+            min-width: 34px;
+            min-height: 34px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .credit-list-remove:hover {
+            color: var(--error);
+            border-color: var(--error);
+        }
+
+        .memo-details {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-xl);
+            padding: 14px 18px;
+            box-shadow: 0 4px 14px var(--card-shadow);
+        }
+
+        .memo-details summary {
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            list-style: none;
+        }
+
+        .memo-details summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .memo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .memo-item {
+            padding: 11px 12px;
+            border-radius: var(--radius-lg);
+            background: var(--wiki-bg);
+            border: 1px solid var(--card-border);
+            font-size: 0.84rem;
+            line-height: 1.4;
+        }
+
+        .memo-footer-row {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+
+        .memo-link {
+            color: var(--accent-dark);
+            font-weight: 700;
+            text-decoration: underline;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Mode TBI / Projection */
+        body.mode-tbi,
+        body.projection {
+            padding: 10px;
+        }
+
+        body.mode-tbi .container,
+        body.projection .container {
+            max-width: 1560px;
+            padding: 20px 24px;
+        }
+
+        body.mode-tbi .goal-text h2,
+        body.projection .goal-text h2 {
+            font-size: 1.2rem;
+        }
+
+        body.mode-tbi .goal-text p,
+        body.projection .goal-text p,
+        body.mode-tbi .tasl-input,
+        body.projection .tasl-input,
+        body.mode-tbi .tasl-select,
+        body.projection .tasl-select,
+        body.mode-tbi .live-caption-box,
+        body.projection .live-caption-box {
+            font-size: 1.05rem;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 10px;
+            }
+
+            .container {
+                padding: 14px 12px;
+            }
+
+            .panel-card {
+                padding: 14px 12px;
+            }
+
+            .badge-level {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <a href="#main-content" class="skip-link" data-i18n="common.skip_link">Aller au contenu principal</a>
+    <div class="container" id="main-content">
+        <header class="app-header">
+            <div class="header-title-wrapper">
+                <a href="../../index.html" class="header-back-btn" title="Retour à l'accueil"
+                    aria-label="Retour à l'accueil" data-i18n-attr="title:common.back_home;aria-label:common.back_home">
+                    <i data-fa="arrow-left"></i>
+                </a>
+                <div class="header-icon" aria-hidden="true">
+                    <i data-fa="pen-to-square"></i>
+                </div>
+                <div>
+                    <h1>
+                        <span data-i18n="generateur_legendes.title">Générateur de légendes pour mon exposé</span>
+                        <span class="badge-level" data-i18n="generateur_legendes.badge_level">7-8H</span>
+                        <span class="badge-alpha">Alpha</span>
+                    </h1>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <div class="settings-dropdown">
+                    <button type="button" class="icon-action-btn" aria-label="Options" title="Options"
+                        id="options-menu-btn" data-i18n-attr="title:common.options;aria-label:common.options">
+                        <i data-fa="gear"></i>
+                    </button>
+                    <div class="settings-dropdown-content">
+                        <button type="button" class="menu-item-btn" id="projection-toggle-btn" title="Mode TNI/TBI"
+                            aria-label="Mode TNI/TBI"
+                            data-i18n-attr="title:common.tbi_mode;aria-label:common.tbi_mode">
+                            <i data-fa="expand" id="icon-proj-expand"></i>
+                            <i data-fa="compress" id="icon-proj-compress" style="display:none;"></i>
+                            <span id="projectionToggleText" data-i18n="common.tbi_mode">Mode TNI/TBI</span>
+                        </button>
+                        <div class="dropdown-divider"></div>
+                        <button type="button" class="menu-item-btn" id="theme-toggle-btn" title="Changer de thème"
+                            aria-label="Changer de thème"
+                            data-i18n-attr="title:common.theme_toggle;aria-label:common.theme_toggle">
+                            <i data-fa="moon" id="icon-moon"></i>
+                            <i data-fa="sun-bright" id="icon-sun" style="display:none;"></i>
+                            <span id="themeToggleText" data-i18n="common.theme_dark">Sombre</span>
+                        </button>
+                        <button type="button" class="menu-item-btn" id="audio-toggle-btn"
+                            title="Activer/Désactiver le son" aria-label="Activer/Désactiver le son"
+                            data-i18n-attr="title:common.audio_toggle;aria-label:common.audio_toggle">
+                            <i data-fa="volume-high" id="icon-vol-on" style="display:none;"></i>
+                            <i data-fa="volume-xmark" id="icon-vol-off"></i>
+                            <span id="audioToggleText" data-i18n="common.audio_on">Activer son</span>
+                        </button>
+                        <div class="dropdown-divider"></div>
+                        <button type="button" class="menu-item-btn" id="reset-cache-btn"
+                            title="Réinitialiser l'application" aria-label="Réinitialiser l'application"
+                            data-i18n-attr="title:common.reset;aria-label:common.reset">
+                            <i data-fa="arrows-rotate"></i>
+                            <span id="resetCacheText" data-i18n="common.reset">Réinitialiser</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-shell">
+            <!-- Bandeau Format 7H / 8H -->
+            <div class="goal-banner">
+                <div class="goal-info">
+                    <div class="goal-icon" aria-hidden="true">
+                        <i data-fa="quote-left"></i>
+                    </div>
+                    <div class="goal-text">
+                        <h2 id="gen-goal-title" data-i18n="generateur_legendes.goal_title">Crée ta légende prête à coller</h2>
+                        <p id="gen-goal-desc" data-i18n="generateur_legendes.goal_desc">Saisis les informations de ton image (Wikimedia Commons, Vikidia, livre…), vérifie les alertes, puis copie ta légende pour ton diaporama ou ton document.</p>
+                    </div>
+                </div>
+                <div class="mode-switcher" role="group" aria-label="Format de légende"
+                    data-i18n-attr="aria-label:generateur_legendes.format_aria">
+                    <button type="button" class="mode-pill-btn active" id="gen-mode-7h"
+                        data-i18n="generateur_legendes.mode_7h">Format 7H (A + S)</button>
+                    <button type="button" class="mode-pill-btn" id="gen-mode-8h"
+                        data-i18n="generateur_legendes.mode_8h">Format 8H (TASL)</button>
+                </div>
+            </div>
+
+            <!-- Formulaire & Aperçu -->
+            <div class="gen-layout">
+                <article class="panel-card">
+                    <h3><span data-i18n="generateur_legendes.step1">1. Informations de ton image</span></h3>
+
+                    <div class="field-group" id="gen-group-title" style="display:none;">
+                        <label class="field-label" for="gen-title">
+                            <span><span class="tasl-letter">T</span> <span data-i18n="generateur_legendes.label_title">Titre de l'image</span></span>
+                        </label>
+                        <input type="text" id="gen-title" class="tasl-input" placeholder="Ex : Salamandre tachetée"
+                            data-i18n-attr="placeholder:generateur_legendes.ph_title" autocomplete="off">
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label" for="gen-author">
+                            <span><span class="tasl-letter">A</span> <span data-i18n="generateur_legendes.label_author">Auteur</span></span>
+                        </label>
+                        <input type="text" id="gen-author" class="tasl-input" placeholder="Ex : Paligui (jamais l'appareil photo)"
+                            data-i18n-attr="placeholder:generateur_legendes.ph_author" autocomplete="off">
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label" for="gen-source">
+                            <span><span class="tasl-letter">S</span> <span data-i18n="generateur_legendes.label_source">Lien URL source</span></span>
+                        </label>
+                        <input type="url" id="gen-source" class="tasl-input"
+                            placeholder="https://commons.wikimedia.org/wiki/File:…" autocomplete="off">
+                    </div>
+
+                    <div class="field-group" id="gen-group-license" style="display:none;">
+                        <label class="field-label" for="gen-license">
+                            <span><span class="tasl-letter">L</span> <span data-i18n="generateur_legendes.label_license">Licence</span></span>
+                        </label>
+                        <select id="gen-license" class="tasl-select">
+                            <option value="Domaine public ou CC0" data-i18n="generateur_legendes.lic_pd_cc0">Domaine public ou CC0</option>
+                            <option value="CC BY">CC BY</option>
+                            <option value="CC BY-SA" selected>CC BY-SA</option>
+                            <option value="CC BY-NC">CC BY-NC</option>
+                            <option value="CC BY-NC-SA">CC BY-NC-SA</option>
+                            <option value="CC BY-ND">CC BY-ND</option>
+                            <option value="CC BY-NC-ND">CC BY-NC-ND</option>
+                            <option value="Sous copyright" data-i18n="generateur_legendes.lic_copyright">Sous copyright (usage en classe)</option>
+                            <option value="Avec autorisation" data-i18n="generateur_legendes.lic_permission">Avec autorisation de l'auteur</option>
+                        </select>
+                    </div>
+
+                    <!-- Alertes anti-pièges non bloquantes -->
+                    <div class="warning-box" id="gen-warnings-box" role="status" aria-live="polite">
+                        <strong><i data-fa="triangle-exclamation"></i> <span data-i18n="generateur_legendes.warn_heading">Vérifie ces points :</span></strong>
+                        <ul id="gen-warnings-list"></ul>
+                    </div>
+
+                    <div class="action-row">
+                        <button type="button" class="btn-secondary-tasl" id="btn-gen-clear">
+                            <i data-fa="trash-can"></i>
+                            <span data-i18n="generateur_legendes.btn_clear">Effacer les champs</span>
+                        </button>
+                    </div>
+                </article>
+
+                <article class="panel-card">
+                    <h3><span data-i18n="generateur_legendes.step2">2. Légende prête à coller</span></h3>
+
+                    <div class="live-caption-box" id="gen-visual-preview" aria-live="polite"
+                        data-i18n="generateur_legendes.preview_empty">
+                        Complète les champs à gauche pour voir ta légende…
+                    </div>
+
+                    <div class="field-group">
+                        <span class="field-label" data-i18n="generateur_legendes.plain_label">Texte simple (PowerPoint, Canva, affiche…) :</span>
+                        <div class="code-output-box" id="gen-code-preview"></div>
+                    </div>
+
+                    <div class="action-row">
+                        <button type="button" class="btn-primary-tasl" id="btn-gen-copy-text">
+                            <i data-fa="copy"></i>
+                            <span data-i18n="generateur_legendes.btn_copy_plain">Copier la légende (texte)</span>
+                        </button>
+                        <button type="button" class="btn-secondary-tasl" id="btn-gen-copy-rich">
+                            <i data-fa="clipboard"></i>
+                            <span data-i18n="generateur_legendes.btn_copy_rich">Copier avec liens (Word/Pages)</span>
+                        </button>
+                        <button type="button" class="btn-secondary-tasl" id="btn-gen-add-list">
+                            <i data-fa="plus"></i>
+                            <span data-i18n="generateur_legendes.btn_add_list">Ajouter à ma liste d'exposé</span>
+                        </button>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Liste multi-images pour l'exposé -->
+            <article class="panel-card" id="gen-list-card">
+                <h3>
+                    <span><i data-fa="list-check" style="color: var(--accent);"></i> <span
+                            data-i18n="generateur_legendes.list_title">Ma liste de légendes pour cet exposé</span></span>
+                    <span class="count-pill" id="gen-list-count">0 image</span>
+                </h3>
+                <p id="gen-list-empty" style="margin:0; font-size:0.86rem; color:var(--text-secondary);"
+                    data-i18n="generateur_legendes.list_empty">
+                    Tu as plusieurs photos ? Clique sur « Ajouter à ma liste d'exposé » pour regrouper toutes tes sources et les copier en une fois à la fin de ton travail.
+                </p>
+                <ul class="credit-list" id="gen-list-items"></ul>
+                <div class="action-row" id="gen-list-actions" style="display:none;">
+                    <button type="button" class="btn-primary-tasl" id="btn-list-copy-all-text" style="flex:0 1 auto;">
+                        <i data-fa="copy"></i>
+                        <span data-i18n="generateur_legendes.btn_list_copy_plain">Tout copier (texte)</span>
+                    </button>
+                    <button type="button" class="btn-secondary-tasl" id="btn-list-copy-all-rich">
+                        <i data-fa="clipboard"></i>
+                        <span data-i18n="generateur_legendes.btn_list_copy_rich">Tout copier avec liens (Word/Pages)</span>
+                    </button>
+                    <button type="button" class="btn-secondary-tasl" id="btn-list-clear">
+                        <i data-fa="trash-can"></i>
+                        <span data-i18n="generateur_legendes.btn_list_clear">Vider la liste</span>
+                    </button>
+                </div>
+            </article>
+
+            <!-- Mémo rapide repliable -->
+            <details class="memo-details">
+                <summary>
+                    <i data-fa="lightbulb" style="color: var(--warning);"></i>
+                    <span data-i18n="generateur_legendes.memo_summary">Où trouver T, A, S, L ? (Aide rapide pour mon exposé)</span>
+                </summary>
+                <div class="memo-grid">
+                    <div class="memo-item" data-i18n-html="generateur_legendes.memo_t_html">
+                        <strong><span class="tasl-letter">T</span> Titre</strong><br>
+                        Donne un titre court et clair en français (pas <code>IMG_123.jpg</code> ni <code>File:…</code>).
+                    </div>
+                    <div class="memo-item" data-i18n-html="generateur_legendes.memo_a_html">
+                        <strong><span class="tasl-letter">A</span> Auteur</strong><br>
+                        Nom ou pseudo de la personne qui a pris/créé l'image (jamais l'appareil photo ni « Travail personnel »).
+                    </div>
+                    <div class="memo-item" data-i18n-html="generateur_legendes.memo_s_html">
+                        <strong><span class="tasl-letter">S</span> Source</strong><br>
+                        Copie l'adresse URL exacte du site d'origine (ex. Wikimedia Commons, Vikidia) — jamais « Google Images ».
+                    </div>
+                    <div class="memo-item" data-i18n-html="generateur_legendes.memo_l_html">
+                        <strong><span class="tasl-letter">L</span> Licence</strong><br>
+                        Indique la licence précise (<code>CC BY-SA</code>, <code>Domaine public ou CC0</code>…). Pour un exposé uniquement montré en classe, <code>Sous copyright</code> est autorisé en Suisse en citant bien l'auteur et la source !
+                    </div>
+                </div>
+                <div class="memo-footer-row">
+                    <span data-i18n="generateur_legendes.memo_practice_hint">Besoin de t'entraîner avant ton exposé ?</span>
+                    <a href="crediter_image.html" id="link-open-atelier" class="memo-link">
+                        <i data-fa="scale-balanced"></i>
+                        <span data-i18n="generateur_legendes.memo_practice_link">Ouvrir l'Atelier TASL : créditer une image</span>
+                        <i data-fa="arrow-up-right-from-square"></i>
+                    </a>
+                </div>
+            </details>
+        </main>
+    </div>
+
+    <!-- Standard Localized Flat Footer -->
+    <footer class="no-print">
+        <p>
+            <span data-i18n="common.footer.app_designed_by">Application conçue par Vivian Epiney de l'</span><a
+                href="https://www.hepvs.ch/fr/prestations-de-services/animation-pedagogique-12811/" target="_blank"
+                rel="noopener noreferrer">AP EdNum, HEP-VS</a> <span data-i18n="common.footer.with">avec</span> <a
+                href="../../merci.html" style="text-decoration: none; color: #ef4444;" title="Remerciements"
+                data-i18n-attr="title:common.footer.merci_title"><i data-fa="heart"></i></a> <span
+                data-i18n="common.footer.and_neurons">et quelques neurones artificiels</span>
+            <br>
+            <span style="font-size: 0.9em; opacity: 0.85;">
+                <a href="https://github.com/Animation-EdNum/C2" target="_blank" rel="noopener noreferrer"
+                    data-i18n="common.footer.free_code">Code 100% libre</a>
+                (<a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank"
+                    rel="noopener noreferrer">AGPL-3.0</a>)
+                · <a href="../../mentions-legales.html" data-i18n="common.footer.legal">Mentions légales</a>
+                · <a href="../../confidentialite.html" data-i18n="common.footer.privacy">Confidentialité</a>
+                · <a href="../../cgu.html" data-i18n="common.footer.terms">CGU</a>
+                · <a href="../../merci.html" data-i18n="common.footer.credits">Remerciements</a>
+            </span>
+        </p>
+    </footer>
+
+    <script src="../../assets/js/toast.js"></script>
+    <script src="../../assets/js/theme.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            function st(key, fallback, vars) {
+                if (window.I18N && typeof window.I18N.t === 'function') {
+                    const res = window.I18N.t(key, fallback, vars);
+                    if (res !== undefined && res !== null && res !== key) {
+                        return res;
+                    }
+                }
+                if (!vars || typeof fallback !== 'string') {
+                    return fallback;
+                }
+                return fallback.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m));
+            }
+
+            document.title = st('generateur_legendes.page_title', '✍️ Générateur de légendes pour mon exposé');
+
+            const ccDeedLang = (window.I18N && window.I18N.locale === 'de') ? 'de' : 'fr';
+            const LICENSE_URLS = {
+                'CC BY': `https://creativecommons.org/licenses/by/4.0/deed.${ccDeedLang}`,
+                'CC BY-SA': `https://creativecommons.org/licenses/by-sa/4.0/deed.${ccDeedLang}`,
+                'CC BY-NC': `https://creativecommons.org/licenses/by-nc/4.0/deed.${ccDeedLang}`,
+                'CC BY-NC-SA': `https://creativecommons.org/licenses/by-nc-sa/4.0/deed.${ccDeedLang}`,
+                'CC BY-ND': `https://creativecommons.org/licenses/by-nd/4.0/deed.${ccDeedLang}`,
+                'CC BY-NC-ND': `https://creativecommons.org/licenses/by-nc-nd/4.0/deed.${ccDeedLang}`
+            };
+
+            const CAMERA_HINTS = ['nikon', 'canon', 'sony', 'fujifilm', 'olympus', 'panasonic', 'leica', 'iphone', 'samsung', 'huawei', 'xiaomi', 'powershot'];
+            const SEARCH_ENGINE_HINTS = ['google.', 'google image', 'bing.', 'qwant.', 'duckduckgo.', 'yandex.'];
+
+            function normalizeText(str) {
+                return (str || '')
+                    .trim()
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/\s+/g, ' ');
+            }
+
+            function normalizeHttpUrl(rawUrl) {
+                const trimmed = (rawUrl || '').trim();
+                if (!trimmed) {
+                    return '';
+                }
+                if (/^https?:\/\//i.test(trimmed)) {
+                    return trimmed;
+                }
+                if (/^[a-z0-9.-]+\.[a-z]{2,}(?:\/|$)/i.test(trimmed)) {
+                    return 'https://' + trimmed;
+                }
+                return '';
+            }
+
+            function getSourceLabelFromUrl(resolvedUrl) {
+                try {
+                    const host = new URL(resolvedUrl).hostname.replace(/^www\./, '').toLowerCase();
+                    if (host === 'commons.wikimedia.org') {
+                        return 'Wikimedia Commons';
+                    }
+                    return host || 'Source';
+                } catch (e) {
+                    return 'Source';
+                }
+            }
+
+            function normalizeLicenseCode(val) {
+                const upper = (val || '')
+                    .trim()
+                    .toUpperCase()
+                    .replace(/\s+/g, ' ');
+                if (!upper) {
+                    return '';
+                }
+                const noVer = upper
+                    .replace(/\b(1\.0|2\.0|2\.5|3\.0|4\.0)\b/g, '')
+                    .replace(/\b(INTERNATIONAL|UNIVERSAL)\b/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                if (noVer === 'CC0' || noVer === 'CC 0' || noVer === 'DOMAINE PUBLIC' || noVer === 'DOMAINE PUBLIC OU CC0' || noVer === 'GEMEINFREI' || noVer === 'GEMEINFREI ODER CC0') {
+                    return 'Domaine public ou CC0';
+                }
+                if (noVer === 'SOUS COPYRIGHT' || noVer === 'COPYRIGHT' || noVer === 'URHEBERRECHTLICH GESCHÜTZT' || noVer === 'URHEBERRECHTLICH GESCHUTZT') {
+                    return 'Sous copyright';
+                }
+                if (noVer === 'AVEC AUTORISATION' || noVer === 'MIT ERLAUBNIS') {
+                    return 'Avec autorisation';
+                }
+                if (noVer === 'CC') {
+                    return 'CC';
+                }
+                if (/^CC[\s-]*(BY)(?:[\s-]*(NC|ND|SA))*$/.test(noVer)) {
+                    const parts = noVer.replace(/^CC[\s-]*/, '').split(/[\s-]+/).filter(Boolean);
+                    return 'CC ' + parts.join('-');
+                }
+                return noVer;
+            }
+
+            function getLicenseDisplayLabel(code) {
+                if (code === 'Domaine public ou CC0') {
+                    return st('generateur_legendes.lic_pd_cc0_short', 'Domaine public ou CC0');
+                }
+                if (code === 'Sous copyright') {
+                    return st('generateur_legendes.lic_copyright_short', 'Sous copyright');
+                }
+                if (code === 'Avec autorisation') {
+                    return st('generateur_legendes.lic_permission_short', 'Avec autorisation');
+                }
+                return code;
+            }
+
+            function detectFieldWarnings(values, format) {
+                const warnings = [];
+                const titleVal = (values.title || '').trim();
+                const authorVal = (values.author || '').trim();
+                const sourceVal = (values.source || '').trim();
+
+                const normAuthor = normalizeText(authorVal);
+                const normSource = normalizeText(sourceVal);
+                const normTitle = normalizeText(titleVal);
+
+                if (authorVal) {
+                    if (CAMERA_HINTS.some((kw) => normAuthor.includes(kw))) {
+                        warnings.push(st('generateur_legendes.warn_author_camera', 'Auteur : attention, cela ressemble à un appareil photo ! Indique plutôt le nom ou pseudonyme de la personne qui a créé l\'image.'));
+                    } else if (
+                        normAuthor === 'travail personnel' ||
+                        normAuthor === 'eigenes werk' ||
+                        normAuthor.includes('wikimedia') ||
+                        normAuthor.includes('google') ||
+                        normAuthor === 'internet'
+                    ) {
+                        warnings.push(st('generateur_legendes.warn_author_site', 'Auteur : « {val} » n\'est pas un auteur. Cherche la ligne « Auteur » sur la fiche de l\'image.', { val: authorVal }));
+                    }
+                }
+
+                if (sourceVal) {
+                    if (SEARCH_ENGINE_HINTS.some((kw) => normSource.includes(kw))) {
+                        warnings.push(st('generateur_legendes.warn_source_search', 'Source : un moteur de recherche (ex. Google Images) n\'est jamais la vraie source ! Clique sur l\'image jusqu\'au site d\'origine et copie son adresse URL.'));
+                    } else if (
+                        normSource === 'travail personnel' ||
+                        normSource === 'eigenes werk' ||
+                        normSource === 'internet' ||
+                        normSource === 'wikipedia' ||
+                        normSource === 'wikidia' ||
+                        normSource.startsWith('file:') ||
+                        !normalizeHttpUrl(sourceVal)
+                    ) {
+                        warnings.push(st('generateur_legendes.warn_source_url', 'Source : indique l\'adresse URL complète commençant par https://… (ex. https://commons.wikimedia.org/…).'));
+                    }
+                }
+
+                if (format === '8H' && titleVal) {
+                    if (
+                        normTitle.startsWith('file:') ||
+                        /\.(jpe?g|png|gif|webp|svg)\b/i.test(normTitle) ||
+                        normTitle.includes('%c3')
+                    ) {
+                        warnings.push(st('generateur_legendes.warn_title_filename', 'Titre : évite les noms de fichier (.jpg, .png, File:…) — écris un titre propre et lisible.'));
+                    }
+                }
+
+                return warnings;
+            }
+
+            function renderCaptionNodes(targetEl, values, isFullTasl) {
+                targetEl.replaceChildren();
+                const titleVal = (values.title || '').trim();
+                const authorVal = (values.author || '').trim();
+                const sourceVal = (values.source || '').trim();
+                const normalizedLic = normalizeLicenseCode(values.license);
+
+                const hasAuthor = Boolean(authorVal);
+                const hasSource = Boolean(sourceVal);
+                const hasTitle = Boolean(titleVal);
+                const hasLic = Boolean(normalizedLic);
+
+                if (!hasAuthor && !hasSource && (!isFullTasl || !hasTitle)) {
+                    targetEl.textContent = st('generateur_legendes.preview_empty', 'Complète les champs à gauche pour voir ta légende…');
+                    return;
+                }
+
+                const resolvedUrl = normalizeHttpUrl(sourceVal);
+                const imgPrefix = st('generateur_legendes.caption_image_prefix', 'Image :');
+                const srcPrefix = st('generateur_legendes.caption_source_prefix', 'Source :');
+                const byWord = st('generateur_legendes.caption_by_word', 'par');
+                const phAuthor = st('generateur_legendes.caption_ph_author', '[Auteur ?]');
+                const phSource = st('generateur_legendes.caption_ph_source', '[Source ?]');
+                const phTitle = st('generateur_legendes.caption_ph_title', '[Titre ?]');
+                const phLicense = st('generateur_legendes.caption_ph_license', '[Licence ?]');
+
+                if (!isFullTasl) {
+                    const spanAuthor = document.createElement('span');
+                    spanAuthor.textContent = imgPrefix + ' ' + (hasAuthor ? authorVal : phAuthor) + ' · ' + srcPrefix + ' ';
+                    targetEl.appendChild(spanAuthor);
+
+                    if (resolvedUrl) {
+                        const link = document.createElement('a');
+                        link.href = resolvedUrl;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                        link.textContent = getSourceLabelFromUrl(resolvedUrl);
+                        targetEl.appendChild(link);
+                    } else {
+                        const spanSrc = document.createElement('span');
+                        spanSrc.textContent = hasSource ? sourceVal : phSource;
+                        targetEl.appendChild(spanSrc);
+                    }
+                    return;
+                }
+
+                if (resolvedUrl && hasTitle) {
+                    const linkTitle = document.createElement('a');
+                    linkTitle.href = resolvedUrl;
+                    linkTitle.target = '_blank';
+                    linkTitle.rel = 'noopener noreferrer';
+                    linkTitle.textContent = titleVal;
+                    targetEl.appendChild(linkTitle);
+                } else {
+                    const spanT = document.createElement('span');
+                    spanT.textContent = hasTitle ? titleVal : phTitle;
+                    targetEl.appendChild(spanT);
+                }
+
+                const spanMid = document.createElement('span');
+                spanMid.textContent = ' ' + byWord + ' ' + (hasAuthor ? authorVal : phAuthor) + ' · ' + srcPrefix + ' ';
+                targetEl.appendChild(spanMid);
+
+                if (resolvedUrl) {
+                    const linkSrc = document.createElement('a');
+                    linkSrc.href = resolvedUrl;
+                    linkSrc.target = '_blank';
+                    linkSrc.rel = 'noopener noreferrer';
+                    linkSrc.textContent = getSourceLabelFromUrl(resolvedUrl);
+                    targetEl.appendChild(linkSrc);
+                } else {
+                    const spanSrc = document.createElement('span');
+                    spanSrc.textContent = hasSource ? sourceVal : phSource;
+                    targetEl.appendChild(spanSrc);
+                }
+
+                const spanDot = document.createElement('span');
+                spanDot.textContent = ' · ';
+                targetEl.appendChild(spanDot);
+
+                const licDisplay = hasLic ? getLicenseDisplayLabel(normalizedLic) : phLicense;
+                const licUrl = LICENSE_URLS[normalizedLic];
+                if (licUrl) {
+                    const linkLic = document.createElement('a');
+                    linkLic.href = licUrl;
+                    linkLic.target = '_blank';
+                    linkLic.rel = 'noopener noreferrer';
+                    linkLic.textContent = licDisplay;
+                    targetEl.appendChild(linkLic);
+                } else {
+                    const spanLic = document.createElement('span');
+                    spanLic.textContent = licDisplay;
+                    targetEl.appendChild(spanLic);
+                }
+            }
+
+            function buildPlainTextCaption(values, isFullTasl) {
+                const a = (values.author || '').trim();
+                const s = normalizeHttpUrl(values.source) || (values.source || '').trim();
+                const imgPrefix = st('generateur_legendes.caption_image_prefix', 'Image :');
+                const srcPrefix = st('generateur_legendes.caption_source_prefix', 'Source :');
+                const licPrefix = st('generateur_legendes.caption_license_prefix', 'Licence :');
+                if (!isFullTasl) {
+                    return imgPrefix + ' ' + a + ' · ' + srcPrefix + ' ' + s;
+                }
+                const t = (values.title || '').trim();
+                const l = getLicenseDisplayLabel(normalizeLicenseCode(values.license) || 'CC BY-SA');
+                return t + ' — ' + a + ' · ' + srcPrefix + ' ' + s + ' · ' + licPrefix + ' ' + l;
+            }
+
+            function notifyToast(msg, type) {
+                if (typeof window.showToast === 'function') {
+                    window.showToast(msg, type || 'info');
+                }
+            }
+
+            function triggerSound(kind) {
+                if (typeof window.playSound === 'function') {
+                    window.playSound(kind);
+                }
+            }
+
+            function copySandboxViaSelection(sandbox, plainTxt, fullHtml) {
+                if (typeof document.execCommand !== 'function') {
+                    return false;
+                }
+                document.body.appendChild(sandbox);
+                const selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
+                const prevRanges = [];
+                if (selection) {
+                    for (let i = 0; i < selection.rangeCount; i++) {
+                        prevRanges.push(selection.getRangeAt(i));
+                    }
+                }
+
+                let ok = false;
+                const onCopy = (ev) => {
+                    if (ev.clipboardData && typeof ev.clipboardData.setData === 'function') {
+                        ev.clipboardData.setData('text/html', fullHtml);
+                        ev.clipboardData.setData('text/plain', plainTxt);
+                        ev.preventDefault();
+                    }
+                };
+                document.addEventListener('copy', onCopy, true);
+
+                try {
+                    const range = document.createRange();
+                    range.selectNodeContents(sandbox);
+                    if (selection) {
+                        selection.removeAllRanges();
+                        selection.addRange(range);
+                    }
+                    ok = Boolean(document.execCommand('copy'));
+                } catch (e) {
+                    ok = false;
+                } finally {
+                    document.removeEventListener('copy', onCopy, true);
+                    if (selection) {
+                        selection.removeAllRanges();
+                        prevRanges.forEach((r) => selection.addRange(r));
+                    }
+                    if (sandbox.parentNode) {
+                        sandbox.parentNode.removeChild(sandbox);
+                    }
+                }
+                return ok;
+            }
+
+            async function writeRichHtmlToClipboard(sandbox, plainTxt, fullHtml) {
+                if (copySandboxViaSelection(sandbox, plainTxt, fullHtml)) {
+                    return true;
+                }
+                if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined' && typeof navigator.clipboard.write === 'function') {
+                    try {
+                        const item = new window.ClipboardItem({
+                            'text/html': new Blob([fullHtml], { type: 'text/html' }),
+                            'text/plain': new Blob([plainTxt], { type: 'text/plain' })
+                        });
+                        await navigator.clipboard.write([item]);
+                        return true;
+                    } catch (e) {
+                        return false;
+                    }
+                }
+                return false;
+            }
+
+            function cloneCaptionFragment(sourceEl) {
+                const frag = document.createDocumentFragment();
+                sourceEl.childNodes.forEach((node) => {
+                    const cloned = node.cloneNode(true);
+                    if (cloned.nodeType === 1 && cloned.tagName === 'A') {
+                        cloned.style.color = '#0369a1';
+                        cloned.style.textDecoration = 'underline';
+                    }
+                    frag.appendChild(cloned);
+                });
+                return frag;
+            }
+
+            function buildRichCaptionPayload(previewEl) {
+                const sandbox = document.createElement('div');
+                sandbox.style.position = 'fixed';
+                sandbox.style.left = '-9999px';
+                sandbox.style.top = '0';
+                sandbox.style.color = '#0f172a';
+                sandbox.style.background = '#ffffff';
+                sandbox.style.fontFamily = 'sans-serif';
+                sandbox.style.fontSize = '14px';
+
+                const p = document.createElement('p');
+                p.style.margin = '0';
+                p.appendChild(cloneCaptionFragment(previewEl));
+                sandbox.appendChild(p);
+
+                const fullHtml = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><!--StartFragment-->' + p.outerHTML + '<!--EndFragment--></body></html>';
+                return {
+                    sandbox,
+                    plainTxt: previewEl.textContent || '',
+                    fullHtml
+                };
+            }
+
+            // --- STATE & DOM ---
+            let genFormat = '7H';
+            const creditsList = [];
+
+            const genMode7h = document.getElementById('gen-mode-7h');
+            const genMode8h = document.getElementById('gen-mode-8h');
+            const genGroupTitle = document.getElementById('gen-group-title');
+            const genGroupLicense = document.getElementById('gen-group-license');
+            const genTitle = document.getElementById('gen-title');
+            const genAuthor = document.getElementById('gen-author');
+            const genSource = document.getElementById('gen-source');
+            const genLicense = document.getElementById('gen-license');
+            const genWarningsBox = document.getElementById('gen-warnings-box');
+            const genWarningsList = document.getElementById('gen-warnings-list');
+            const genVisualPreview = document.getElementById('gen-visual-preview');
+            const genCodePreview = document.getElementById('gen-code-preview');
+
+            const genListCount = document.getElementById('gen-list-count');
+            const genListEmpty = document.getElementById('gen-list-empty');
+            const genListItems = document.getElementById('gen-list-items');
+            const genListActions = document.getElementById('gen-list-actions');
+            const linkOpenAtelier = document.getElementById('link-open-atelier');
+
+            function getCurrentValues() {
+                return {
+                    title: genTitle.value,
+                    author: genAuthor.value,
+                    source: genSource.value,
+                    license: genLicense.value
+                };
+            }
+
+            function isGeneratorReady() {
+                const hasAuthor = Boolean(genAuthor.value.trim());
+                const hasSource = Boolean(genSource.value.trim());
+                if (genFormat === '8H') {
+                    return Boolean(genTitle.value.trim()) && hasAuthor && hasSource;
+                }
+                return hasAuthor && hasSource;
+            }
+
+            function renderWarnings(values) {
+                const warnings = detectFieldWarnings(values, genFormat);
+                genWarningsList.replaceChildren();
+                if (warnings.length === 0) {
+                    genWarningsBox.classList.remove('visible');
+                    return;
+                }
+                warnings.forEach((msg) => {
+                    const li = document.createElement('li');
+                    li.textContent = msg;
+                    genWarningsList.appendChild(li);
+                });
+                genWarningsBox.classList.add('visible');
+            }
+
+            function updateGeneratorPreview() {
+                const is8H = genFormat === '8H';
+                const values = getCurrentValues();
+                renderCaptionNodes(genVisualPreview, values, is8H);
+                renderWarnings(values);
+
+                if (!isGeneratorReady()) {
+                    genCodePreview.textContent = st('generateur_legendes.code_empty', 'Complète les champs requis à gauche pour obtenir le texte prêt à coller…');
+                    return;
+                }
+
+                genCodePreview.textContent = buildPlainTextCaption(values, is8H);
+            }
+
+            function setGenFormat(fmt) {
+                genFormat = fmt === '8H' ? '8H' : '7H';
+                const is8H = genFormat === '8H';
+                genMode7h.classList.toggle('active', !is8H);
+                genMode8h.classList.toggle('active', is8H);
+                genGroupTitle.style.display = is8H ? 'flex' : 'none';
+                genGroupLicense.style.display = is8H ? 'flex' : 'none';
+                updateGeneratorPreview();
+            }
+
+            function renderCreditsList() {
+                const count = creditsList.length;
+                if (genListCount) {
+                    genListCount.textContent = count <= 1
+                        ? st('generateur_legendes.list_count_singular', '{count} image', { count })
+                        : st('generateur_legendes.list_count_plural', '{count} images', { count });
+                }
+                if (genListEmpty) {
+                    genListEmpty.style.display = count === 0 ? 'block' : 'none';
+                }
+                if (genListActions) {
+                    genListActions.style.display = count === 0 ? 'none' : 'flex';
+                }
+                genListItems.replaceChildren();
+
+                creditsList.forEach((entry, idx) => {
+                    const li = document.createElement('li');
+                    li.className = 'credit-list-item';
+
+                    const content = document.createElement('div');
+                    content.className = 'credit-list-content';
+                    renderCaptionNodes(content, entry.values, entry.format === '8H');
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'credit-list-remove';
+                    removeBtn.setAttribute('aria-label', st('generateur_legendes.btn_remove_item', 'Retirer cette légende'));
+                    removeBtn.setAttribute('title', st('generateur_legendes.btn_remove_item', 'Retirer cette légende'));
+                    const trashIcon = document.createElement('i');
+                    trashIcon.setAttribute('data-fa', 'xmark');
+                    removeBtn.appendChild(trashIcon);
+                    removeBtn.addEventListener('click', () => {
+                        creditsList.splice(idx, 1);
+                        renderCreditsList();
+                        triggerSound('click');
+                    });
+
+                    li.appendChild(content);
+                    li.appendChild(removeBtn);
+                    genListItems.appendChild(li);
+                });
+                window.fa?.createIcons?.(genListItems);
+            }
+
+            function addCurrentToList() {
+                if (!isGeneratorReady()) {
+                    notifyToast(st('generateur_legendes.toast_incomplete', 'Complète d\'abord les champs requis à gauche !'), 'warn');
+                    triggerSound('error');
+                    return false;
+                }
+                const values = getCurrentValues();
+                const plainText = buildPlainTextCaption(values, genFormat === '8H');
+                creditsList.push({
+                    format: genFormat,
+                    values,
+                    plainText
+                });
+                renderCreditsList();
+                notifyToast(st('generateur_legendes.toast_added_list', 'Légende ajoutée à ta liste d\'exposé !'), 'success');
+                triggerSound('success');
+                return true;
+            }
+
+            async function copyRichCaption(previewEl) {
+                if (!isGeneratorReady() || !previewEl || previewEl.querySelectorAll('a[href]').length === 0) {
+                    notifyToast(st('generateur_legendes.toast_rich_invalid', 'Ajoute d\'abord les champs requis et une adresse URL valide dans Source pour copier une légende avec liens !'), 'warn');
+                    triggerSound('error');
+                    return false;
+                }
+
+                const { sandbox, plainTxt, fullHtml } = buildRichCaptionPayload(previewEl);
+                const ok = await writeRichHtmlToClipboard(sandbox, plainTxt, fullHtml);
+                if (ok) {
+                    notifyToast(st('generateur_legendes.toast_copied_rich', 'Légende avec liens hypertextes copiée !'), 'success');
+                    triggerSound('success');
+                    return true;
+                }
+
+                notifyToast(st('generateur_legendes.toast_rich_error', 'Impossible de copier les liens automatiquement sur ce navigateur.'), 'error');
+                triggerSound('error');
+                return false;
+            }
+
+            async function copyAllRichCaptions() {
+                if (creditsList.length === 0) {
+                    notifyToast(st('generateur_legendes.toast_list_empty', 'Ta liste est encore vide !'), 'warn');
+                    triggerSound('error');
+                    return false;
+                }
+                const sandbox = document.createElement('div');
+                sandbox.style.position = 'fixed';
+                sandbox.style.left = '-9999px';
+                sandbox.style.top = '0';
+                sandbox.style.color = '#0f172a';
+                sandbox.style.background = '#ffffff';
+                sandbox.style.fontFamily = 'sans-serif';
+                sandbox.style.fontSize = '14px';
+
+                const heading = document.createElement('p');
+                heading.style.margin = '0 0 6px 0';
+                const strong = document.createElement('strong');
+                const headerLabel = st('generateur_legendes.list_export_heading', 'Crédits des images :');
+                strong.textContent = headerLabel;
+                heading.appendChild(strong);
+                sandbox.appendChild(heading);
+
+                const ul = document.createElement('ul');
+                ul.style.margin = '0';
+                ul.style.paddingLeft = '18px';
+                const plainLines = [headerLabel];
+
+                creditsList.forEach((entry) => {
+                    const li = document.createElement('li');
+                    const temp = document.createElement('span');
+                    renderCaptionNodes(temp, entry.values, entry.format === '8H');
+                    li.appendChild(cloneCaptionFragment(temp));
+                    ul.appendChild(li);
+                    plainLines.push('- ' + entry.plainText);
+                });
+                sandbox.appendChild(ul);
+
+                const fullHtml = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><!--StartFragment-->' + sandbox.innerHTML + '<!--EndFragment--></body></html>';
+                const ok = await writeRichHtmlToClipboard(sandbox, plainLines.join('\n'), fullHtml);
+                if (ok) {
+                    notifyToast(st('generateur_legendes.toast_list_copied_rich', 'Toutes les légendes avec liens ont été copiées !'), 'success');
+                    triggerSound('success');
+                    return true;
+                }
+
+                notifyToast(st('generateur_legendes.toast_rich_error', 'Impossible de copier les liens automatiquement sur ce navigateur.'), 'error');
+                triggerSound('error');
+                return false;
+            }
+
+            // Events
+            genMode7h.addEventListener('click', () => {
+                setGenFormat('7H');
+                triggerSound('click');
+            });
+            genMode8h.addEventListener('click', () => {
+                setGenFormat('8H');
+                triggerSound('click');
+            });
+
+            [genTitle, genAuthor, genSource].forEach((el) => {
+                el.addEventListener('input', updateGeneratorPreview);
+            });
+            genLicense.addEventListener('change', updateGeneratorPreview);
+
+            document.getElementById('btn-gen-clear').addEventListener('click', () => {
+                genTitle.value = '';
+                genAuthor.value = '';
+                genSource.value = '';
+                genLicense.value = 'CC BY-SA';
+                updateGeneratorPreview();
+                triggerSound('click');
+            });
+
+            document.getElementById('btn-gen-copy-text').addEventListener('click', () => {
+                if (!isGeneratorReady()) {
+                    notifyToast(st('generateur_legendes.toast_incomplete', 'Complète d\'abord les champs requis à gauche !'), 'warn');
+                    triggerSound('error');
+                    return;
+                }
+                const txt = genCodePreview.textContent;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(txt).catch(() => { });
+                }
+                notifyToast(st('generateur_legendes.toast_copied_plain', 'Légende copiée dans le presse-papier !'), 'success');
+                triggerSound('success');
+            });
+
+            document.getElementById('btn-gen-copy-rich').addEventListener('click', () => {
+                copyRichCaption(genVisualPreview);
+            });
+
+            document.getElementById('btn-gen-add-list').addEventListener('click', addCurrentToList);
+
+            document.getElementById('btn-list-copy-all-text').addEventListener('click', () => {
+                if (creditsList.length === 0) {
+                    notifyToast(st('generateur_legendes.toast_list_empty', 'Ta liste est encore vide !'), 'warn');
+                    triggerSound('error');
+                    return;
+                }
+                const headerLabel = st('generateur_legendes.list_export_heading', 'Crédits des images :');
+                const txt = [headerLabel, ...creditsList.map((e) => '- ' + e.plainText)].join('\n');
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(txt).catch(() => { });
+                }
+                notifyToast(st('generateur_legendes.toast_list_copied_plain', 'Liste complète copiée en texte simple !'), 'success');
+                triggerSound('success');
+            });
+
+            document.getElementById('btn-list-copy-all-rich').addEventListener('click', copyAllRichCaptions);
+
+            document.getElementById('btn-list-clear').addEventListener('click', () => {
+                creditsList.length = 0;
+                renderCreditsList();
+                triggerSound('click');
+            });
+
+            // Mode TBI / Projection Hook
+            window.__onProjectionChange = function (active) {
+                document.body.classList.toggle('mode-tbi', Boolean(active));
+            };
+
+            // Universal Reset Hook
+            window.__onResetApp = function () {
+                creditsList.length = 0;
+                genTitle.value = '';
+                genAuthor.value = '';
+                genSource.value = '';
+                genLicense.value = 'CC BY-SA';
+                setGenFormat('7H');
+                renderCreditsList();
+            };
+
+            // Expose Engine for unit tests
+            window.GenerateurLegendesEngine = {
+                normalizeLicenseCode,
+                detectFieldWarnings,
+                isGeneratorReady,
+                setGenFormat,
+                copyRichCaption,
+                copyAllRichCaptions,
+                addCurrentToList,
+                getCreditsList: () => creditsList.slice(),
+                clearList: () => {
+                    creditsList.length = 0;
+                    renderCreditsList();
+                }
+            };
+
+            // Init format from query param (?format=8H or ?format=7H) & preserve lang link
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const fmtParam = (params.get('format') || '').toUpperCase();
+                if (fmtParam === '8H') {
+                    setGenFormat('8H');
+                } else {
+                    setGenFormat('7H');
+                }
+            } catch (e) {
+                setGenFormat('7H');
+            }
+            if (linkOpenAtelier && window.I18N && window.I18N.locale === 'de') {
+                linkOpenAtelier.setAttribute('href', 'crediter_image.html?lang=de');
+            }
+            renderCreditsList();
+            window.fa?.createIcons?.();
+        })();
+    </script>
+</body>
+
+</html>

@@ -423,7 +423,7 @@ function initShareModal() {
             <div class="share-advanced">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <button id="btn-toggle-advanced" class="btn-advanced-toggle">
-                        ${t('url_params.advanced_options', 'Options Avancées')} <i data-fa="chevron-down"></i>
+                        ${t('url_params.advanced_options', 'Options avancées')} <i data-fa="chevron-down"></i>
                     </button>
                 </div>
 
@@ -546,7 +546,7 @@ function initShareModal() {
                             </div>
                             <div class="share-option" id="lbl-colorMode" style="display: none;">
                                 <div class="share-option-text">
-                                    <label class="share-option-label" for="opt-colorMode">${t('url_params.color_mode', 'Mode Couleurs')} <span class="badge-specific" title="${t('url_params.app_specific', "Spécifique à l'application")}">*</span></label>
+                                    <label class="share-option-label" for="opt-colorMode">${t('url_params.color_mode', 'Mode couleurs')} <span class="badge-specific" title="${t('url_params.app_specific', "Spécifique à l'application")}">*</span></label>
                                     <div class="share-option-desc">${t('url_params.color_mode_desc', "Force l'application à s'ouvrir en mode 4 couleurs (2 bits).")}</div>
                                 </div>
                                 <label class="share-toggle">
@@ -1061,19 +1061,19 @@ function initShareModal() {
 
     if (btnPresetMission) {
         btnPresetMission.addEventListener('click', () => {
-            applyPreset(['opt-lockDiff', 'opt-only', 'opt-noHome', 'opt-noSettings'], t('url_params.preset_mission_applied', 'Mode Mission appliqué'));
+            applyPreset(['opt-lockDiff', 'opt-only', 'opt-noHome', 'opt-noSettings'], t('url_params.preset_mission_applied', 'Mode mission appliqué'));
         });
     }
 
     if (btnPresetEntrainement) {
         btnPresetEntrainement.addEventListener('click', () => {
-            applyPreset(['opt-noHome', 'opt-only'], t('url_params.preset_training_applied', 'Mode Entraînement appliqué'));
+            applyPreset(['opt-noHome', 'opt-only'], t('url_params.preset_training_applied', 'Mode entraînement appliqué'));
         });
     }
 
     if (btnPresetInclusif) {
         btnPresetInclusif.addEventListener('click', () => {
-            applyPreset(['opt-highContrast', 'opt-coloredCmds', 'opt-noAudio', 'opt-noHome', 'opt-only'], t('url_params.preset_inclusive_applied', 'Mode Inclusif appliqué'));
+            applyPreset(['opt-highContrast', 'opt-coloredCmds', 'opt-noAudio', 'opt-noHome', 'opt-only'], t('url_params.preset_inclusive_applied', 'Mode inclusif appliqué'));
         });
     }
 
@@ -1081,7 +1081,7 @@ function initShareModal() {
         btnToggleAdvanced.addEventListener('click', () => {
             const isVisible = advancedOptions.style.display === 'block';
             advancedOptions.style.display = isVisible ? 'none' : 'block';
-            btnToggleAdvanced.replaceChildren(document.createTextNode(t('url_params.advanced_options', 'Options Avancées') + ' '));
+            btnToggleAdvanced.replaceChildren(document.createTextNode(t('url_params.advanced_options', 'Options avancées') + ' '));
             const icon = document.createElement('i');
             icon.setAttribute('data-fa', `chevron-${isVisible ? 'down' : 'up'}`);
             btnToggleAdvanced.appendChild(icon);
@@ -1136,7 +1136,7 @@ function initShareModal() {
                 const icon = document.createElement('i');
                 icon.setAttribute('data-fa', 'qrcode');
                 btnQrShare.appendChild(icon);
-                btnQrShare.appendChild(document.createTextNode(' ' + t('url_params.show_qr', 'Afficher le QR Code')));
+                btnQrShare.appendChild(document.createTextNode(' ' + t('url_params.show_qr', 'Afficher le QR code')));
                 window.fa?.createIcons?.();
                 return;
             }
@@ -1172,7 +1172,7 @@ function initShareModal() {
         const icon = document.createElement('i');
         icon.setAttribute('data-fa', 'qrcode');
         btnQrShare.appendChild(icon);
-        btnQrShare.appendChild(document.createTextNode(' ' + t('url_params.hide_qr', 'Masquer le QR Code')));
+        btnQrShare.appendChild(document.createTextNode(' ' + t('url_params.hide_qr', 'Masquer le QR code')));
         window.fa?.createIcons?.();
         new QRious({
             element: qrCanvas,

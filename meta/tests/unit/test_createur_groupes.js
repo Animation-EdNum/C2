@@ -56,8 +56,8 @@ test('createur_groupes.html - structure, algorithms and UI features', async (t) 
         assert.strictEqual(backBtn.getAttribute('href'), '../../../index.html#teachers');
 
         const title = window.document.querySelector('h1');
-        assert.ok(title.textContent.includes('Créateur de Groupes'));
-        assert.ok(title.textContent.includes('Outil Enseignant'));
+        assert.ok(title.textContent.includes('Créateur de groupes'));
+        assert.ok(title.textContent.includes('Outil enseignant'));
         assert.ok(title.textContent.includes('Alpha'));
     });
 

@@ -273,8 +273,15 @@ test('i18n.js - DOM Application', async (t) => {
             {
                 file: 'alpha/webapps/crediter_image.html',
                 checks: [
-                    ['span[data-i18n="crediter_image.title"]', 'Bilder richtig angeben (TASL)'],
+                    ['span[data-i18n="crediter_image.title"]', 'TASL-Atelier: Bilder richtig angeben'],
                     ['span[data-i18n="crediter_image.tab_7h"]', 'Modus 7. Primar']
+                ]
+            },
+            {
+                file: 'alpha/webapps/generateur_legendes.html',
+                checks: [
+                    ['span[data-i18n="generateur_legendes.title"]', 'Bildlegenden-Generator für meinen Vortrag'],
+                    ['button#gen-mode-7h', 'Format 7. Primar (A + S)']
                 ]
             }
         ];
@@ -339,13 +346,14 @@ test('i18n.js - Dictionary completeness and zero-duplicate audit across entire r
     const scanFiles = [
         'index.html', 'mentions-legales.html', 'confidentialite.html', 'cgu.html', 'merci.html',
         'alpha/webapps/crediter_image.html',
+        'alpha/webapps/generateur_legendes.html',
         ...walkFiles('webapps'), ...walkFiles('assets/js')
     ].filter(f => fs.existsSync(f) && !f.endsWith('de.js') && !f.endsWith('i18n.js'));
 
     const VALID_NAMESPACES = new Set([
         'common', 'theme', 'scores', 'modal_export', 'url_params', 'portal', 'portal_c1',
         'binaire_codage', 'binaire_message', 'binaire_studio', 'bit_de_parite',
-        'calculatrice_binaire', 'crediter_image', 'dactylo', 'generateur_mot_de_passe', 'jeu_de_la_grue',
+        'calculatrice_binaire', 'crediter_image', 'dactylo', 'generateur_legendes', 'generateur_mot_de_passe', 'jeu_de_la_grue',
         'machine_a_chiffrer', 'machine_a_trier', 'routage_reseau', 'simulateur_telechargement',
         'simulateur_automate', 'simulateur_reseau_dns', 'sim_dyslexie', 'anonymiseur',
         'bulle_filtres', 'chasseur_infox', 'createur_groupes', 'fabrique_recette',

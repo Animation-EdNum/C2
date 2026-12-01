@@ -72,18 +72,14 @@ test('crediter_image.html - Structure, Modes 7H/8H, TASL & Creative Commons', as
             assert.ok(previewImg, 'Real image <img> rendered in Wikimedia preview');
             assert.ok(previewImg.getAttribute('src').includes('assets/img/crediter/'), 'Uses local image path');
 
-            // Giveaway hints and "Charger un exemple" removed
+            // Giveaway hints and extracted generator tab removed
             const workbenchText = doc.querySelector('.workbench-card').textContent;
             assert.ok(!workbenchText.includes('Google Images'), 'No Google Images giveaway hint on right');
             assert.ok(!workbenchText.includes('ne suffit pas'), 'No CC giveaway hint on right');
-            assert.strictEqual(doc.getElementById('btn-gen-example'), null, 'Charger un exemple button removed');
+            assert.strictEqual(doc.getElementById('tab-btn-gen'), null, 'Generator tab extracted to standalone app');
+            assert.strictEqual(doc.getElementById('panel-generator'), null, 'Generator panel extracted to standalone app');
             assert.strictEqual(doc.querySelectorAll('.quick-choices').length, 0, 'No quick-choice pills on right');
-
-            // Generator options contain no version numbers
-            const genOptions = Array.from(doc.querySelectorAll('#gen-license option')).map((o) => o.value);
-            genOptions.forEach((opt) => {
-                assert.ok(!/\b[1-4]\.0\b/.test(opt), `Generator option "${opt}" has no version number`);
-            });
+            assert.strictEqual(doc.querySelector('span[data-i18n="crediter_image.title"]')?.textContent.trim(), 'Atelier TASL : créditer une image');
         });
 
         await t.test('2. Mode 7H valide Auteur + Source et rejette les pièges courants', () => {
@@ -169,84 +165,54 @@ test('crediter_image.html - Structure, Modes 7H/8H, TASL & Creative Commons', as
             assert.strictEqual(byNcSa.shareAlike.status, 'req');
         });
 
-            await t.test('5. Navigation par onglets, Copier à gauche -> Coller à droite, liens riches et Reset', async () => {
-                const engine = window.CrediterImageEngine;
-                const doc = window.document;
+        await t.test('5. Navigation par onglets, Copier à gauche -> Coller à droite et Reset', () => {
+            const engine = window.CrediterImageEngine;
+            const doc = window.document;
 
-                // Default 7H hides Title and License inputs
-                assert.strictEqual(doc.getElementById('group-input-title').style.display, 'none');
-                assert.strictEqual(doc.getElementById('group-input-license').style.display, 'none');
+            // Default 7H hides Title and License inputs
+            assert.strictEqual(doc.getElementById('group-input-title').style.display, 'none');
+            assert.strictEqual(doc.getElementById('group-input-license').style.display, 'none');
 
-                // Switch to 8H reveals Title and License inputs
-                engine.switchTab('mode8h');
-                assert.strictEqual(doc.getElementById('group-input-title').style.display, 'flex');
-                assert.strictEqual(doc.getElementById('group-input-license').style.display, 'flex');
+            // Switch to 8H reveals Title and License inputs
+            engine.switchTab('mode8h');
+            assert.strictEqual(doc.getElementById('group-input-title').style.display, 'flex');
+            assert.strictEqual(doc.getElementById('group-input-license').style.display, 'flex');
 
-                // Clicking left fields copies without filling right inputs automatically
-                doc.getElementById('wiki-field-camera').click();
-                assert.strictEqual(engine.getActiveClipboard(), 'Nikon D5300');
-                assert.strictEqual(doc.getElementById('input-author').value, '');
+            // Clicking left fields copies without filling right inputs automatically
+            doc.getElementById('wiki-field-camera').click();
+            assert.strictEqual(engine.getActiveClipboard(), 'Nikon D5300');
+            assert.strictEqual(doc.getElementById('input-author').value, '');
 
-                doc.getElementById('wiki-field-author').click();
-                assert.strictEqual(engine.getActiveClipboard(), 'Paligui');
-                assert.strictEqual(doc.getElementById('input-author').value, '', 'Right field waits for student click to paste');
+            doc.getElementById('wiki-field-author').click();
+            assert.strictEqual(engine.getActiveClipboard(), 'Paligui');
+            assert.strictEqual(doc.getElementById('input-author').value, '', 'Right field waits for student click to paste');
 
-                // Clicking target right field pastes copied item and clears clipboard
-                doc.getElementById('input-author').click();
-                assert.strictEqual(doc.getElementById('input-author').value, 'Paligui');
-                assert.strictEqual(engine.getActiveClipboard(), null);
+            // Clicking target right field pastes copied item and clears clipboard
+            doc.getElementById('input-author').click();
+            assert.strictEqual(doc.getElementById('input-author').value, 'Paligui');
+            assert.strictEqual(engine.getActiveClipboard(), null);
 
-                // Copy Source URL and paste into Source input
-                doc.getElementById('wiki-url-btn').click();
-                assert.ok(engine.getActiveClipboard().includes('commons.wikimedia.org'));
-                doc.getElementById('input-source').click();
-                assert.ok(doc.getElementById('input-source').value.includes('commons.wikimedia.org'));
+            // Copy Source URL and paste into Source input
+            doc.getElementById('wiki-url-btn').click();
+            assert.ok(engine.getActiveClipboard().includes('commons.wikimedia.org'));
+            doc.getElementById('input-source').click();
+            assert.ok(doc.getElementById('input-source').value.includes('commons.wikimedia.org'));
 
-                // Copy License and paste into License input (no version number)
-                doc.getElementById('wiki-field-license').click();
-                assert.strictEqual(engine.getActiveClipboard(), 'CC BY-SA');
-                doc.getElementById('input-license').click();
-                assert.strictEqual(doc.getElementById('input-license').value, 'CC BY-SA');
+            // Copy License and paste into License input (no version number)
+            doc.getElementById('wiki-field-license').click();
+            assert.strictEqual(engine.getActiveClipboard(), 'CC BY-SA');
+            doc.getElementById('input-license').click();
+            assert.strictEqual(doc.getElementById('input-license').value, 'CC BY-SA');
 
-                // Copy with links in generator writes HTML <a> tags
-                engine.switchTab('generator');
-                engine.setGenFormat('8H');
-                doc.getElementById('gen-title').value = 'Salamandre tachetée';
-                doc.getElementById('gen-author').value = 'Paligui';
-                doc.getElementById('gen-source').value = 'https://commons.wikimedia.org/wiki/File:Salamandre_tachet%C3%A9e.png';
-                doc.getElementById('gen-title').dispatchEvent(new window.Event('input'));
+            // Reset clears fields and clipboard
+            window.__onResetApp();
+            assert.strictEqual(doc.getElementById('input-author').value, '');
+            assert.strictEqual(doc.getElementById('input-source').value, '');
+            assert.strictEqual(doc.getElementById('input-license').value, '');
+            assert.strictEqual(engine.getActiveClipboard(), null);
+        });
 
-                let writtenItem = null;
-                window.ClipboardItem = class MockClipboardItem {
-                    constructor(data) {
-                        this.data = data;
-                    }
-                };
-                Object.defineProperty(window.navigator, 'clipboard', {
-                    configurable: true,
-                    value: {
-                        write: async (items) => {
-                            writtenItem = items[0];
-                        }
-                    }
-                });
-
-                const copiedOk = await engine.copyRichCaption(doc.getElementById('gen-visual-preview'));
-                assert.strictEqual(copiedOk, true);
-                assert.ok(writtenItem && writtenItem.data['text/html'], 'ClipboardItem includes text/html');
-                const htmlText = await writtenItem.data['text/html'].text();
-                assert.ok(htmlText.includes('<a '), 'Copied HTML includes <a> link tag');
-                assert.ok(htmlText.includes('https://commons.wikimedia.org/wiki/File:Salamandre_tachet%C3%A9e.png'), 'Copied HTML includes source URL');
-
-                // Reset clears fields and clipboard
-                window.__onResetApp();
-                assert.strictEqual(doc.getElementById('input-author').value, '');
-                assert.strictEqual(doc.getElementById('input-source').value, '');
-                assert.strictEqual(doc.getElementById('input-license').value, '');
-                assert.strictEqual(engine.getActiveClipboard(), null);
-            });
-
-        await t.test('6. Fiche 5 (marmotte) en anglais, générateur sans Markdown avec Source visible, bandeau 5/5, mode TBI et i18n DE', async () => {
+        await t.test('6. Fiche 5 (marmotte) en anglais, bandeau 5/5 relié au générateur, mode TBI et i18n DE', () => {
             const doc = window.document;
             const engine = window.CrediterImageEngine;
 
@@ -270,25 +236,7 @@ test('crediter_image.html - Structure, Modes 7H/8H, TASL & Creative Commons', as
             });
             assert.strictEqual(okEn.ok, true, '8H also accepts English title on card 5');
 
-            // Générateur : bloque la copie quand vide, n'utilise pas Markdown et affiche Source en 8H
-            engine.switchTab('generator');
-            engine.setGenFormat('8H');
-            assert.strictEqual(engine.isGeneratorReady(), false);
-            assert.strictEqual(await engine.copyRichCaption(doc.getElementById('gen-visual-preview')), false);
-
-            doc.getElementById('gen-title').value = 'Salamandre tachetée';
-            doc.getElementById('gen-author').value = 'Paligui';
-            doc.getElementById('gen-source').value = 'https://commons.wikimedia.org/wiki/File:Salamandre_tachet%C3%A9e.png';
-            doc.getElementById('gen-title').dispatchEvent(new window.Event('input'));
-
-            assert.strictEqual(engine.isGeneratorReady(), true);
-            const plainOut = doc.getElementById('gen-code-preview').textContent;
-            assert.ok(!plainOut.includes(']('), 'Plain credit output must not contain raw Markdown syntax');
-            assert.ok(plainOut.includes('Source : https://commons.wikimedia.org/'), 'Plain 8H credit keeps Source visible');
-            const richPreviewText = doc.getElementById('gen-visual-preview').textContent;
-            assert.ok(richPreviewText.includes('Source : Wikimedia Commons'), 'Visual 8H credit keeps Source explicitly visible');
-
-            // Bandeau de réussite 5/5 en Mode 7H
+            // Bandeau de réussite 5/5 en Mode 7H relié à generateur_legendes.html
             engine.switchTab('mode7h');
             const completionBanner = doc.getElementById('practice-completion-banner');
             assert.ok(!completionBanner.classList.contains('visible'), 'Completion banner hidden initially');
@@ -302,6 +250,9 @@ test('crediter_image.html - Structure, Modes 7H/8H, TASL & Creative Commons', as
             assert.strictEqual(engine.getSolvedCount('7H'), 5);
             assert.strictEqual(doc.getElementById('challenge-progress-pill').textContent.trim(), '5 / 5 réussies');
             assert.ok(completionBanner.classList.contains('visible'), 'Completion banner visible once 5/5 solved');
+            const genLink = doc.getElementById('btn-completion-generator');
+            assert.strictEqual(genLink.tagName, 'A');
+            assert.strictEqual(genLink.getAttribute('href'), 'generateur_legendes.html?format=7H');
 
             doc.getElementById('btn-completion-replay').click();
             assert.strictEqual(engine.getSolvedCount('7H'), 0);
@@ -322,7 +273,7 @@ test('crediter_image.html - Structure, Modes 7H/8H, TASL & Creative Commons', as
             // Mode ?lang=de : traduction complète FR -> DE + maintien fiche 5 en anglais
             const deWin = setupDOM('http://localhost/alpha/webapps/crediter_image.html?lang=de');
             const deDoc = deWin.document;
-            assert.strictEqual(deDoc.querySelector('span[data-i18n="crediter_image.title"]').textContent.trim(), 'Bilder richtig angeben (TASL)');
+            assert.strictEqual(deDoc.querySelector('span[data-i18n="crediter_image.title"]').textContent.trim(), 'TASL-Atelier: Bilder richtig angeben');
             assert.strictEqual(deDoc.getElementById('tab-btn-7h').querySelector('span[data-i18n="crediter_image.tab_7h"]').textContent.trim(), 'Modus 7. Primar');
             deWin.CrediterImageEngine.renderChallenge(4);
             assert.strictEqual(deDoc.getElementById('wiki-desc-text').textContent.trim(), 'Alpine marmot resting on a wooden stump in the mountains');

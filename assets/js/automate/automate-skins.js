@@ -806,7 +806,7 @@ function unlockSkin(skinId) {
             launchConfetti();
         }
 
-        showToast(`Nouveau Skin débloqué : ${SKIN_CONFIG[skinId].name} ! 🎁`, 'success');
+        showToast(`Nouveau skin débloqué : ${SKIN_CONFIG[skinId].name} ! 🎁`, 'success');
         selectSkin(skinId);
 
         if (typeof triggerSkinUnlockBubble === 'function' && !localStorage.getItem('at_seen_skin_bubble')) {

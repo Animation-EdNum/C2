@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
  * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
-const CACHE_NAME = 'ednum-b1d3be38';
+const CACHE_NAME = 'ednum-762735c8';
 const ASSETS = [
     './',
     './index.html',
@@ -18,6 +18,7 @@ const ASSETS = [
     './alpha/webapps/crediter_image.html',
     './alpha/webapps/dresseur_neurones.html',
     './alpha/webapps/fabrique_recette.html',
+    './alpha/webapps/generateur_legendes.html',
     './alpha/webapps/portes_logiques.html',
     './alpha/webapps/rendu_monnaie.html',
     './alpha/webapps/reseau_de_tri.html',

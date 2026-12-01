@@ -57,8 +57,8 @@ test('simulateur_reseau_dns.html - DOM Structure & Engine', async (t) => {
         assert.strictEqual(steps.length, 4, 'Must have 4 steps for complete uncached resolution');
         assert.ok(steps[0].msg.includes('Requête DNS'), 'Step 1 should be DNS request');
         assert.ok(steps[1].msg.includes('Réponse DNS'), 'Step 2 should be DNS response');
-        assert.ok(steps[2].msg.includes('Requête HTTP'), 'Step 3 should be HTTP request');
-        assert.ok(steps[3].msg.includes('Réponse HTTP'), 'Step 4 should be HTTP response');
+        assert.ok(steps[2].msg.includes('requête HTTP'), 'Step 3 should be HTTP request');
+        assert.ok(steps[3].msg.includes('réponse HTTP'), 'Step 4 should be HTTP response');
     });
 
     await t.test('3. buildSimulationSteps skips DNS step when domain is cached', () => {
@@ -67,7 +67,7 @@ test('simulateur_reseau_dns.html - DOM Structure & Engine', async (t) => {
 
         const { steps } = engine.buildSimulationSteps('hepvs.ch');
         assert.strictEqual(steps.length, 3, 'Must have 3 steps when cached (1 cache hit + 2 HTTP steps)');
-        assert.ok(steps[0].msg.includes('Cache DNS'), 'Step 1 should be DNS Cache hit');
+        assert.ok(steps[0].msg.includes('cache DNS'), 'Step 1 should be DNS Cache hit');
     });
 
     await t.test('4. Direct IP input bypasses DNS resolution entirely', () => {
@@ -87,7 +87,7 @@ test('simulateur_reseau_dns.html - DOM Structure & Engine', async (t) => {
 
         const { steps } = engine.buildSimulationSteps('rts.ch');
         assert.strictEqual(steps.length, 2, 'Should fail at step 2 when DNS is down');
-        assert.ok(steps[1].msg.includes('Panne Réseau'), 'Step 2 should report DNS failure');
+        assert.ok(steps[1].msg.includes('Panne réseau'), 'Step 2 should report DNS failure');
         assert.strictEqual(steps[1].result.success, false);
     });
 

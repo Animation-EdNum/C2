@@ -308,8 +308,8 @@ function showTimePopup(tab) {
     btnNo.parentNode.replaceChild(newBtnNo, btnNo);
 
     if (tab === 'explore') {
-        titleEl.textContent = "Mode Simulateur";
-        msgEl.textContent = "Tu explores depuis un moment ! Veux-tu essayer le mode Simulateur pour programmer plusieurs actions d'un coup ?";
+        titleEl.textContent = "Mode simulateur";
+        msgEl.textContent = "Tu explores depuis un moment ! Veux-tu essayer le mode simulateur pour programmer plusieurs actions d'un coup ?";
         newBtnYes.textContent = "Oui, allons-y !";
         newBtnNo.textContent = "Non, je reste ici";
 

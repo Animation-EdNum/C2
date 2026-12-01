@@ -70,8 +70,8 @@ test('chasseur_infox.html - DOM Structure & Engine', async (t) => {
         const cases = engine.getCases();
         assert.strictEqual(cases.length, 4, 'Must have exactly 4 cases');
 
-        // Case 0: L'Arbre à Spaghettis
-        assert.strictEqual(cases[0].title, "L'Arbre à Spaghettis récolté en Valais");
+        // Case 0: L'arbre à spaghettis
+        assert.strictEqual(cases[0].title, "L'arbre à spaghettis récolté en Valais");
         const clues0 = Object.keys(cases[0].clues);
         assert.strictEqual(clues0.length, 5, 'Case 0 must have 5 clues');
         assert.ok(clues0.includes('url'));
@@ -81,7 +81,7 @@ test('chasseur_infox.html - DOM Structure & Engine', async (t) => {
         assert.ok(clues0.includes('tone'));
 
         // Case 1: Phishing
-        assert.strictEqual(cases[1].title, "Alerte Sécurité Compte Élève (Phishing)");
+        assert.strictEqual(cases[1].title, "Alerte sécurité compte élève (phishing)");
         const clues1 = Object.keys(cases[1].clues);
         assert.strictEqual(clues1.length, 5, 'Case 1 must have 5 clues');
         assert.ok(clues1.includes('url'));
@@ -91,7 +91,7 @@ test('chasseur_infox.html - DOM Structure & Engine', async (t) => {
         assert.ok(clues1.includes('sender'));
 
         // Case 2: Requin volant
-        assert.strictEqual(cases[2].title, "Le Requin Volant du Cervin (IA & Clickbait)");
+        assert.strictEqual(cases[2].title, "Le requin volant du Cervin (IA & clickbait)");
         const clues2 = Object.keys(cases[2].clues);
         assert.strictEqual(clues2.length, 5, 'Case 2 must have 5 clues');
         assert.ok(clues2.includes('url'));
@@ -101,7 +101,7 @@ test('chasseur_infox.html - DOM Structure & Engine', async (t) => {
         assert.ok(clues2.includes('legal'));
 
         // Case 3: Chewing-gum
-        assert.strictEqual(cases[3].title, "Le Chewing-Gum Magique des Examens");
+        assert.strictEqual(cases[3].title, "Le chewing-gum magique des examens");
         const clues3 = Object.keys(cases[3].clues);
         assert.strictEqual(clues3.length, 5, 'Case 3 must have 5 clues');
         assert.ok(clues3.includes('url'));

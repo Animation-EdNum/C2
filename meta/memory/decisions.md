@@ -81,3 +81,13 @@ This document records the architectural choices, library selections, and the rat
   - **Easy (Facile):** 1 block, strictly 1 move (3–6 crane instructions).
   - **Medium (Moyen):** 2 blocks, strictly 2 moves (7–11 crane instructions). Prevents 1-move bystander trivialities and strictly filters out 3-move Tower of Hanoi temporary parking puzzles that require 12–16 instructions.
   - **Hard (Difficile):** 3 blocks, strictly $\ge 3$ moves (12–27 crane instructions). Eliminates trivial 1-move and 2-move puzzles where 1 or 2 blocks remain untouched.
+
+## 10. French Typography & Capitalization Standard
+- **Strict French Sentence Case (No English Title Case):** All French UI text — application `<title>` / `<h1>`, headings (`<h2>`–`<h4>`), tab buttons, dropdowns, action buttons, tooltips, badges, modal titles, `registry.js` entries, and README labels — must follow standard French typography (*casse de phrase*): only the **first word** takes a capital letter, not every noun or adjective.
+- **Concise App Titles Without Superfluous Leading Articles:** Prefer direct, concise titles (e.g., `Rendu de monnaie`, `Piège du glouton`, `Bulle de filtres`, `Fabrique de recettes`, `Atelier des portes logiques`, `Réseau des villages`, `Chasseur d'infox`) instead of `Le Rendu de Monnaie` or `La Bulle de Filtres`. *(External resource names such as `Le Dico des Écoles` or `La Digitale` keep their official brand names.)*
+- **Allowed Exceptions Only:**
+  1. **Acronyms & Abbreviations:** `TASL`, `DNS`, `RLE`, `CHF`, `CC`, `CC0`, `BY-SA`, `IA`, `DYS`, `QR`, `UTI`, `URL`, `PDF`, `CSV`, `XLS`, `TBI`, `TNI`, `ENT`, `MPM`, `AGPL`, `HEP-VS`.
+  2. **Proper Nouns, Fictional Places & Brands:** `Suisse`, `Valais`, `Cervin`, `EdNum`, `Alpaga`, `César`, `Vigenère`, `Kruskal`, `Zorzi`, `OpenDyslexic`, `Pixel Studio`, `Google`, `Wikimedia Commons`, `Vikidia`, `Canva`, `LibreOffice`, `GeoGebra`, `Scratch`, `Thymio`, `Blue-Bot`, `Chef Bot`.
+  3. **Named Keyboard Keys & Displayed Pseudo-Code Tokens:** `Entrée`, `Espace`, `Échap`, `Maj`, `Shift`, and literal code/pseudo-code tokens shown in quotes or instructions (`Afficher`, `Répéter`, `Tant que`, `Si`, `Alors`, `Play`, `Pause`, `Power`, still lowercase for surrounding words such as `bouton Power`).
+  4. **German (`de-CH`) UI Strings:** Standard German noun capitalization naturally remains intact in `assets/js/i18n/de.js` and German typing lessons.
+

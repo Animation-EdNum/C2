@@ -8,31 +8,31 @@ const ScoreManager = {
     stats: {}, // structure: { mode: { diffKey: { totalAttempts, totalSuccess, firstTrySuccess, mistakes } } }
 
     MODE_LABELS: {
-        'dec_to_bin': 'Décimal → Binaire',
-        'bin_to_dec': 'Binaire → Décimal',
+        'dec_to_bin': 'Décimal → binaire',
+        'bin_to_dec': 'Binaire → décimal',
         'encode': 'Encodage',
         'decode': 'Décodage',
-        'train': 'Entraînement (Parité)',
+        'train': 'Entraînement (parité)',
         'path': 'Routage réseau',
-        'chal': 'Mode Pilotage',
-        'read': 'Mode Décodage',
+        'chal': 'Mode pilotage',
+        'read': 'Mode décodage',
         'detect': 'Détection d\'erreur',
         'simulator': 'Chasse au trésor (simulateur)',
-        'draw': 'Mode Dessin',
+        'draw': 'Mode dessin',
         'jeu_de_la_grue': 'Jeu de la grue',
         'reseau_de_tri': 'Réseau de tri',
         'dresseur_neurones': 'Dresseur de neurones',
-        'guided': 'Détective IA (Guidé)',
-        'free': 'Détective IA (Libre)',
-        'challenge': 'Détective IA (Défi)',
+        'guided': 'Détective IA (guidé)',
+        'free': 'Détective IA (libre)',
+        'challenge': 'Détective IA (défi)',
         'color': 'Par couleur',
         'shape': 'Par forme',
         'quantity': 'Par quantité',
         'size': 'Par taille',
         'nombres': 'Nombres',
         'lettres': 'Lettres',
-        'sort': 'Mode Tri',
-        'scenarios': 'Mode Scénarios'
+        'sort': 'Mode tri',
+        'scenarios': 'Mode scénarios'
     },
 
     DIFF_LABELS: {
