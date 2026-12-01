@@ -2192,6 +2192,72 @@
                     .replace(/\s+/g, ' ');
             }
 
+            const TITLE_TRAP_TOKENS = ['wikimedia', 'commons', 'nikon', 'canon', 'creativecommons'];
+
+            const TITLE_SUBJECT_RULES = {
+                salamandre: (tokens) => tokens.some((t) => /^salamandres?$/.test(t) || t.includes('salamander')),
+                bresis: (tokens) => {
+                    if (tokens.includes('bresis')) {
+                        return true;
+                    }
+                    const hasBuilding = tokens.some((t) => ['chateau', 'chateaux', 'burg', 'burgruine', 'schloss', 'castle', 'forteresse'].includes(t));
+                    const hasContext = tokens.some((t) => ['ruine', 'ruines', 'ruined', 'fort', 'medieval', 'medievale', 'brume', 'nebel', 'mist'].includes(t));
+                    return hasBuilding && hasContext;
+                },
+                cervin: (tokens) => tokens.some((t) => t === 'cervin' || t.includes('matterhorn')),
+                bouquetin: (tokens) => tokens.some((t) => t.startsWith('bouquetin') || t.includes('steinbock') || t === 'ibex' || t === 'ibexes'),
+                marmotte: (tokens) => tokens.some((t) => /^(marmotte|marmottes|marmot|marmots)$/.test(t) || t.includes('murmeltier'))
+            };
+
+            function tokenizeTitle(str) {
+                const cleaned = normalizeText(str)
+                    .replace(/[’'`´_-]/g, ' ')
+                    .replace(/[^a-z0-9\s]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                return cleaned ? cleaned.split(' ') : [];
+            }
+
+            function hasFilenameOrUrlTrap(rawTitle, normTitle, challenge) {
+                return (
+                    rawTitle.includes('_') ||
+                    normTitle.startsWith('file:') ||
+                    /\.(jpe?g|png|webp|gif|svg)\b/.test(normTitle) ||
+                    normTitle.includes('%c3') ||
+                    normTitle.includes('http://') ||
+                    normTitle.includes('https://') ||
+                    normTitle.includes('commons.wikimedia') ||
+                    normTitle === normalizeText(challenge.camera)
+                );
+            }
+
+            function isTitleValidForChallenge(rawTitle, normTitle, challenge) {
+                if (challenge.acceptedTitles.includes(normTitle)) {
+                    return true;
+                }
+                const tokens = tokenizeTitle(rawTitle);
+                if (tokens.length === 0 || tokens.length > 18) {
+                    return false;
+                }
+                if (tokens.some((t) => TITLE_TRAP_TOKENS.includes(t))) {
+                    return false;
+                }
+                if (normTitle === normalizeText(challenge.author)) {
+                    return false;
+                }
+                const matcher = TITLE_SUBJECT_RULES[challenge.id];
+                if (!matcher || !matcher(tokens)) {
+                    return false;
+                }
+                // Rejeter si le titre mentionne clairement le sujet distinct d'une autre fiche
+                for (const otherId of Object.keys(TITLE_SUBJECT_RULES)) {
+                    if (otherId !== challenge.id && TITLE_SUBJECT_RULES[otherId](tokens)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
             function normalizeUrl(url) {
                 const clean = (url || '').trim();
                 let decoded = clean;
@@ -2668,16 +2734,10 @@
                     const normTitle = normalizeText(titleVal);
                     if (!titleVal) {
                         issues.push(st('crediter_image.err_title_empty', 'En 8H, ajoute un titre clair (T) pour l\'œuvre.'));
-                    } else if (
-                        normTitle.startsWith('file:') ||
-                        normTitle.includes('.jpg') ||
-                        normTitle.includes('.png') ||
-                        normTitle.includes('%c3') ||
-                        normTitle === normalizeText(challenge.camera)
-                    ) {
+                    } else if (hasFilenameOrUrlTrap(titleVal, normTitle, challenge)) {
                         issues.push(st('crediter_image.err_title_filename', 'Évite les noms de fichier ou extensions (.jpg/.png) : écris un titre propre et lisible.'));
-                    } else if (!challenge.acceptedTitles.includes(normTitle)) {
-                        issues.push(st('crediter_image.err_title_mismatch', 'Le titre attendu est « {title} ».', { title: loc.expectedTitle }));
+                    } else if (!isTitleValidForChallenge(titleVal, normTitle, challenge)) {
+                        issues.push(st('crediter_image.err_title_mismatch', 'Précise clairement le sujet de l\'image (par exemple : « {title} »).', { title: loc.expectedTitle }));
                     }
 
                     // License check (versionless)

@@ -279,4 +279,55 @@ test('crediter_image.html - Structure, Modes 7H/8H, TASL & Creative Commons', as
             assert.strictEqual(deDoc.getElementById('wiki-desc-text').textContent.trim(), 'Alpine marmot resting on a wooden stump in the mountains');
             deWin.close();
         });
+
+        await t.test('7. Mode 8H accepte les traductions et formulations descriptives claires en gardant les garde-fous', () => {
+            const engine = window.CrediterImageEngine;
+            const challenges = engine.getChallenges();
+            const [salamandre, bresis, cervin, bouquetin, marmotte] = challenges;
+
+            const validVariants = [
+                [marmotte, 'Marmotte des Alpes qui dort'],
+                [marmotte, 'Marmotte des Alpes qui se repose sur une souche en bois'],
+                [marmotte, 'Alpenmurmeltier schläft auf einem Baumstumpf'],
+                [marmotte, 'Alpine marmot sleeping on a stump'],
+                [bouquetin, 'Bouquetins qui se battent dans le Mattertal'],
+                [bouquetin, 'Zwei Alpensteinböcke kämpfen im Mattertal'],
+                [cervin, 'Vue du Cervin depuis le train du Gornergrat'],
+                [cervin, 'Blick auf das Matterhorn vom Gornergrat'],
+                [bresis, 'Château-fort en ruines dans la brume'],
+                [salamandre, 'Feuersalamander auf einer Waldstrasse']
+            ];
+
+            for (const [ch, title] of validVariants) {
+                const res = engine.evaluateSubmission('8H', ch, {
+                    title: title,
+                    author: ch.author,
+                    source: ch.url,
+                    license: ch.licenseCode
+                });
+                assert.strictEqual(res.ok, true, `Should accept "${title}" for ${ch.id}: ${res.issues.join(' | ')}`);
+            }
+
+            const invalidVariants = [
+                [marmotte, 'File:Marmota_marmota_in_Wild.jpg'],
+                [marmotte, 'Marmota_marmota_2025'],
+                [marmotte, 'https://commons.wikimedia.org/wiki/File:Marmota.jpg'],
+                [marmotte, 'Nikon Z50 II'],
+                [marmotte, 'DimiTalen'],
+                [marmotte, 'Sur une souche en bois'],
+                [marmotte, 'Bouquetin des Alpes'],
+                [marmotte, 'Marmotte et bouquetin'],
+                [bresis, 'Château']
+            ];
+
+            for (const [ch, title] of invalidVariants) {
+                const res = engine.evaluateSubmission('8H', ch, {
+                    title: title,
+                    author: ch.author,
+                    source: ch.url,
+                    license: ch.licenseCode
+                });
+                assert.strictEqual(res.ok, false, `Should reject "${title}" for ${ch.id}`);
+            }
+        });
         });

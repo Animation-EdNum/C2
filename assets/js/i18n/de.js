@@ -1680,7 +1680,7 @@
         'crediter_image.err_source_mismatch': 'Die Quell-URL stimmt nicht mit der Adresszeile dieser Wikimedia-Commons-Karte überein.',
         'crediter_image.err_title_empty': 'Füge in der 8. Primar einen klaren Titel (T) für das Werk hinzu.',
         'crediter_image.err_title_filename': 'Vermeide Dateinamen oder Endungen (.jpg/.png): Schreibe einen lesbaren Titel.',
-        'crediter_image.err_title_mismatch': 'Der erwartete Titel lautet «{title}».',
+        'crediter_image.err_title_mismatch': 'Nenne das Motiv des Bildes klar (z. B. «{title}»).',
         'crediter_image.goal_desc_7h': 'In der 7. Primar gibst du beim Bild Autor und Quelle an (Titel und Lizenz sind hier noch freiwillig).',
         'crediter_image.goal_desc_8h': 'In der 8. Primar gibst du beim Bild alle 4 Elemente an: Titel + Autor + Quelle + Lizenz.',
         'crediter_image.goal_title_7h': 'Auftrag 7. Primar: Autor + Quelle',
