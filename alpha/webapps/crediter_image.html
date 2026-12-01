@@ -1179,6 +1179,152 @@
                 display: none;
             }
         }
+
+        /* Completion Banner */
+        .completion-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            padding: 16px 20px;
+            background: rgba(22, 163, 74, 0.12);
+            border: 2px solid rgba(22, 163, 74, 0.45);
+            border-radius: var(--radius-xl);
+            color: var(--text-main);
+            box-shadow: 0 6px 18px var(--card-shadow);
+            animation: fadeInCascade 0.35s var(--spring-easing) forwards;
+        }
+
+        .completion-banner.visible {
+            display: flex;
+        }
+
+        .completion-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1 1 280px;
+        }
+
+        .completion-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: var(--radius-lg);
+            background: rgba(22, 163, 74, 0.18);
+            color: #15803d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        body.dark .completion-icon {
+            color: #4ade80;
+        }
+
+        .completion-text h3 {
+            margin: 0 0 3px 0;
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: #15803d;
+        }
+
+        body.dark .completion-text h3 {
+            color: #4ade80;
+        }
+
+        .completion-text p {
+            margin: 0;
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        .completion-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .progress-count-pill {
+            font-size: 0.8rem;
+            font-weight: 800;
+            padding: 6px 11px;
+            border-radius: 999px;
+            background: var(--primary-light);
+            color: var(--accent-dark);
+            border: 1px solid rgba(13, 148, 136, 0.3);
+            white-space: nowrap;
+        }
+
+        body.dark .progress-count-pill {
+            color: #5eead4;
+        }
+
+        /* Mode TBI / Projection */
+        body.mode-tbi,
+        body.projection {
+            padding: 10px;
+        }
+
+        body.mode-tbi .container,
+        body.projection .container {
+            max-width: 1560px;
+            padding: 20px 24px;
+        }
+
+        body.mode-tbi .goal-text h2,
+        body.projection .goal-text h2 {
+            font-size: 1.2rem;
+        }
+
+        body.mode-tbi .goal-text p,
+        body.projection .goal-text p {
+            font-size: 1.02rem;
+        }
+
+        body.mode-tbi .commons-preview-box img,
+        body.projection .commons-preview-box img {
+            max-height: 310px;
+        }
+
+        body.mode-tbi .commons-filename-btn,
+        body.projection .commons-filename-btn {
+            font-size: 1.15rem;
+        }
+
+        body.mode-tbi .wiki-table,
+        body.projection .wiki-table,
+        body.mode-tbi .clickable-field,
+        body.projection .clickable-field {
+            font-size: 1rem;
+        }
+
+        body.mode-tbi .live-caption-box,
+        body.projection .live-caption-box {
+            font-size: 1.05rem;
+            padding: 12px 14px;
+        }
+
+        body.mode-tbi .tasl-input,
+        body.projection .tasl-input,
+        body.mode-tbi .tasl-select,
+        body.projection .tasl-select {
+            font-size: 1.05rem;
+        }
+
+        body.mode-tbi .quiz-question-text,
+        body.projection .quiz-question-text {
+            font-size: 1.1rem !important;
+        }
+
+        body.mode-tbi .right-item,
+        body.projection .right-item,
+        body.mode-tbi .tasl-memo-item,
+        body.projection .tasl-memo-item {
+            font-size: 0.98rem;
+        }
     </style>
 </head>
 
@@ -1197,7 +1343,7 @@
                 <div>
                     <h1>
                         <span data-i18n="crediter_image.title">Créditer une image (TASL)</span>
-                        <span class="badge-level">7-8H</span>
+                        <span class="badge-level" data-i18n="crediter_image.badge_level">7-8H</span>
                         <span class="badge-alpha">Alpha</span>
                     </h1>
                 </div>
@@ -1205,23 +1351,33 @@
 
             <div class="action-buttons">
                 <div class="settings-dropdown">
-                    <button class="icon-action-btn" aria-label="Options" id="options-menu-btn"
-                        data-i18n-attr="aria-label:common.options">
+                    <button type="button" class="icon-action-btn" aria-label="Options" title="Options" id="options-menu-btn"
+                        data-i18n-attr="title:common.options;aria-label:common.options">
                         <i data-fa="gear"></i>
                     </button>
                     <div class="settings-dropdown-content">
-                        <button class="menu-item-btn" id="theme-toggle-btn" aria-label="Changer de thème">
+                        <button type="button" class="menu-item-btn" id="projection-toggle-btn" title="Mode TNI/TBI"
+                            aria-label="Mode TNI/TBI" data-i18n-attr="title:common.tbi_mode;aria-label:common.tbi_mode">
+                            <i data-fa="expand" id="icon-proj-expand"></i>
+                            <i data-fa="compress" id="icon-proj-compress" style="display:none;"></i>
+                            <span id="projectionToggleText" data-i18n="common.tbi_mode">Mode TNI/TBI</span>
+                        </button>
+                        <div class="dropdown-divider"></div>
+                        <button type="button" class="menu-item-btn" id="theme-toggle-btn" title="Changer de thème"
+                            aria-label="Changer de thème" data-i18n-attr="title:common.theme_toggle;aria-label:common.theme_toggle">
                             <i data-fa="moon" id="icon-moon"></i>
                             <i data-fa="sun-bright" id="icon-sun" style="display:none;"></i>
                             <span id="themeToggleText" data-i18n="common.theme_dark">Sombre</span>
                         </button>
-                        <button class="menu-item-btn" id="audio-toggle-btn" aria-label="Activer/Désactiver le son">
+                        <button type="button" class="menu-item-btn" id="audio-toggle-btn" title="Activer/Désactiver le son"
+                            aria-label="Activer/Désactiver le son" data-i18n-attr="title:common.audio_toggle;aria-label:common.audio_toggle">
                             <i data-fa="volume-high" id="icon-vol-on" style="display:none;"></i>
                             <i data-fa="volume-xmark" id="icon-vol-off"></i>
                             <span id="audioToggleText" data-i18n="common.audio_on">Activer son</span>
                         </button>
                         <div class="dropdown-divider"></div>
-                        <button class="menu-item-btn" id="reset-cache-btn" aria-label="Réinitialiser l'application">
+                        <button type="button" class="menu-item-btn" id="reset-cache-btn" title="Réinitialiser l'application"
+                            aria-label="Réinitialiser l'application" data-i18n-attr="title:common.reset;aria-label:common.reset">
                             <i data-fa="arrows-rotate"></i>
                             <span id="resetCacheText" data-i18n="common.reset">Réinitialiser</span>
                         </button>
@@ -1232,28 +1388,29 @@
 
         <main class="app-shell">
             <!-- Navigation par onglets -->
-            <div class="tabs" role="tablist" aria-label="Modes d'apprentissage">
+            <div class="tabs" role="tablist" aria-label="Modes d'apprentissage"
+                data-i18n-attr="aria-label:crediter_image.tabs_aria">
                 <button type="button" class="tab-btn active" role="tab" id="tab-btn-7h" aria-selected="true"
                     data-tab="mode7h">
                     <i data-fa="medal"></i>
-                    <span>Mode 7H</span>
-                    <span class="tab-badge">Auteur + Source</span>
+                    <span data-i18n="crediter_image.tab_7h">Mode 7H</span>
+                    <span class="tab-badge" data-i18n="crediter_image.tab_7h_badge">Auteur + Source</span>
                 </button>
                 <button type="button" class="tab-btn" role="tab" id="tab-btn-8h" aria-selected="false"
                     data-tab="mode8h">
                     <i data-fa="trophy-star"></i>
-                    <span>Mode 8H</span>
-                    <span class="tab-badge">TASL complet</span>
+                    <span data-i18n="crediter_image.tab_8h">Mode 8H</span>
+                    <span class="tab-badge" data-i18n="crediter_image.tab_8h_badge">TASL complet</span>
                 </button>
                 <button type="button" class="tab-btn" role="tab" id="tab-btn-cc" aria-selected="false"
                     data-tab="decryptor">
                     <i data-fa="magnifying-glass"></i>
-                    <span>Décrypteur CC &amp; Mémo</span>
+                    <span data-i18n="crediter_image.tab_cc">Décrypteur CC &amp; Mémo</span>
                 </button>
                 <button type="button" class="tab-btn" role="tab" id="tab-btn-gen" aria-selected="false"
                     data-tab="generator">
                     <i data-fa="pen-to-square"></i>
-                    <span>Générateur d'exposé</span>
+                    <span data-i18n="crediter_image.tab_gen">Générateur d'exposé</span>
                 </button>
             </div>
 
@@ -1270,12 +1427,44 @@
                                 Licence restent optionnels à ce stade).</p>
                         </div>
                     </div>
-                    <div class="challenge-switcher" id="challenge-switcher" aria-label="Choix de l'image"></div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <span class="progress-count-pill" id="challenge-progress-pill" aria-live="polite">0 / 5 réussies</span>
+                        <div class="challenge-switcher" id="challenge-switcher" aria-label="Choix de l'image"
+                            data-i18n-attr="aria-label:crediter_image.challenge_switcher_aria"></div>
+                    </div>
+                </div>
+
+                <!-- Bandeau de réussite 5/5 -->
+                <div class="completion-banner" id="practice-completion-banner" role="status" aria-live="polite">
+                    <div class="completion-info">
+                        <div class="completion-icon" aria-hidden="true">
+                            <i data-fa="trophy-star"></i>
+                        </div>
+                        <div class="completion-text">
+                            <h3 id="completion-banner-title">Mission accomplie ! 5 / 5 images créditées !</h3>
+                            <p id="completion-banner-desc">Tu maîtrises ce niveau. Passe à la suite ou utilise le générateur pour ton exposé.</p>
+                        </div>
+                    </div>
+                    <div class="completion-actions">
+                        <button type="button" class="btn-primary-tasl" id="btn-completion-next-mode" style="flex:0 1 auto;">
+                            <i data-fa="arrow-right"></i>
+                            <span id="completion-next-mode-label">Passer au Mode 8H</span>
+                        </button>
+                        <button type="button" class="btn-secondary-tasl" id="btn-completion-generator">
+                            <i data-fa="pen-to-square"></i>
+                            <span data-i18n="crediter_image.btn_open_gen">Générateur d'exposé</span>
+                        </button>
+                        <button type="button" class="btn-secondary-tasl" id="btn-completion-replay">
+                            <i data-fa="arrows-rotate"></i>
+                            <span data-i18n="common.restart">Recommencer</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="workspace-grid">
                     <!-- Colonne gauche : Fiche Wikimedia Commons simulée -->
-                    <article class="commons-browser" aria-label="Simulation d'une page Wikimedia Commons">
+                    <article class="commons-browser" aria-label="Simulation d'une page Wikimedia Commons"
+                        data-i18n-attr="aria-label:crediter_image.commons_aria">
                         <div class="browser-bar">
                             <div class="browser-dots" aria-hidden="true">
                                 <span class="browser-dot dot-r"></span>
@@ -1283,11 +1472,12 @@
                                 <span class="browser-dot dot-g"></span>
                             </div>
                             <button type="button" class="url-pill" id="wiki-url-btn"
-                                title="Cliquer pour copier cette adresse">
+                                title="Cliquer pour copier cette adresse"
+                                data-i18n-attr="title:crediter_image.copy_url_title">
                                 <i data-fa="lock" style="color: var(--success);"></i>
                                 <span class="url-pill-text"
                                     id="wiki-url-text">https://commons.wikimedia.org/wiki/File:…</span>
-                                <span class="pick-chip"><i data-fa="copy"></i> Copier</span>
+                                <span class="pick-chip"><i data-fa="copy"></i> <span data-i18n="common.copy">Copier</span></span>
                             </button>
                         </div>
 
@@ -1295,7 +1485,7 @@
                             <div class="commons-masthead">
                                 <div class="commons-brand">
                                     <i data-fa="globe"></i>
-                                    <span>Wikimedia Commons · Photothèque libre</span>
+                                    <span data-i18n="crediter_image.commons_brand">Wikimedia Commons · Photothèque libre</span>
                                 </div>
                                 <span class="tab-badge" id="wiki-index-label">Image 1 / 5</span>
                             </div>
@@ -1312,14 +1502,15 @@
 
                             <div class="commons-hint-bar">
                                 <i data-fa="lightbulb" style="color: var(--warning); flex-shrink: 0;"></i>
-                                <span>Astuce : clique sur n'importe quelle information de la fiche pour la copier, puis
+                                <span data-i18n="crediter_image.commons_hint">Astuce : clique sur n'importe quelle information de la fiche pour la copier, puis
                                     clique sur un champ à droite pour la coller.</span>
                             </div>
 
-                            <table class="wiki-table" aria-label="Informations sur le fichier">
+                            <table class="wiki-table" aria-label="Informations sur le fichier"
+                                data-i18n-attr="aria-label:crediter_image.wiki_table_aria">
                                 <tbody>
                                     <tr>
-                                        <th>Description</th>
+                                        <th data-i18n="crediter_image.wiki_th_desc">Description</th>
                                         <td>
                                             <button type="button" class="clickable-field" id="wiki-field-title"
                                                 data-pick="title">
@@ -1329,7 +1520,7 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <th>Date</th>
+                                        <th data-i18n="crediter_image.wiki_th_date">Date</th>
                                         <td>
                                             <button type="button" class="clickable-field" id="wiki-field-date"
                                                 data-pick="date">
@@ -1339,7 +1530,7 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <th>Source</th>
+                                        <th data-i18n="crediter_image.wiki_th_source">Source</th>
                                         <td>
                                             <button type="button" class="clickable-field" id="wiki-field-origin"
                                                 data-pick="origin">
@@ -1349,7 +1540,7 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <th>Auteur</th>
+                                        <th data-i18n="crediter_image.wiki_th_author">Auteur</th>
                                         <td>
                                             <button type="button" class="clickable-field" id="wiki-field-author"
                                                 data-pick="author">
@@ -1359,7 +1550,7 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <th>Appareil photo</th>
+                                        <th data-i18n="crediter_image.wiki_th_camera">Appareil photo</th>
                                         <td>
                                             <button type="button" class="clickable-field" id="wiki-field-camera"
                                                 data-pick="camera">
@@ -1369,7 +1560,7 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <th>Conditions d'utilisation</th>
+                                        <th data-i18n="crediter_image.wiki_th_license">Conditions d'utilisation</th>
                                         <td>
                                             <button type="button" class="clickable-field" id="wiki-field-license"
                                                 data-pick="license">
@@ -1385,10 +1576,11 @@
                     </article>
 
                     <!-- Colonne droite : Support élève & Établi de citation -->
-                    <section class="workbench-card" aria-label="Création du crédit pour l'exposé">
+                    <section class="workbench-card" aria-label="Création du crédit pour l'exposé"
+                        data-i18n-attr="aria-label:crediter_image.workbench_aria">
                         <h3 class="workbench-title">
                             <i data-fa="book-open-reader" style="color: var(--accent);"></i>
-                            <span>Mon support d'exposé</span>
+                            <span data-i18n="crediter_image.workbench_title">Mon support d'exposé</span>
                         </h3>
 
                         <!-- Aperçu visuel du support élève -->
@@ -1398,7 +1590,8 @@
                                 <span id="slide-mode-pill" class="tab-badge">7H · Auteur + Source</span>
                             </div>
                             <div class="slide-thumb" id="slide-media-container"></div>
-                            <div class="live-caption-box" id="live-caption-preview" aria-live="polite">
+                            <div class="live-caption-box" id="live-caption-preview" aria-live="polite"
+                                data-i18n="crediter_image.preview_placeholder">
                                 Aperçu de la légende sous ton image…
                             </div>
                         </div>
@@ -1406,10 +1599,11 @@
                         <div class="clipboard-banner" id="clipboard-banner" aria-live="polite">
                             <span class="clipboard-banner-text" id="clipboard-banner-text">
                                 <i data-fa="clipboard"></i>
-                                <span>Clique sur une information à gauche pour la copier.</span>
+                                <span data-i18n="crediter_image.clipboard_empty">Clique sur une information à gauche pour la copier.</span>
                             </span>
                             <button type="button" class="clipboard-clear-btn" id="btn-clear-clipboard"
                                 title="Vider le presse-papier" aria-label="Vider le presse-papier"
+                                data-i18n-attr="title:crediter_image.clear_clipboard;aria-label:crediter_image.clear_clipboard"
                                 style="display:none;">
                                 <i data-fa="xmark"></i>
                             </button>
@@ -1420,37 +1614,41 @@
                             <!-- T : Titre (8H uniquement) -->
                             <div class="field-group" id="group-input-title" style="display:none;">
                                 <label class="field-label" for="input-title">
-                                    <span><span class="tasl-letter">T</span> Titre de l'image</span>
+                                    <span><span class="tasl-letter">T</span> <span data-i18n="crediter_image.label_title_long">Titre de l'image</span></span>
                                 </label>
                                 <input type="text" id="input-title" class="tasl-input"
-                                    placeholder="Clique ici pour coller ou écris le titre…" autocomplete="off">
+                                    placeholder="Clique ici pour coller ou écris le titre…"
+                                    data-i18n-attr="placeholder:crediter_image.ph_title" autocomplete="off">
                             </div>
 
                             <!-- A : Auteur (7H et 8H) -->
                             <div class="field-group" id="group-input-author">
                                 <label class="field-label" for="input-author">
-                                    <span><span class="tasl-letter">A</span> Auteur</span>
+                                    <span><span class="tasl-letter">A</span> <span data-i18n="crediter_image.label_author">Auteur</span></span>
                                 </label>
                                 <input type="text" id="input-author" class="tasl-input"
-                                    placeholder="Clique ici pour coller ou écris l'auteur…" autocomplete="off">
+                                    placeholder="Clique ici pour coller ou écris l'auteur…"
+                                    data-i18n-attr="placeholder:crediter_image.ph_author" autocomplete="off">
                             </div>
 
                             <!-- S : Source (7H et 8H) -->
                             <div class="field-group" id="group-input-source">
                                 <label class="field-label" for="input-source">
-                                    <span><span class="tasl-letter">S</span> Source</span>
+                                    <span><span class="tasl-letter">S</span> <span data-i18n="crediter_image.label_source">Source</span></span>
                                 </label>
                                 <input type="text" id="input-source" class="tasl-input"
-                                    placeholder="Clique ici pour coller ou écris la source…" autocomplete="off">
+                                    placeholder="Clique ici pour coller ou écris la source…"
+                                    data-i18n-attr="placeholder:crediter_image.ph_source" autocomplete="off">
                             </div>
 
                             <!-- L : Licence (8H uniquement) -->
                             <div class="field-group" id="group-input-license" style="display:none;">
                                 <label class="field-label" for="input-license">
-                                    <span><span class="tasl-letter">L</span> Licence</span>
+                                    <span><span class="tasl-letter">L</span> <span data-i18n="crediter_image.label_license">Licence</span></span>
                                 </label>
                                 <input type="text" id="input-license" class="tasl-input"
-                                    placeholder="Clique ici pour coller ou écris la licence…" autocomplete="off">
+                                    placeholder="Clique ici pour coller ou écris la licence…"
+                                    data-i18n-attr="placeholder:crediter_image.ph_license" autocomplete="off">
                             </div>
 
                             <div class="feedback-box" id="practice-feedback" aria-live="polite"></div>
@@ -1458,15 +1656,16 @@
                             <div class="action-row">
                                 <button type="submit" class="btn-primary-tasl" id="btn-validate-credit">
                                     <i data-fa="check"></i>
-                                    <span>Vérifier mon crédit</span>
+                                    <span data-i18n="crediter_image.btn_verify">Vérifier mon crédit</span>
                                 </button>
                                 <button type="button" class="btn-secondary-tasl" id="btn-next-challenge"
                                     style="display:none;">
-                                    <span>Image suivante</span>
+                                    <span data-i18n="crediter_image.btn_next_img">Image suivante</span>
                                     <i data-fa="arrow-right"></i>
                                 </button>
                                 <button type="button" class="btn-secondary-tasl" id="btn-clear-form"
-                                    title="Vider les champs" aria-label="Vider les champs">
+                                    title="Vider les champs" aria-label="Vider les champs"
+                                    data-i18n-attr="title:crediter_image.btn_clear_fields;aria-label:crediter_image.btn_clear_fields">
                                     <i data-fa="arrows-rotate"></i>
                                 </button>
                             </div>
@@ -1476,13 +1675,17 @@
             </section>
 
             <!-- ONGLET 3 : DÉCRYPTEUR CC & MÉMO -->
-            <section id="panel-decryptor" class="tab-panel" aria-label="Décrypteur Creative Commons et Mémo TASL">
+            <section id="panel-decryptor" class="tab-panel" aria-label="Décrypteur Creative Commons et Mémo TASL"
+                data-i18n-attr="aria-label:crediter_image.panel_cc_aria">
                 <div class="cc-grid">
                     <!-- Manipulateur des 4 briques CC -->
                     <article class="panel-card">
-                        <h3><i data-fa="scale-balanced" style="color: var(--accent);"></i> Décrypteur des licences
-                            Creative Commons</h3>
-                        <p style="font-size:0.88rem; color:var(--text-secondary); margin:0;">
+                        <h3><i data-fa="scale-balanced" style="color: var(--accent);"></i> <span
+                                data-i18n="crediter_image.cc_title">Décrypteur des licences Creative Commons</span>
+                            <span class="tab-badge" data-i18n="crediter_image.cc_8h_badge">Surtout utile en 8H</span>
+                        </h3>
+                        <p style="font-size:0.88rem; color:var(--text-secondary); margin:0;"
+                            data-i18n="crediter_image.cc_desc">
                             Combine les 4 briques ou sélectionne une licence pour voir immédiatement ce que tu as le
                             droit de faire :
                         </p>
@@ -1500,19 +1703,19 @@
                         <div class="brick-buttons">
                             <button type="button" class="brick-btn active" id="brick-by" data-brick="BY">
                                 <strong>BY · Attribution</strong>
-                                <span>Citer l'auteur obligatoire</span>
+                                <span data-i18n="crediter_image.brick_by_desc">Citer l'auteur obligatoire</span>
                             </button>
                             <button type="button" class="brick-btn active" id="brick-sa" data-brick="SA">
                                 <strong>SA · Share Alike</strong>
-                                <span>Repartager sous même licence</span>
+                                <span data-i18n="crediter_image.brick_sa_desc">Repartager sous même licence</span>
                             </button>
                             <button type="button" class="brick-btn" id="brick-nc" data-brick="NC">
                                 <strong>NC · Non Commercial</strong>
-                                <span>Pas d'usage commercial</span>
+                                <span data-i18n="crediter_image.brick_nc_desc">Pas d'usage commercial</span>
                             </button>
                             <button type="button" class="brick-btn" id="brick-nd" data-brick="ND">
                                 <strong>ND · No Derivatives</strong>
-                                <span>Pas de modification</span>
+                                <span data-i18n="crediter_image.brick_nd_desc">Pas de modification</span>
                             </button>
                         </div>
 
@@ -1526,21 +1729,21 @@
 
                     <!-- Mini-Quiz : Ai-je le droit ? -->
                     <article class="panel-card">
-                        <h3><i data-fa="circle-info" style="color: var(--accent);"></i> Mises en situation : Ai-je le
-                            droit ?</h3>
+                        <h3><i data-fa="circle-info" style="color: var(--accent);"></i> <span
+                                data-i18n="crediter_image.quiz_title">Mises en situation : Ai-je le droit ?</span></h3>
                         <div class="quiz-card">
                             <div
                                 style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; font-weight:700; color:var(--text-muted);">
                                 <span id="quiz-progress-label">Question 1 / 5</span>
                                 <span id="quiz-score-label">Score : 0</span>
                             </div>
-                            <p id="quiz-question-text" style="font-size:0.95rem; font-weight:700; margin:4px 0;"></p>
+                            <p id="quiz-question-text" class="quiz-question-text" style="font-size:0.95rem; font-weight:700; margin:4px 0;"></p>
                             <div class="quiz-options" id="quiz-options-row"></div>
                             <div class="feedback-box" id="quiz-feedback" aria-live="polite"></div>
                             <div class="action-row">
                                 <button type="button" class="btn-secondary-tasl" id="btn-quiz-next"
                                     style="display:none;">
-                                    <span>Question suivante</span>
+                                    <span data-i18n="crediter_image.quiz_next">Question suivante</span>
                                     <i data-fa="arrow-right"></i>
                                 </button>
                             </div>
@@ -1548,47 +1751,47 @@
 
                         <!-- Astuce de recherche -->
                         <h3 style="margin-top:6px;"><i data-fa="magnifying-glass" style="color: var(--accent);"></i>
-                            Astuce de recherche sur le web</h3>
-                        <p style="font-size:0.86rem; color:var(--text-secondary); margin:0;">
+                            <span data-i18n="crediter_image.search_title">Astuce de recherche sur le web</span></h3>
+                        <p style="font-size:0.86rem; color:var(--text-secondary); margin:0;"
+                            data-i18n-html="crediter_image.search_desc_html">
                             Pour trouver des images libres facilement sur un moteur de recherche, ajoute
                             <code>site:commons.wikimedia.org</code> à tes mots-clés :
                         </p>
                         <div class="search-tip-query">
-                            <span id="search-tip-text">château médiéval site:commons.wikimedia.org</span>
+                            <span id="search-tip-text" data-i18n="crediter_image.search_query">château médiéval site:commons.wikimedia.org</span>
                             <button type="button" class="btn-secondary-tasl" id="btn-copy-search-tip"
                                 style="min-height:36px; padding:4px 10px; font-size:0.8rem;">
                                 <i data-fa="copy"></i>
-                                <span>Copier</span>
+                                <span data-i18n="common.copy">Copier</span>
                             </button>
                         </div>
-                        <p style="font-size:0.8rem; color:var(--text-muted); margin:0;">
-                            Autres banques utiles : Wikimedia Commons, Flickr (filtre Creative Commons), Snappygoat. En
-                            Suisse, l'exception pédagogique (art. 19 al. 1 let. b LDA) autorise certains usages en
-                            classe fermée, mais citer ses sources reste indispensable !
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin:0;"
+                            data-i18n-html="crediter_image.search_other_html">
+                            Autres banques utiles : Wikimedia Commons, Vikidia, Flickr (filtre Creative Commons). En Suisse, pour un travail montré uniquement à ta classe (classe fermée), on peut utiliser des images pour apprendre, mais dès qu'on publie sur Internet il faut une image libre ou l'autorisation — et on cite toujours l'auteur et la source ! <em>(Repère enseignant·e : exception pédagogique, art. 19 al. 1 let. b LDA)</em>
                         </p>
                     </article>
                 </div>
 
                 <!-- Mémo TASL visuel -->
                 <article class="panel-card">
-                    <h3><i data-fa="book-open" style="color: var(--accent);"></i> Mémo TASL : 4 lettres pour ne rien
-                        oublier</h3>
+                    <h3><i data-fa="book-open" style="color: var(--accent);"></i> <span
+                            data-i18n="crediter_image.memo_title">Mémo TASL : 4 lettres pour ne rien oublier</span></h3>
                     <div class="tasl-memo-grid">
-                        <div class="tasl-memo-item">
+                        <div class="tasl-memo-item" data-i18n-html="crediter_image.memo_t_html">
                             <strong><span class="tasl-letter">T</span> Titre</strong><br>
                             Quel est le nom de l'œuvre ? S'il n'est pas en français, traduis-le clairement.
                             <em>(Optionnel en 7H, requis en 8H)</em>
                         </div>
-                        <div class="tasl-memo-item">
+                        <div class="tasl-memo-item" data-i18n-html="crediter_image.memo_a_html">
                             <strong><span class="tasl-letter">A</span> Auteur</strong><br>
                             Prénom et nom, pseudonyme ou institution qui a créé l'image. Jamais le modèle d'appareil
                             photo !
                         </div>
-                        <div class="tasl-memo-item">
+                        <div class="tasl-memo-item" data-i18n-html="crediter_image.memo_s_html">
                             <strong><span class="tasl-letter">S</span> Source</strong><br>
                             Adresse URL exacte de la page d'origine (ex. Wikimedia Commons). Jamais « Google Images » !
                         </div>
-                        <div class="tasl-memo-item">
+                        <div class="tasl-memo-item" data-i18n-html="crediter_image.memo_l_html">
                             <strong><span class="tasl-letter">L</span> Licence</strong><br>
                             Nom précis de la licence (ex. <code>CC BY-SA</code>, <code>CC0</code>). « CC » seul ne
                             suffit pas ! <em>(Optionnel en 7H, requis en 8H)</em>
@@ -1598,81 +1801,89 @@
             </section>
 
             <!-- ONGLET 4 : GÉNÉRATEUR DE CRÉDIT POUR EXPOSÉ -->
-            <section id="panel-generator" class="tab-panel" aria-label="Générateur de crédit pour mes exposés">
+            <section id="panel-generator" class="tab-panel" aria-label="Générateur de crédit pour mes exposés"
+                data-i18n-attr="aria-label:crediter_image.panel_gen_aria">
                 <div class="goal-banner">
                     <div class="goal-info">
                         <div class="goal-icon" aria-hidden="true">
                             <i data-fa="pen-to-square"></i>
                         </div>
                         <div class="goal-text">
-                            <h2>Générateur de crédit pour tes vrais exposés</h2>
-                            <p>Saisis les informations trouvées sur Wikimedia Commons ou Flickr, vérifie l'aperçu, puis
+                            <h2 data-i18n="crediter_image.gen_title">Générateur de crédit pour tes vrais exposés</h2>
+                            <p data-i18n="crediter_image.gen_desc">Saisis les informations trouvées sur Wikimedia Commons ou Flickr, vérifie l'aperçu, puis
                                 copie ton crédit tout prêt !</p>
                         </div>
                     </div>
                     <div class="challenge-switcher">
-                        <button type="button" class="chal-dot-btn active" id="gen-mode-7h">Format 7H (A + S)</button>
-                        <button type="button" class="chal-dot-btn" id="gen-mode-8h">Format 8H (TASL)</button>
+                        <button type="button" class="chal-dot-btn active" id="gen-mode-7h"
+                            data-i18n="crediter_image.gen_mode_7h">Format 7H (A + S)</button>
+                        <button type="button" class="chal-dot-btn" id="gen-mode-8h"
+                            data-i18n="crediter_image.gen_mode_8h">Format 8H (TASL)</button>
                     </div>
                 </div>
 
                 <div class="gen-layout">
                     <article class="panel-card">
-                        <h3>1. Informations de ton image</h3>
+                        <h3 data-i18n="crediter_image.gen_step1">1. Informations de ton image</h3>
                         <div class="field-group" id="gen-group-title" style="display:none;">
                             <label class="field-label" for="gen-title"><span><span class="tasl-letter">T</span>
-                                    Titre</span></label>
-                            <input type="text" id="gen-title" class="tasl-input" placeholder="Ex : Salamandre tachetée">
+                                    <span data-i18n="crediter_image.label_title">Titre</span></span></label>
+                            <input type="text" id="gen-title" class="tasl-input" placeholder="Ex : Salamandre tachetée"
+                                data-i18n-attr="placeholder:crediter_image.gen_ph_title">
                         </div>
                         <div class="field-group">
                             <label class="field-label" for="gen-author"><span><span class="tasl-letter">A</span>
-                                    Auteur</span></label>
-                            <input type="text" id="gen-author" class="tasl-input" placeholder="Ex : Paligui">
+                                    <span data-i18n="crediter_image.label_author">Auteur</span></span></label>
+                            <input type="text" id="gen-author" class="tasl-input" placeholder="Ex : Paligui"
+                                data-i18n-attr="placeholder:crediter_image.gen_ph_author">
                         </div>
                         <div class="field-group">
-                            <label class="field-label" for="gen-source"><span><span class="tasl-letter">S</span> Lien
-                                    URL Source</span></label>
+                            <label class="field-label" for="gen-source"><span><span class="tasl-letter">S</span> <span
+                                        data-i18n="crediter_image.gen_label_source">Lien URL Source</span></span></label>
                             <input type="url" id="gen-source" class="tasl-input"
                                 placeholder="https://commons.wikimedia.org/wiki/File:…">
                         </div>
                         <div class="field-group" id="gen-group-license" style="display:none;">
                             <label class="field-label" for="gen-license"><span><span class="tasl-letter">L</span>
-                                    Licence</span></label>
+                                    <span data-i18n="crediter_image.label_license">Licence</span></span></label>
                             <select id="gen-license" class="tasl-select">
-                                <option value="CC0">CC0 (Domaine public)</option>
+                                <option value="CC0" data-i18n="crediter_image.lic_cc0">CC0 (Domaine public)</option>
                                 <option value="CC BY">CC BY</option>
                                 <option value="CC BY-SA" selected>CC BY-SA</option>
                                 <option value="CC BY-NC">CC BY-NC</option>
                                 <option value="CC BY-NC-SA">CC BY-NC-SA</option>
                                 <option value="CC BY-ND">CC BY-ND</option>
                                 <option value="CC BY-NC-ND">CC BY-NC-ND</option>
+                                <option value="Domaine public" data-i18n="crediter_image.lic_public_domain">Domaine public (hors CC0)</option>
+                                <option value="Avec autorisation" data-i18n="crediter_image.lic_permission">Avec autorisation de l'auteur</option>
                             </select>
                         </div>
                         <div class="action-row">
                             <button type="button" class="btn-secondary-tasl" id="btn-gen-clear">
                                 <i data-fa="trash-can"></i>
-                                <span>Effacer</span>
+                                <span data-i18n="crediter_image.gen_btn_clear">Effacer</span>
                             </button>
                         </div>
                     </article>
 
                     <article class="panel-card">
-                        <h3>2. Crédit prêt à coller</h3>
-                        <div class="live-caption-box" id="gen-visual-preview" aria-live="polite">
+                        <h3 data-i18n="crediter_image.gen_step2">2. Crédit prêt à coller</h3>
+                        <div class="live-caption-box" id="gen-visual-preview" aria-live="polite"
+                            data-i18n="crediter_image.gen_preview_empty">
                             Complète les champs à gauche pour générer ton crédit…
                         </div>
                         <div class="field-group">
-                            <span class="field-label">Format texte / Markdown :</span>
+                            <span class="field-label" data-i18n="crediter_image.gen_plain_label">Texte simple (PowerPoint, Canva, affiche…) :</span>
                             <div class="code-output-box" id="gen-code-preview"></div>
                         </div>
                         <div class="action-row">
                             <button type="button" class="btn-primary-tasl" id="btn-gen-copy-text">
                                 <i data-fa="copy"></i>
-                                <span>Copier le crédit</span>
+                                <span data-i18n="crediter_image.gen_btn_copy_plain">Copier le crédit (texte)</span>
                             </button>
                             <button type="button" class="btn-secondary-tasl" id="btn-gen-copy-rich">
                                 <i data-fa="clipboard"></i>
-                                <span>Copier avec liens (Word/Pages)</span>
+                                <span data-i18n="crediter_image.gen_btn_copy_rich">Copier avec liens (Word/Pages)</span>
                             </button>
                         </div>
                     </article>
@@ -1712,14 +1923,30 @@
         (function () {
             'use strict';
 
+            function st(key, fallback, vars) {
+                if (window.I18N && typeof window.I18N.t === 'function') {
+                    const res = window.I18N.t(key, fallback, vars);
+                    if (res !== undefined && res !== null && res !== key) {
+                        return res;
+                    }
+                }
+                if (!vars || typeof fallback !== 'string') {
+                    return fallback;
+                }
+                return fallback.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m));
+            }
+
+            document.title = st('crediter_image.page_title', '⚖️ Créditer une image (TASL)');
+
+            const ccDeedLang = (window.I18N && window.I18N.locale === 'de') ? 'de' : 'fr';
             const LICENSE_URLS = {
-                'CC0': 'https://creativecommons.org/publicdomain/zero/1.0/deed.fr',
-                'CC BY': 'https://creativecommons.org/licenses/by/4.0/deed.fr',
-                'CC BY-SA': 'https://creativecommons.org/licenses/by-sa/4.0/deed.fr',
-                'CC BY-NC': 'https://creativecommons.org/licenses/by-nc/4.0/deed.fr',
-                'CC BY-NC-SA': 'https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr',
-                'CC BY-ND': 'https://creativecommons.org/licenses/by-nd/4.0/deed.fr',
-                'CC BY-NC-ND': 'https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr'
+                'CC0': `https://creativecommons.org/publicdomain/zero/1.0/deed.${ccDeedLang}`,
+                'CC BY': `https://creativecommons.org/licenses/by/4.0/deed.${ccDeedLang}`,
+                'CC BY-SA': `https://creativecommons.org/licenses/by-sa/4.0/deed.${ccDeedLang}`,
+                'CC BY-NC': `https://creativecommons.org/licenses/by-nc/4.0/deed.${ccDeedLang}`,
+                'CC BY-NC-SA': `https://creativecommons.org/licenses/by-nc-sa/4.0/deed.${ccDeedLang}`,
+                'CC BY-ND': `https://creativecommons.org/licenses/by-nd/4.0/deed.${ccDeedLang}`,
+                'CC BY-NC-ND': `https://creativecommons.org/licenses/by-nc-nd/4.0/deed.${ccDeedLang}`
             };
 
             function normalizeLicenseCode(val) {
@@ -1741,6 +1968,12 @@
                 if (noVer === 'CC') {
                     return 'CC';
                 }
+                if (noVer === 'DOMAINE PUBLIC' || noVer === 'PUBLIC DOMAIN' || noVer === 'GEMEINFREI') {
+                    return 'Domaine public';
+                }
+                if (noVer === 'AVEC AUTORISATION' || noVer === 'MIT ERLAUBNIS') {
+                    return 'Avec autorisation';
+                }
                 if (/^CC[\s-]*(BY)(?:[\s-]*(NC|ND|SA))*$/.test(noVer)) {
                     const parts = noVer.replace(/^CC[\s-]*/, '').split(/[\s-]+/).filter(Boolean);
                     return 'CC ' + parts.join('-');
@@ -1748,10 +1981,20 @@
                 return noVer;
             }
 
+            function getLicenseDisplayLabel(code) {
+                if (code === 'Domaine public') {
+                    return st('crediter_image.lic_public_domain_short', 'Domaine public');
+                }
+                if (code === 'Avec autorisation') {
+                    return st('crediter_image.lic_permission_short', 'Avec autorisation');
+                }
+                return code;
+            }
+
             function buildChallengeImage(challenge) {
                 const img = document.createElement('img');
                 img.src = challenge.imageSrc;
-                img.alt = challenge.imageAlt;
+                img.alt = st(challenge.altKey, challenge.imageAlt);
                 img.loading = 'eager';
                 img.decoding = 'async';
                 return img;
@@ -1760,137 +2003,230 @@
             const CHALLENGES = [
                 {
                     id: 'salamandre',
+                    topicKey: 'crediter_image.ch_salamandre_topic',
                     topic: 'Exposé · Les amphibiens de Suisse',
                     imageSrc: '../../assets/img/crediter/salamandre.png',
+                    altKey: 'crediter_image.ch_salamandre_alt',
                     imageAlt: 'Photographie d\'une salamandre tachetée sur une route forestière',
                     fileHeading: 'File:Salamandre_tachetée.png',
+                    rawTitleKey: 'crediter_image.ch_salamandre_title',
                     rawTitleField: 'Salamandre tachetée',
+                    expectedTitleKey: 'crediter_image.ch_salamandre_title',
                     expectedTitle: 'Salamandre tachetée',
-                    acceptedTitles: ['salamandre tachetée', 'salamandre tachetee'],
+                    acceptedTitles: ['salamandre tachetée', 'salamandre tachetee', 'salamandre', 'feuersalamander'],
                     author: 'Paligui',
                     url: 'https://commons.wikimedia.org/wiki/File:Salamandre_tachet%C3%A9e.png',
+                    dateKey: 'crediter_image.ch_salamandre_date',
                     date: '31 juillet 2008',
+                    originNoteKey: 'crediter_image.origin_own_work',
                     originNote: 'Travail personnel',
                     camera: 'Nikon D5300',
                     licenseCode: 'CC BY-SA',
+                    licenseFullKey: 'crediter_image.lic_full_by_sa',
                     licenseFullText: 'Creative Commons Attribution – Partage dans les mêmes conditions'
                 },
                 {
                     id: 'bresis',
+                    topicKey: 'crediter_image.ch_bresis_topic',
                     topic: 'Exposé · Les châteaux au Moyen Âge',
                     imageSrc: '../../assets/img/crediter/bresis.jpg',
+                    altKey: 'crediter_image.ch_bresis_alt',
                     imageAlt: 'Photographie des ruines du château-fort de Brésis dans la brume',
                     fileHeading: 'File:Château-fort_en_ruines_de_Brésis.jpg',
+                    rawTitleKey: 'crediter_image.ch_bresis_title',
                     rawTitleField: 'Ruines du château-fort de Brésis',
+                    expectedTitleKey: 'crediter_image.ch_bresis_title',
                     expectedTitle: 'Ruines du château-fort de Brésis',
                     acceptedTitles: [
                         'ruines du château-fort de brésis',
                         'ruines du chateau-fort de bresis',
                         'château-fort en ruines de brésis',
-                        'chateau-fort en ruines de bresis'
+                        'chateau-fort en ruines de bresis',
+                        'château de brésis',
+                        'chateau de bresis',
+                        'ruines de brésis',
+                        'ruines de bresis',
+                        'ruine der burg brésis',
+                        'ruine der burg bresis',
+                        'burgruine brésis',
+                        'burgruine bresis'
                     ],
                     author: 'Dominique Robert',
                     url: 'https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau-fort_en_ruines_de_Br%C3%A9sis.jpg',
+                    dateKey: 'crediter_image.ch_bresis_date',
                     date: '27 février 2020',
+                    originNoteKey: 'crediter_image.origin_own_work',
                     originNote: 'Travail personnel',
                     camera: 'Nikon Z 7',
                     licenseCode: 'CC BY-SA',
+                    licenseFullKey: 'crediter_image.lic_full_by_sa',
                     licenseFullText: 'Creative Commons Attribution – Partage dans les mêmes conditions'
                 },
                 {
                     id: 'cervin',
+                    topicKey: 'crediter_image.ch_cervin_topic',
                     topic: 'Exposé · Les sommets du Valais',
                     imageSrc: '../../assets/img/crediter/cervin.jpg',
+                    altKey: 'crediter_image.ch_cervin_alt',
                     imageAlt: 'Photographie du Cervin enneigé vu depuis le Gornergrat à Zermatt',
                     fileHeading: 'File:View_of_The_Matterhorn_from_Gornergrat_Railway.jpg',
+                    rawTitleKey: 'crediter_image.ch_cervin_title',
                     rawTitleField: 'Le Cervin vu depuis le Gornergrat',
+                    expectedTitleKey: 'crediter_image.ch_cervin_title',
                     expectedTitle: 'Le Cervin vu depuis le Gornergrat',
                     acceptedTitles: [
                         'le cervin vu depuis le gornergrat',
                         'cervin vu depuis le gornergrat',
                         'le cervin',
-                        'matterhorn'
+                        'cervin',
+                        'matterhorn',
+                        'das matterhorn vom gornergrat aus',
+                        'das matterhorn vom gornergrat',
+                        'matterhorn vom gornergrat'
                     ],
                     author: 'Alarris2',
                     url: 'https://commons.wikimedia.org/wiki/File:View_of_The_Matterhorn_from_Gornergrat_Railway.jpg',
+                    dateKey: 'crediter_image.ch_cervin_date',
                     date: '14 mars 2022',
+                    originNoteKey: 'crediter_image.origin_own_work',
                     originNote: 'Travail personnel',
                     camera: 'Canon PowerShot SX730 HS',
                     licenseCode: 'CC BY',
+                    licenseFullKey: 'crediter_image.lic_full_by',
                     licenseFullText: 'Creative Commons Attribution'
                 },
                 {
                     id: 'bouquetin',
+                    topicKey: 'crediter_image.ch_bouquetin_topic',
                     topic: 'Exposé · La faune alpine',
                     imageSrc: '../../assets/img/crediter/bouquetin.jpg',
+                    altKey: 'crediter_image.ch_bouquetin_alt',
                     imageAlt: 'Photographie de deux bouquetins des Alpes dressés sur des rochers dans le Mattertal en Valais',
                     fileHeading: 'File:Ibex_fighting_in_the_Mattertal_in_Valais,_Switzerland.jpg',
+                    rawTitleKey: 'crediter_image.ch_bouquetin_title',
                     rawTitleField: 'Bouquetins des Alpes dans le Mattertal',
+                    expectedTitleKey: 'crediter_image.ch_bouquetin_title',
                     expectedTitle: 'Bouquetins des Alpes dans le Mattertal',
                     acceptedTitles: [
                         'bouquetins des alpes dans le mattertal',
                         'bouquetin des alpes dans le mattertal',
                         'bouquetins des alpes',
                         'bouquetin des alpes',
-                        'bouquetin'
+                        'bouquetin',
+                        'bouquetins',
+                        'alpensteinböcke im mattertal',
+                        'alpensteinbocke im mattertal',
+                        'alpensteinböcke',
+                        'alpensteinbocke',
+                        'steinböcke',
+                        'steinbocke'
                     ],
                     author: 'Jeffrey Pang',
                     url: 'https://commons.wikimedia.org/wiki/File:Ibex_fighting_in_the_Mattertal_in_Valais,_Switzerland.jpg',
+                    dateKey: 'crediter_image.ch_bouquetin_date',
                     date: '27 juin 2009',
+                    originNoteKey: 'crediter_image.origin_own_work',
                     originNote: 'Travail personnel',
                     camera: 'Canon EOS Rebel XSi',
                     licenseCode: 'CC BY',
+                    licenseFullKey: 'crediter_image.lic_full_by',
                     licenseFullText: 'Creative Commons Attribution'
                 },
                 {
                     id: 'marmotte',
+                    topicKey: 'crediter_image.ch_marmotte_topic',
                     topic: 'Exposé · Les animaux de montagne',
                     imageSrc: '../../assets/img/crediter/marmotte.jpg',
+                    altKey: 'crediter_image.ch_marmotte_alt',
                     imageAlt: 'Photographie d\'une marmotte des Alpes posée sur une souche en bois',
                     fileHeading: 'File:Marmota_marmota_in_Wild-_und_Wanderpark_Südliche_Weinstraße,_Silz,_2025.jpg',
-                    rawTitleField: 'Marmotte des Alpes',
+                    rawTitleField: 'Alpine marmot resting on a wooden stump in the mountains',
+                    rawTitleFixed: true,
+                    expectedTitleKey: 'crediter_image.ch_marmotte_title',
                     expectedTitle: 'Marmotte des Alpes',
-                    acceptedTitles: ['marmotte des alpes', 'marmotte'],
+                    acceptedTitles: [
+                        'marmotte des alpes',
+                        'marmotte',
+                        'une marmotte des alpes',
+                        'une marmotte',
+                        'marmotte des alpes sur une souche',
+                        'alpine marmot',
+                        'alpine marmot on a wooden stump',
+                        'alpine marmot resting on a wooden stump in the mountains',
+                        'marmot',
+                        'alpenmurmeltier',
+                        'murmeltier',
+                        'alpenmurmeltier auf einem baumstumpf'
+                    ],
                     author: 'DimiTalen',
                     url: 'https://commons.wikimedia.org/wiki/File:Marmota_marmota_in_Wild-_und_Wanderpark_S%C3%BCdliche_Weinstra%C3%9Fe,_Silz,_2025.jpg',
+                    dateKey: 'crediter_image.ch_marmotte_date',
                     date: '21 août 2025',
+                    originNoteKey: 'crediter_image.origin_own_work',
                     originNote: 'Travail personnel',
                     camera: 'Nikon Z50 II',
                     licenseCode: 'CC0',
+                    licenseFullKey: 'crediter_image.lic_full_cc0',
                     licenseFullText: 'Creative Commons CC0 (Domaine public)'
                 }
             ];
 
+            function getLocalizedChallenge(ch) {
+                return {
+                    topic: st(ch.topicKey, ch.topic),
+                    rawTitleField: ch.rawTitleFixed ? ch.rawTitleField : st(ch.rawTitleKey, ch.rawTitleField),
+                    expectedTitle: st(ch.expectedTitleKey, ch.expectedTitle),
+                    date: st(ch.dateKey, ch.date),
+                    originNote: st(ch.originNoteKey, ch.originNote),
+                    licenseFullText: st(ch.licenseFullKey, ch.licenseFullText)
+                };
+            }
+
             const QUIZ_QUESTIONS = [
                 {
+                    qKey: 'crediter_image.quiz_q1',
                     q: 'Léo veut retoucher une photo sous licence CC BY-NC-ND pour changer ses couleurs et l\'ajouter à son exposé. A-t-il le droit de la modifier ?',
+                    optKeys: ['crediter_image.quiz_q1_opt0', 'crediter_image.quiz_q1_opt1', 'crediter_image.quiz_q1_opt2'],
                     options: ['Oui, toutes les licences CC permettent les modifications', 'Non, le sigle ND (No Derivatives) interdit toute modification', 'Oui, s\'il supprime le nom de l\'auteur'],
                     correct: 1,
+                    explainKey: 'crediter_image.quiz_q1_explain',
                     explain: 'Exact ! ND signifie « Pas de modification autorisée » : tu peux la montrer telle quelle en citant l\'auteur, mais pas la retoucher ni la découper.'
                 },
                 {
+                    qKey: 'crediter_image.quiz_q2',
                     q: 'Léa copie une photo trouvée sur Google Images et écrit « Source : Google Images » sous son affiche. Est-ce correct ?',
+                    optKeys: ['crediter_image.quiz_q2_opt0', 'crediter_image.quiz_q2_opt1', 'crediter_image.quiz_q2_opt2'],
                     options: ['Oui, c\'est là qu\'elle l\'a trouvée', 'Non, Google Images est un moteur de recherche, pas la source d\'origine', 'Oui, en 7H on peut écrire Google'],
                     correct: 1,
+                    explainKey: 'crediter_image.quiz_q2_explain',
                     explain: 'Bravo ! Google Images ne crée ni n\'héberge les photos. Il faut cliquer jusqu\'au site d\'origine (ex. Wikimedia Commons) et copier sa véritable adresse URL.'
                 },
                 {
+                    qKey: 'crediter_image.quiz_q3',
                     q: 'Un élève trouve une image sous licence CC BY-SA et l\'intègre dans un document partagé sur le site de l\'école. Quelle obligation supplémentaire impose « SA » ?',
+                    optKeys: ['crediter_image.quiz_q3_opt0', 'crediter_image.quiz_q3_opt1', 'crediter_image.quiz_q3_opt2'],
                     options: ['Aucune, il suffit de citer l\'auteur', 'Il doit partager son nouveau document modifié sous la même licence CC BY-SA', 'Il doit payer une taxe commerciale'],
                     correct: 1,
+                    explainKey: 'crediter_image.quiz_q3_explain',
                     explain: 'Parfait ! SA (Share Alike) signifie « Partage dans les mêmes conditions » : si l\'on modifie ou intègre l\'œuvre, le résultat doit garder la même licence.'
                 },
                 {
+                    qKey: 'crediter_image.quiz_q4',
                     q: 'Dans un exposé de 8H, un élève écrit simplement « Licence : CC ». Pourquoi son enseignant lui demande-t-il de corriger ?',
+                    optKeys: ['crediter_image.quiz_q4_opt0', 'crediter_image.quiz_q4_opt1', 'crediter_image.quiz_q4_opt2'],
                     options: ['Parce que « CC » ne suffit pas : il existe plusieurs licences très différentes (CC0, CC BY-SA, CC BY-NC-ND…)', 'Parce que Creative Commons est interdit à l\'école', 'Parce qu\'il faut écrire « Copyright » à la place'],
                     correct: 0,
+                    explainKey: 'crediter_image.quiz_q4_explain',
                     explain: 'Bien vu ! Entre CC0 (domaine public) et CC BY-NC-ND (très restrictive), les droits changent du tout au tout. Il faut toujours nommer la licence précise.'
                 },
                 {
-                    q: 'En Suisse, quand un·e enseignant·e utilise une œuvre protégée pour sa classe fermée (plateforme scolaire sécurisée), quelle règle s\'applique ?',
-                    options: ['L\'exception pédagogique (art. 19 al. 1 let. b LDA)', 'Le droit d\'auteur est totalement supprimé en Suisse', 'L\'usage libre sur les réseaux sociaux'],
-                    correct: 0,
-                    explain: 'Exact ! L\'art. 19 al. 1 let. b LDA autorise l\'usage pédagogique en cercle scolaire restreint (et les écoles paient des redevances collectives), mais dès qu\'on publie sur le web public, une licence libre (ou autorisation) reste requise !'
+                    qKey: 'crediter_image.quiz_q5',
+                    q: 'En Suisse, tu utilises une image protégée (sans licence libre) pour un exposé montré uniquement à ta classe. As-tu le droit de la publier ensuite sur le site public de l\'école ?',
+                    optKeys: ['crediter_image.quiz_q5_opt0', 'crediter_image.quiz_q5_opt1', 'crediter_image.quiz_q5_opt2'],
+                    options: ['Oui, tout ce qu\'on fait à l\'école peut être publié sur Internet', 'Non : en classe fermée c\'est permis pour apprendre, mais sur un site public il faut une image libre ou l\'autorisation (et toujours citer !)', 'Oui, si on enlève le nom de l\'auteur'],
+                    correct: 1,
+                    explainKey: 'crediter_image.quiz_q5_explain',
+                    explain: 'Exact ! En Suisse, l\'école autorise l\'usage d\'images dans le cadre fermé de la classe. Dès qu\'on publie à l\'extérieur (site web, affiche publique), il faut une image sous licence libre (comme Creative Commons) ou une autorisation.'
                 }
             ];
 
@@ -1917,7 +2253,15 @@
             const practiceGoalTitle = document.getElementById('practice-goal-title');
             const practiceGoalDesc = document.getElementById('practice-goal-desc');
             const slideModePill = document.getElementById('slide-mode-pill');
+            const challengeProgressPill = document.getElementById('challenge-progress-pill');
             const challengeSwitcher = document.getElementById('challenge-switcher');
+            const completionBanner = document.getElementById('practice-completion-banner');
+            const completionBannerTitle = document.getElementById('completion-banner-title');
+            const completionBannerDesc = document.getElementById('completion-banner-desc');
+            const btnCompletionNextMode = document.getElementById('btn-completion-next-mode');
+            const completionNextModeLabel = document.getElementById('completion-next-mode-label');
+            const btnCompletionGenerator = document.getElementById('btn-completion-generator');
+            const btnCompletionReplay = document.getElementById('btn-completion-replay');
 
             const wikiUrlBtn = document.getElementById('wiki-url-btn');
             const wikiUrlText = document.getElementById('wiki-url-text');
@@ -1963,11 +2307,18 @@
             }
 
             function normalizeUrl(url) {
+                const clean = (url || '').trim();
+                let decoded = clean;
                 try {
-                    return decodeURIComponent((url || '').trim()).toLowerCase().replace(/\/+$/, '');
+                    decoded = decodeURIComponent(clean);
                 } catch (e) {
-                    return (url || '').trim().toLowerCase().replace(/\/+$/, '');
+                    decoded = clean;
                 }
+                return decoded
+                    .toLowerCase()
+                    .replace(/^https?:\/\//, '')
+                    .replace(/^www\./, '')
+                    .replace(/\/+$/, '');
             }
 
             function notifyToast(msg, type) {
@@ -2043,7 +2394,7 @@
                     const icon = document.createElement('i');
                     icon.setAttribute('data-fa', 'clipboard');
                     const span = document.createElement('span');
-                    span.textContent = 'Copié : « ' + preview + ' » — Clique sur un champ ci-dessous pour coller';
+                    span.textContent = st('crediter_image.clipboard_copied_preview', 'Copié : « {preview} » — Clique sur un champ ci-dessous pour coller', { preview });
                     clipboardBannerText.appendChild(icon);
                     clipboardBannerText.appendChild(span);
                     btnClearClipboard.style.display = 'inline-flex';
@@ -2056,7 +2407,7 @@
                     const icon = document.createElement('i');
                     icon.setAttribute('data-fa', 'clipboard');
                     const span = document.createElement('span');
-                    span.textContent = 'Clique sur une information à gauche pour la copier.';
+                    span.textContent = st('crediter_image.clipboard_empty', 'Clique sur une information à gauche pour la copier.');
                     clipboardBannerText.appendChild(icon);
                     clipboardBannerText.appendChild(span);
                     btnClearClipboard.style.display = 'none';
@@ -2080,12 +2431,38 @@
                     navigator.clipboard.writeText(activeClipboard).catch(() => { });
                 }
                 triggerSound('click');
-                notifyToast('Copié ! Clique maintenant sur un champ à droite pour coller.', 'info');
+                notifyToast(st('crediter_image.toast_copied_left', 'Copié ! Clique maintenant sur un champ à droite pour coller.'), 'info');
+            }
+
+            function updateCompletionBanner() {
+                const done = solvedSet[practiceGrade].size;
+                const total = CHALLENGES.length;
+                if (challengeProgressPill) {
+                    challengeProgressPill.textContent = st('crediter_image.progress_count', '{done} / {total} réussies', { done, total });
+                }
+                if (!completionBanner) {
+                    return;
+                }
+                const allSolved = done >= total;
+                completionBanner.classList.toggle('visible', allSolved);
+                if (!allSolved) {
+                    return;
+                }
+                const is7H = practiceGrade === '7H';
+                completionBannerTitle.textContent = is7H
+                    ? st('crediter_image.completion_title_7h', '🎉 Mission 7H accomplie ! {done} / {total} images créditées !', { done, total })
+                    : st('crediter_image.completion_title_8h', '🏆 Mission 8H accomplie ! {done} / {total} crédits TASL parfaits !', { done, total });
+                completionBannerDesc.textContent = is7H
+                    ? st('crediter_image.completion_desc_7h', 'Bravo ! Tu maîtrises Auteur + Source. Tu peux passer au Mode 8H ou préparer ton vrai exposé.')
+                    : st('crediter_image.completion_desc_8h', 'Bravo ! Tu maîtrises les 4 éléments TASL. Tu peux maintenant générer les crédits de ton exposé.');
+                btnCompletionNextMode.style.display = is7H ? 'inline-flex' : 'none';
+                completionNextModeLabel.textContent = st('crediter_image.btn_goto_8h', 'Passer au Mode 8H (TASL)');
             }
 
             function renderChallengeSwitcher() {
                 clearElement(challengeSwitcher);
                 CHALLENGES.forEach((ch, idx) => {
+                    const loc = getLocalizedChallenge(ch);
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.className = 'chal-dot-btn';
@@ -2096,13 +2473,14 @@
                         btn.classList.add('solved');
                     }
                     btn.textContent = String(idx + 1);
-                    btn.setAttribute('aria-label', 'Image ' + (idx + 1) + ' : ' + ch.expectedTitle);
+                    btn.setAttribute('aria-label', st('crediter_image.challenge_btn_aria', 'Image {num} : {title}', { num: idx + 1, title: loc.expectedTitle }));
                     btn.addEventListener('click', () => {
                         renderChallenge(idx);
                         triggerSound('click');
                     });
                     challengeSwitcher.appendChild(btn);
                 });
+                updateCompletionBanner();
             }
 
             function resetFormInputs() {
@@ -2121,36 +2499,37 @@
             function renderChallenge(idx) {
                 currentChallengeIdx = idx;
                 const ch = CHALLENGES[idx];
+                const loc = getLocalizedChallenge(ch);
                 const is8H = practiceGrade === '8H';
 
                 if (is8H) {
-                    practiceGoalTitle.textContent = 'Mission 8H : Méthode TASL complète (T + A + S + L)';
-                    practiceGoalDesc.textContent = 'En 8H, crédite l\'image avec les 4 éléments : Titre + Auteur + Source + Licence.';
-                    slideModePill.textContent = '8H · TASL complet';
+                    practiceGoalTitle.textContent = st('crediter_image.goal_title_8h', 'Mission 8H : Méthode TASL complète (T + A + S + L)');
+                    practiceGoalDesc.textContent = st('crediter_image.goal_desc_8h', 'En 8H, crédite l\'image avec les 4 éléments : Titre + Auteur + Source + Licence.');
+                    slideModePill.textContent = st('crediter_image.slide_pill_8h', '8H · TASL complet');
                     groupTitle.style.display = 'flex';
                     groupLicense.style.display = 'flex';
                 } else {
-                    practiceGoalTitle.textContent = 'Mission 7H : Auteur + Source';
-                    practiceGoalDesc.textContent = 'En 7H, crédite l\'image avec l\'Auteur et la Source (le Titre et la Licence restent optionnels à ce stade).';
-                    slideModePill.textContent = '7H · Auteur + Source';
+                    practiceGoalTitle.textContent = st('crediter_image.goal_title_7h', 'Mission 7H : Auteur + Source');
+                    practiceGoalDesc.textContent = st('crediter_image.goal_desc_7h', 'En 7H, crédite l\'image avec l\'Auteur et la Source (le Titre et la Licence restent optionnels à ce stade).');
+                    slideModePill.textContent = st('crediter_image.slide_pill_7h', '7H · Auteur + Source');
                     groupTitle.style.display = 'none';
                     groupLicense.style.display = 'none';
                 }
 
                 wikiUrlText.textContent = ch.url;
-                wikiIndexLabel.textContent = 'Image ' + (idx + 1) + ' / ' + CHALLENGES.length;
+                wikiIndexLabel.textContent = st('crediter_image.wiki_index', 'Image {idx} / {total}', { idx: idx + 1, total: CHALLENGES.length });
                 wikiFileHeading.textContent = ch.fileHeading;
-                wikiDescText.textContent = ch.rawTitleField;
-                wikiDateText.textContent = ch.date;
-                wikiOriginText.textContent = ch.originNote;
+                wikiDescText.textContent = loc.rawTitleField;
+                wikiDateText.textContent = loc.date;
+                wikiOriginText.textContent = loc.originNote;
                 wikiAuthorText.textContent = ch.author;
                 wikiCameraText.textContent = ch.camera;
                 wikiCcBadge.textContent = ch.licenseCode;
-                wikiLicenseText.textContent = ch.licenseFullText;
+                wikiLicenseText.textContent = loc.licenseFullText;
 
                 clearElement(wikiMediaContainer);
                 wikiMediaContainer.appendChild(buildChallengeImage(ch));
-                slideTopicLabel.textContent = ch.topic;
+                slideTopicLabel.textContent = loc.topic;
                 clearElement(slideMediaContainer);
                 slideMediaContainer.appendChild(buildChallengeImage(ch));
 
@@ -2193,14 +2572,22 @@
                 const hasLic = Boolean(normalizedLic);
 
                 if (!hasAuthor && !hasSource && (!isFullTasl || (!hasTitle && !hasLic))) {
-                    targetEl.textContent = 'Aperçu de la légende sous ton image…';
+                    targetEl.textContent = st('crediter_image.preview_placeholder', 'Aperçu de la légende sous ton image…');
                     return;
                 }
 
                 const resolvedUrl = normalizeHttpUrl(sourceVal);
+                const imgPrefix = st('crediter_image.caption_image_prefix', 'Image :');
+                const srcPrefix = st('crediter_image.caption_source_prefix', 'Source :');
+                const byWord = st('crediter_image.caption_by_word', 'par');
+                const phAuthor = st('crediter_image.caption_ph_author', '[Auteur ?]');
+                const phSource = st('crediter_image.caption_ph_source', '[Source ?]');
+                const phTitle = st('crediter_image.caption_ph_title', '[Titre ?]');
+                const phLicense = st('crediter_image.caption_ph_license', '[Licence ?]');
+
                 if (!isFullTasl) {
                     const spanAuthor = document.createElement('span');
-                    spanAuthor.textContent = 'Image : ' + (hasAuthor ? authorVal.trim() : '[Auteur ?]') + ' · Source : ';
+                    spanAuthor.textContent = imgPrefix + ' ' + (hasAuthor ? authorVal.trim() : phAuthor) + ' · ' + srcPrefix + ' ';
                     targetEl.appendChild(spanAuthor);
 
                     if (resolvedUrl) {
@@ -2212,13 +2599,13 @@
                         targetEl.appendChild(link);
                     } else {
                         const spanSrc = document.createElement('span');
-                        spanSrc.textContent = hasSource ? sourceVal.trim() : '[Source ?]';
+                        spanSrc.textContent = hasSource ? sourceVal.trim() : phSource;
                         targetEl.appendChild(spanSrc);
                     }
                     return;
                 }
 
-                // 8H TASL format: [Titre](Source) par Auteur · [Licence](LicUrl)
+                // 8H TASL format: [Titre](Source) par Auteur · Source : [SourceLabel](Source) · [Licence](LicUrl)
                 if (resolvedUrl && hasTitle) {
                     const linkTitle = document.createElement('a');
                     linkTitle.href = resolvedUrl;
@@ -2228,25 +2615,43 @@
                     targetEl.appendChild(linkTitle);
                 } else {
                     const spanT = document.createElement('span');
-                    spanT.textContent = hasTitle ? titleVal.trim() : '[Titre ?]';
+                    spanT.textContent = hasTitle ? titleVal.trim() : phTitle;
                     targetEl.appendChild(spanT);
                 }
 
                 const spanMid = document.createElement('span');
-                spanMid.textContent = ' par ' + (hasAuthor ? authorVal.trim() : '[Auteur ?]') + ' · ';
+                spanMid.textContent = ' ' + byWord + ' ' + (hasAuthor ? authorVal.trim() : phAuthor) + ' · ' + srcPrefix + ' ';
                 targetEl.appendChild(spanMid);
 
+                if (resolvedUrl) {
+                    const linkSrc = document.createElement('a');
+                    linkSrc.href = resolvedUrl;
+                    linkSrc.target = '_blank';
+                    linkSrc.rel = 'noopener noreferrer';
+                    linkSrc.textContent = getSourceLabelFromUrl(resolvedUrl);
+                    targetEl.appendChild(linkSrc);
+                } else {
+                    const spanSrc = document.createElement('span');
+                    spanSrc.textContent = hasSource ? sourceVal.trim() : phSource;
+                    targetEl.appendChild(spanSrc);
+                }
+
+                const spanDot = document.createElement('span');
+                spanDot.textContent = ' · ';
+                targetEl.appendChild(spanDot);
+
+                const licDisplay = hasLic ? getLicenseDisplayLabel(normalizedLic) : phLicense;
                 const licUrl = LICENSE_URLS[normalizedLic];
                 if (licUrl) {
                     const linkLic = document.createElement('a');
                     linkLic.href = licUrl;
                     linkLic.target = '_blank';
                     linkLic.rel = 'noopener noreferrer';
-                    linkLic.textContent = normalizedLic;
+                    linkLic.textContent = licDisplay;
                     targetEl.appendChild(linkLic);
                 } else {
                     const spanLic = document.createElement('span');
-                    spanLic.textContent = hasLic ? normalizedLic : '[Licence ?]';
+                    spanLic.textContent = licDisplay;
                     targetEl.appendChild(spanLic);
                 }
             }
@@ -2299,17 +2704,17 @@
 
             document.getElementById('wiki-field-title').addEventListener('click', (e) => {
                 const ch = CHALLENGES[currentChallengeIdx];
-                setActiveClipboard(ch.rawTitleField, e.currentTarget);
+                setActiveClipboard(getLocalizedChallenge(ch).rawTitleField, e.currentTarget);
             });
 
             document.getElementById('wiki-field-date').addEventListener('click', (e) => {
                 const ch = CHALLENGES[currentChallengeIdx];
-                setActiveClipboard(ch.date, e.currentTarget);
+                setActiveClipboard(getLocalizedChallenge(ch).date, e.currentTarget);
             });
 
             document.getElementById('wiki-field-origin').addEventListener('click', (e) => {
                 const ch = CHALLENGES[currentChallengeIdx];
-                setActiveClipboard(ch.originNote, e.currentTarget);
+                setActiveClipboard(getLocalizedChallenge(ch).originNote, e.currentTarget);
             });
 
             document.getElementById('wiki-field-author').addEventListener('click', (e) => {
@@ -2330,6 +2735,7 @@
             // Validation Engine (exported for testing)
             function evaluateSubmission(grade, challenge, values) {
                 const issues = [];
+                const loc = getLocalizedChallenge(challenge);
                 const authorVal = (values.author || '').trim();
                 const sourceVal = (values.source || '').trim();
                 const titleVal = (values.title || '').trim();
@@ -2338,37 +2744,43 @@
 
                 // Author check
                 if (!authorVal) {
-                    issues.push('Indique le nom ou le pseudonyme de l\'auteur (A).');
+                    issues.push(st('crediter_image.err_author_empty', 'Indique le nom ou le pseudonyme de l\'auteur (A).'));
                 } else if (normalizeText(authorVal) === normalizeText(challenge.camera)) {
-                    issues.push('Tu as indiqué le modèle d\'appareil photo (' + challenge.camera + ') au lieu de l\'auteur !');
-                } else if (normalizeText(authorVal).includes('wikimedia') || normalizeText(authorVal) === 'travail personnel') {
-                    issues.push('« ' + authorVal + ' » n\'est pas l\'auteur de l\'image. Regarde la ligne « Auteur » de la fiche.');
+                    issues.push(st('crediter_image.err_author_camera', 'Tu as indiqué le modèle d\'appareil photo ({camera}) au lieu de l\'auteur !', { camera: challenge.camera }));
+                } else if (
+                    normalizeText(authorVal).includes('wikimedia') ||
+                    normalizeText(authorVal) === 'travail personnel' ||
+                    normalizeText(authorVal) === 'eigenes werk'
+                ) {
+                    issues.push(st('crediter_image.err_author_invalid', '« {val} » n\'est pas l\'auteur de l\'image. Regarde la ligne « Auteur » de la fiche.', { val: authorVal }));
                 } else if (normalizeText(authorVal) !== normalizeText(challenge.author)) {
-                    issues.push('L\'auteur attendu pour cette fiche est « ' + challenge.author + ' ».');
+                    issues.push(st('crediter_image.err_author_mismatch', 'L\'auteur attendu pour cette fiche est « {author} ».', { author: challenge.author }));
                 }
 
                 // Source check
+                const normSourceTxt = normalizeText(sourceVal);
                 if (!sourceVal) {
-                    issues.push('Indique l\'adresse URL Source (S) où l\'on peut retrouver l\'image.');
-                } else if (normalizeText(sourceVal).includes('google')) {
-                    issues.push('« Google Images » est un moteur de recherche, jamais la vraie source ! Utilise l\'adresse URL de Wikimedia Commons.');
+                    issues.push(st('crediter_image.err_source_empty', 'Indique l\'adresse URL Source (S) où l\'on peut retrouver l\'image.'));
+                } else if (normSourceTxt.includes('google')) {
+                    issues.push(st('crediter_image.err_source_google', '« Google Images » est un moteur de recherche, jamais la vraie source ! Utilise l\'adresse URL de Wikimedia Commons.'));
                 } else if (
-                    normalizeText(sourceVal) === 'travail personnel' ||
-                    normalizeText(sourceVal) === 'internet' ||
-                    normalizeText(sourceVal) === 'wikipedia' ||
-                    normalizeText(sourceVal) === 'wikipédia' ||
+                    normSourceTxt === 'travail personnel' ||
+                    normSourceTxt === 'eigenes werk' ||
+                    normSourceTxt === 'internet' ||
+                    normSourceTxt === 'wikipedia' ||
+                    normSourceTxt === 'wikipédia' ||
                     sourceVal.startsWith('File:')
                 ) {
-                    issues.push('« ' + sourceVal + ' » ne permet pas de retrouver l\'image : utilise l\'adresse URL complète commençant par https://commons.wikimedia.org/…');
+                    issues.push(st('crediter_image.err_source_incomplete', '« {val} » ne permet pas de retrouver l\'image : utilise l\'adresse URL complète commençant par https://commons.wikimedia.org/…', { val: sourceVal }));
                 } else if (normalizeUrl(sourceVal) !== normalizeUrl(challenge.url)) {
-                    issues.push('L\'URL Source ne correspond pas à la barre d\'adresse de cette fiche Wikimedia Commons.');
+                    issues.push(st('crediter_image.err_source_mismatch', 'L\'URL Source ne correspond pas à la barre d\'adresse de cette fiche Wikimedia Commons.'));
                 }
 
                 if (grade === '8H') {
                     // Title check
                     const normTitle = normalizeText(titleVal);
                     if (!titleVal) {
-                        issues.push('En 8H, ajoute un Titre clair (T) pour l\'œuvre.');
+                        issues.push(st('crediter_image.err_title_empty', 'En 8H, ajoute un Titre clair (T) pour l\'œuvre.'));
                     } else if (
                         normTitle.startsWith('file:') ||
                         normTitle.includes('.jpg') ||
@@ -2376,18 +2788,22 @@
                         normTitle.includes('%c3') ||
                         normTitle === normalizeText(challenge.camera)
                     ) {
-                        issues.push('Évite les noms de fichier ou extensions (.jpg/.png) : écris un titre propre et lisible.');
+                        issues.push(st('crediter_image.err_title_filename', 'Évite les noms de fichier ou extensions (.jpg/.png) : écris un titre propre et lisible.'));
                     } else if (!challenge.acceptedTitles.includes(normTitle)) {
-                        issues.push('Le titre attendu est « ' + challenge.expectedTitle + ' ».');
+                        issues.push(st('crediter_image.err_title_mismatch', 'Le titre attendu est « {title} ».', { title: loc.expectedTitle }));
                     }
 
                     // License check (versionless)
                     if (!rawLicenseVal) {
-                        issues.push('En 8H, indique la Licence précise (L).');
-                    } else if (licenseVal === 'CC' || normalizeText(rawLicenseVal) === 'libre de droits') {
-                        issues.push('« ' + rawLicenseVal + ' » ne suffit pas ! Il faut préciser la licence exacte (ici : ' + challenge.licenseCode + ').');
+                        issues.push(st('crediter_image.err_license_empty', 'En 8H, indique la Licence précise (L).'));
+                    } else if (
+                        licenseVal === 'CC' ||
+                        normalizeText(rawLicenseVal) === 'libre de droits' ||
+                        normalizeText(rawLicenseVal) === 'lizenzfrei'
+                    ) {
+                        issues.push(st('crediter_image.err_license_generic', '« {val} » ne suffit pas ! Il faut préciser la licence exacte (ici : {lic}).', { val: rawLicenseVal, lic: challenge.licenseCode }));
                     } else if (licenseVal !== challenge.licenseCode) {
-                        issues.push('La licence indiquée sur la fiche Wikimedia est « ' + challenge.licenseCode + ' ».');
+                        issues.push(st('crediter_image.err_license_mismatch', 'La licence indiquée sur la fiche Wikimedia est « {lic} ».', { lic: challenge.licenseCode }));
                     }
                 }
 
@@ -2409,15 +2825,16 @@
 
                 clearElement(practiceFeedback);
                 if (result.ok) {
+                    const wasAlreadyAllSolved = solvedSet[practiceGrade].size >= CHALLENGES.length;
                     practiceFeedback.className = 'feedback-box success visible';
                     const strong = document.createElement('strong');
                     strong.textContent = practiceGrade === '7H'
-                        ? 'Bravo ! Ton crédit 7H (Auteur + Source) est impeccable !'
-                        : 'Excellent travail ! Ton crédit TASL complet (8H) est parfait !';
+                        ? st('crediter_image.ok_title_7h', 'Bravo ! Ton crédit 7H (Auteur + Source) est impeccable !')
+                        : st('crediter_image.ok_title_8h', 'Excellent travail ! Ton crédit TASL complet (8H) est parfait !');
                     practiceFeedback.appendChild(strong);
                     const p = document.createElement('p');
                     p.style.margin = '6px 0 0 0';
-                    p.textContent = 'Cette image peut maintenant illustrer ton exposé en respectant le travail de ' + ch.author + '.';
+                    p.textContent = st('crediter_image.ok_desc', 'Cette image peut maintenant illustrer ton exposé en respectant le travail de {author}.', { author: ch.author });
                     practiceFeedback.appendChild(p);
 
                     solvedSet[practiceGrade].add(ch.id);
@@ -2425,13 +2842,16 @@
                     renderChallengeSwitcher();
                     btnNextChallenge.style.display = 'inline-flex';
                     triggerSound('success');
+                    if (!wasAlreadyAllSolved && solvedSet[practiceGrade].size === CHALLENGES.length && typeof window.launchConfetti === 'function') {
+                        window.launchConfetti();
+                    }
                     if (typeof window.handleStreakCelebration === 'function') {
                         window.handleStreakCelebration(streak, false, solvedSet[practiceGrade].size);
                     }
                 } else {
                     practiceFeedback.className = 'feedback-box error visible';
                     const strong = document.createElement('strong');
-                    strong.textContent = 'Pas tout à fait ! Vérifie ces points :';
+                    strong.textContent = st('crediter_image.err_heading', 'Pas tout à fait ! Vérifie ces points :');
                     practiceFeedback.appendChild(strong);
                     const ul = document.createElement('ul');
                     ul.style.margin = '6px 0 0 18px';
@@ -2457,6 +2877,21 @@
                 triggerSound('click');
             });
 
+            btnCompletionNextMode.addEventListener('click', () => {
+                switchTab('mode8h');
+            });
+
+            btnCompletionGenerator.addEventListener('click', () => {
+                setGenFormat(practiceGrade);
+                switchTab('generator');
+            });
+
+            btnCompletionReplay.addEventListener('click', () => {
+                solvedSet[practiceGrade].clear();
+                renderChallenge(0);
+                triggerSound('click');
+            });
+
             // --- TAB 3 : DECRYPTOR & QUIZ ---
             const presetCcBtns = document.querySelectorAll('.preset-cc-btn');
             const brickBtns = document.querySelectorAll('.brick-btn');
@@ -2466,11 +2901,11 @@
             function computeCcRights(bricks) {
                 if (bricks.isCC0) {
                     return {
-                        code: 'CC0 (Domaine public)',
-                        citeAuthor: { status: 'no', text: 'Attribution non obligatoire (mais recommandée par courtoisie)' },
-                        modify: { status: 'yes', text: 'Modifications & retouches autorisées' },
-                        commercial: { status: 'yes', text: 'Usage commercial autorisé' },
-                        shareAlike: { status: 'no', text: 'Pas d\'obligation de conserver la même licence' }
+                        code: st('crediter_image.cc0_summary', 'CC0 (Domaine public)'),
+                        citeAuthor: { status: 'no', text: st('crediter_image.cc0_cite', 'Attribution non obligatoire (mais recommandée par courtoisie)') },
+                        modify: { status: 'yes', text: st('crediter_image.cc0_modify', 'Modifications & retouches autorisées') },
+                        commercial: { status: 'yes', text: st('crediter_image.cc0_comm', 'Usage commercial autorisé') },
+                        shareAlike: { status: 'no', text: st('crediter_image.cc0_sa', 'Pas d\'obligation de conserver la même licence') }
                     };
                 }
                 const parts = ['CC'];
@@ -2482,17 +2917,17 @@
                 return {
                     code: parts.join(parts.length > 1 ? '-' : '').replace('CC-', 'CC '),
                     citeAuthor: bricks.BY
-                        ? { status: 'req', text: 'Citer l\'auteur obligatoire (BY)' }
-                        : { status: 'no', text: 'Attribution libre' },
+                        ? { status: 'req', text: st('crediter_image.cc_by_req', 'Citer l\'auteur obligatoire (BY)') }
+                        : { status: 'no', text: st('crediter_image.cc_by_free', 'Attribution libre') },
                     modify: bricks.ND
-                        ? { status: 'no', text: 'Aucune modification autorisée (ND)' }
-                        : { status: 'yes', text: 'Modifications & découpages autorisés' },
+                        ? { status: 'no', text: st('crediter_image.cc_nd_no', 'Aucune modification autorisée (ND)') }
+                        : { status: 'yes', text: st('crediter_image.cc_nd_yes', 'Modifications & découpages autorisés') },
                     commercial: bricks.NC
-                        ? { status: 'no', text: 'Pas d\'utilisation commerciale (NC)' }
-                        : { status: 'yes', text: 'Usage commercial autorisé' },
+                        ? { status: 'no', text: st('crediter_image.cc_nc_no', 'Pas d\'utilisation commerciale (NC)') }
+                        : { status: 'yes', text: st('crediter_image.cc_nc_yes', 'Usage commercial autorisé') },
                     shareAlike: (!bricks.ND && bricks.SA)
-                        ? { status: 'req', text: 'Si modifié, repartager sous la même licence (SA)' }
-                        : { status: 'no', text: 'Pas d\'obligation de partage à l\'identique' }
+                        ? { status: 'req', text: st('crediter_image.cc_sa_req', 'Si modifié, repartager sous la même licence (SA)') }
+                        : { status: 'no', text: st('crediter_image.cc_sa_free', 'Pas d\'obligation de partage à l\'identique') }
                 };
             }
 
@@ -2507,7 +2942,7 @@
                 });
 
                 const res = computeCcRights(ccBricks);
-                ccActiveSummary.textContent = 'Licence active : ' + res.code;
+                ccActiveSummary.textContent = st('crediter_image.cc_active_prefix', 'Licence active : {code}', { code: res.code });
 
                 presetCcBtns.forEach((pBtn) => {
                     const target = pBtn.dataset.cc;
@@ -2516,10 +2951,10 @@
 
                 clearElement(ccRightsList);
                 const rows = [
-                    { badge: res.citeAuthor.status === 'req' ? 'OBLIGATOIRE' : 'LIBRE', cls: res.citeAuthor.status, label: res.citeAuthor.text },
-                    { badge: res.modify.status === 'yes' ? 'OUI' : 'NON', cls: res.modify.status, label: res.modify.text },
-                    { badge: res.commercial.status === 'yes' ? 'OUI' : 'NON', cls: res.commercial.status, label: res.commercial.text },
-                    { badge: res.shareAlike.status === 'req' ? 'MÊME LICENCE' : 'LIBRE', cls: res.shareAlike.status, label: res.shareAlike.text }
+                    { badge: res.citeAuthor.status === 'req' ? st('crediter_image.badge_req', 'OBLIGATOIRE') : st('crediter_image.badge_free', 'LIBRE'), cls: res.citeAuthor.status, label: res.citeAuthor.text },
+                    { badge: res.modify.status === 'yes' ? st('crediter_image.badge_yes', 'OUI') : st('crediter_image.badge_no', 'NON'), cls: res.modify.status, label: res.modify.text },
+                    { badge: res.commercial.status === 'yes' ? st('crediter_image.badge_yes', 'OUI') : st('crediter_image.badge_no', 'NON'), cls: res.commercial.status, label: res.commercial.text },
+                    { badge: res.shareAlike.status === 'req' ? st('crediter_image.badge_sa', 'MÊME LICENCE') : st('crediter_image.badge_free', 'LIBRE'), cls: res.shareAlike.status, label: res.shareAlike.text }
                 ];
 
                 rows.forEach((r) => {
@@ -2561,7 +2996,7 @@
                     ccBricks.isCC0 = false;
                     if (key === 'BY') {
                         ccBricks.BY = true;
-                        notifyToast('Toutes les licences CC (sauf CC0) incluent BY : il faut citer l\'auteur !', 'info');
+                        notifyToast(st('crediter_image.toast_by_required', 'Toutes les licences CC (sauf CC0) incluent BY : il faut citer l\'auteur !'), 'info');
                     } else {
                         ccBricks[key] = !ccBricks[key];
                         if (key === 'ND' && ccBricks.ND) {
@@ -2589,9 +3024,9 @@
             function renderQuizQuestion() {
                 quizAnswered = false;
                 const item = QUIZ_QUESTIONS[quizIdx];
-                quizProgressLabel.textContent = 'Question ' + (quizIdx + 1) + ' / ' + QUIZ_QUESTIONS.length;
-                quizScoreLabel.textContent = 'Score : ' + quizScore;
-                quizQuestionText.textContent = item.q;
+                quizProgressLabel.textContent = st('crediter_image.quiz_progress', 'Question {idx} / {total}', { idx: quizIdx + 1, total: QUIZ_QUESTIONS.length });
+                quizScoreLabel.textContent = st('crediter_image.quiz_score', 'Score : {score}', { score: quizScore });
+                quizQuestionText.textContent = st(item.qKey, item.q);
                 quizFeedback.className = 'feedback-box';
                 quizFeedback.textContent = '';
                 btnQuizNext.style.display = 'none';
@@ -2601,7 +3036,7 @@
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.className = 'quiz-opt-btn';
-                    btn.textContent = optText;
+                    btn.textContent = st(item.optKeys[idx], optText);
                     btn.addEventListener('click', () => {
                         if (quizAnswered) {
                             return;
@@ -2613,10 +3048,10 @@
                             quizOptionsRow.children[item.correct]?.classList.add('correct');
                         } else {
                             quizScore++;
-                            quizScoreLabel.textContent = 'Score : ' + quizScore;
+                            quizScoreLabel.textContent = st('crediter_image.quiz_score', 'Score : {score}', { score: quizScore });
                         }
                         quizFeedback.className = 'feedback-box ' + (isRight ? 'success' : 'error') + ' visible';
-                        quizFeedback.textContent = item.explain;
+                        quizFeedback.textContent = st(item.explainKey, item.explain);
                         btnQuizNext.style.display = 'inline-flex';
                         triggerSound(isRight ? 'success' : 'error');
                     });
@@ -2638,7 +3073,7 @@
                 if (navigator.clipboard && navigator.clipboard.writeText) {
                     navigator.clipboard.writeText(txt).catch(() => { });
                 }
-                notifyToast('Requête exemple copiée !', 'success');
+                notifyToast(st('crediter_image.toast_search_copied', 'Requête exemple copiée !'), 'success');
                 triggerSound('click');
             });
 
@@ -2654,6 +3089,15 @@
             const genVisualPreview = document.getElementById('gen-visual-preview');
             const genCodePreview = document.getElementById('gen-code-preview');
 
+            function isGeneratorReady() {
+                const hasAuthor = Boolean(genAuthor.value.trim());
+                const hasSource = Boolean(genSource.value.trim());
+                if (genFormat === '8H') {
+                    return Boolean(genTitle.value.trim()) && hasAuthor && hasSource;
+                }
+                return hasAuthor && hasSource;
+            }
+
             function updateGeneratorPreview() {
                 const is8H = genFormat === '8H';
                 renderFormattedCaption(
@@ -2665,15 +3109,22 @@
                     is8H
                 );
 
-                const a = genAuthor.value.trim() || 'Auteur';
-                const s = normalizeHttpUrl(genSource.value) || genSource.value.trim() || 'https://commons.wikimedia.org/…';
+                if (!isGeneratorReady()) {
+                    genCodePreview.textContent = st('crediter_image.gen_code_empty', 'Complète les champs requis à gauche pour obtenir le texte prêt à coller…');
+                    return;
+                }
+
+                const a = genAuthor.value.trim();
+                const s = normalizeHttpUrl(genSource.value) || genSource.value.trim();
+                const imgPrefix = st('crediter_image.caption_image_prefix', 'Image :');
+                const srcPrefix = st('crediter_image.caption_source_prefix', 'Source :');
+                const licPrefix = st('crediter_image.caption_license_prefix', 'Licence :');
                 if (!is8H) {
-                    genCodePreview.textContent = 'Image : ' + a + ' · Source : ' + s;
+                    genCodePreview.textContent = imgPrefix + ' ' + a + ' · ' + srcPrefix + ' ' + s;
                 } else {
-                    const t = genTitle.value.trim() || 'Titre de l\'image';
-                    const l = normalizeLicenseCode(genLicense.value) || 'CC BY-SA';
-                    const lUrl = LICENSE_URLS[l] || 'https://creativecommons.org/licenses/';
-                    genCodePreview.textContent = '[' + t + '](' + s + ') par ' + a + ' · [' + l + '](' + lUrl + ')';
+                    const t = genTitle.value.trim();
+                    const l = getLicenseDisplayLabel(normalizeLicenseCode(genLicense.value) || 'CC BY-SA');
+                    genCodePreview.textContent = t + ' — ' + a + ' · ' + srcPrefix + ' ' + s + ' · ' + licPrefix + ' ' + l;
                 }
             }
 
@@ -2711,11 +3162,16 @@
             });
 
             document.getElementById('btn-gen-copy-text').addEventListener('click', () => {
+                if (!isGeneratorReady()) {
+                    notifyToast(st('crediter_image.gen_toast_incomplete', 'Complète d\'abord les champs requis à gauche !'), 'warn');
+                    triggerSound('error');
+                    return;
+                }
                 const txt = genCodePreview.textContent;
                 if (navigator.clipboard && navigator.clipboard.writeText) {
                     navigator.clipboard.writeText(txt).catch(() => { });
                 }
-                notifyToast('Crédit copié dans le presse-papier !', 'success');
+                notifyToast(st('crediter_image.gen_toast_copied_plain', 'Crédit copié dans le presse-papier !'), 'success');
                 triggerSound('success');
             });
 
@@ -2798,8 +3254,8 @@
             }
 
             async function copyRichCaption(previewEl) {
-                if (!previewEl || previewEl.querySelectorAll('a[href]').length === 0) {
-                    notifyToast('Ajoute d\'abord une adresse URL valide dans Source pour copier un crédit avec liens !', 'warn');
+                if (!isGeneratorReady() || !previewEl || previewEl.querySelectorAll('a[href]').length === 0) {
+                    notifyToast(st('crediter_image.gen_toast_rich_invalid', 'Ajoute d\'abord les champs requis et une adresse URL valide dans Source pour copier un crédit avec liens !'), 'warn');
                     triggerSound('error');
                     return false;
                 }
@@ -2808,7 +3264,7 @@
 
                 // Prefer synchronous DOM Selection + execCommand + copy event first so Word/Pages/Safari get CF_HTML / public.html on both file:// and https://
                 if (copySandboxViaSelection(sandbox, plainTxt, fullHtml)) {
-                    notifyToast('Crédit avec liens hypertextes copié !', 'success');
+                    notifyToast(st('crediter_image.gen_toast_copied_rich', 'Crédit avec liens hypertextes copié !'), 'success');
                     triggerSound('success');
                     return true;
                 }
@@ -2820,7 +3276,7 @@
                             'text/plain': new Blob([plainTxt], { type: 'text/plain' })
                         });
                         await navigator.clipboard.write([item]);
-                        notifyToast('Crédit avec liens hypertextes copié !', 'success');
+                        notifyToast(st('crediter_image.gen_toast_copied_rich', 'Crédit avec liens hypertextes copié !'), 'success');
                         triggerSound('success');
                         return true;
                     } catch (e) {
@@ -2828,7 +3284,7 @@
                     }
                 }
 
-                notifyToast('Impossible de copier les liens automatiquement sur ce navigateur.', 'error');
+                notifyToast(st('crediter_image.gen_toast_rich_error', 'Impossible de copier les liens automatiquement sur ce navigateur.'), 'error');
                 triggerSound('error');
                 return false;
             }
@@ -2836,6 +3292,11 @@
             document.getElementById('btn-gen-copy-rich').addEventListener('click', () => {
                 copyRichCaption(genVisualPreview);
             });
+
+            // Mode TBI / Projection Hook
+            window.__onProjectionChange = function (active) {
+                document.body.classList.toggle('mode-tbi', Boolean(active));
+            };
 
             // Universal Reset Hook
             window.__onResetApp = function () {
@@ -2864,6 +3325,8 @@
                 normalizeLicenseCode,
                 copyRichCaption,
                 getActiveClipboard: () => activeClipboard,
+                getSolvedCount: (grade) => solvedSet[grade || practiceGrade].size,
+                isGeneratorReady,
                 switchTab,
                 renderChallenge,
                 setGenFormat
