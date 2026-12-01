@@ -259,4 +259,35 @@ describe('bareme.html - mathematical engine & DOM interactions', () => {
     test('15. exportImage renders cleanly with Canvas 2D without SVG foreignObject', () => {
         assert.ok(!htmlContent.includes('<foreignObject'), 'bareme.html must not rely on SVG foreignObject for PNG export');
     });
+
+    test('16. Small scales cap table max-width proportionally and keep narrow viewports readable', () => {
+        const { window, document } = createEnv();
+        const card = document.getElementById('tableCard');
+        const container = document.getElementById('tableContainer');
+        assert.ok(card, '#tableCard must exist inside #tableContainer');
+        assert.ok(container.contains(card), '#tableCard must be a child of #tableContainer');
+
+        // 5 points with step 1 (6 items) -> 1 column group, capped max-width
+        document.getElementById('totalPoints').value = '5';
+        document.getElementById('increment').value = '1';
+        document.getElementById('showMistakes').checked = false;
+        window.updateAll();
+
+        assert.strictEqual(document.querySelectorAll('#tableHead th.col-end').length, 1, '6-row scale should use 1 compact column group');
+        assert.strictEqual(card.style.getPropertyValue('--table-max-width'), '192px', '1 group (2 cols) must cap max-width at 192px');
+
+        // 20 points with step 1 and mistakes (21 items) -> 3 groups (9 cols) -> 756px
+        document.getElementById('totalPoints').value = '20';
+        document.getElementById('increment').value = '1';
+        document.getElementById('showMistakes').checked = true;
+        window.updateAll();
+
+        assert.strictEqual(document.querySelectorAll('#tableHead th.col-end').length, 3, '21-row scale should use 3 column groups');
+        assert.strictEqual(card.style.getPropertyValue('--table-max-width'), '756px', '3 groups with mistakes (9 cols) must cap max-width at 756px');
+
+        // Narrow mobile fallback (availW = 345, availH = 0) caps groups to 2 when mistakes are shown
+        Object.defineProperty(container, 'clientWidth', { value: 345, configurable: true });
+        Object.defineProperty(container, 'clientHeight', { value: 0, configurable: true });
+        assert.strictEqual(window.getOptimalScreenGroups(21, true), 2, 'Narrow mobile width (345px) with mistakes must cap to 2 groups');
+    });
 });

@@ -412,28 +412,36 @@
             height: 100%;
             width: 100%;
             max-width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow: hidden;
+        }
+
+        .table-card {
+            width: 100%;
+            max-width: var(--table-max-width, 100%);
+            max-height: 100%;
             overflow-x: auto;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
             border-radius: var(--radius-lg);
             border: 1px solid var(--border);
             background: var(--glass-bg);
-            display: flex;
-            flex-direction: column;
+            box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.06);
             scrollbar-width: thin;
             scrollbar-color: rgba(13, 148, 136, 0.3) transparent;
         }
 
         table {
             width: 100%;
-            height: 100%;
-            min-height: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
             font-size: 0.95rem;
         }
 
-        tbody {
-            height: 100%;
+        tbody tr:last-child td:not(.demarcation-bottom) {
+            border-bottom: none;
         }
 
         th {
@@ -446,12 +454,13 @@
             text-transform: uppercase;
             font-size: 0.72rem;
             letter-spacing: 0.05em;
-            padding: 7px 6px;
+            padding: 8px 6px;
+            white-space: nowrap;
             border-right: 1px solid rgba(255, 255, 255, 0.1);
         }
 
         td {
-            padding: 5px 6px;
+            padding: 6px 6px;
             text-align: center;
             border-bottom: 1px solid var(--border);
             border-right: 1px solid var(--border);
@@ -572,6 +581,19 @@
                 border: none !important;
                 overflow: visible !important;
                 max-height: none !important;
+                height: auto !important;
+                display: block !important;
+            }
+
+            .table-card {
+                border: none !important;
+                border-radius: 0 !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+                max-width: 100% !important;
+                max-height: none !important;
+                width: 100% !important;
                 height: auto !important;
             }
 
@@ -843,6 +865,14 @@
             min-height: 0 !important;
             height: 100% !important;
             max-height: none !important;
+            overflow: hidden !important;
+        }
+
+        body.projection .table-card {
+            width: 100% !important;
+            max-width: var(--table-max-width-proj, 100%) !important;
+            height: 100% !important;
+            max-height: 100% !important;
             border-radius: var(--radius-md) !important;
             overflow: auto !important;
         }
@@ -1030,10 +1060,12 @@
                 </div>
 
                 <div class="table-container" id="tableContainer">
-                    <table id="gradeTable" class="grade-table">
-                        <thead id="tableHead"></thead>
-                        <tbody id="tableBody"></tbody>
-                    </table>
+                    <div class="table-card" id="tableCard">
+                        <table id="gradeTable" class="grade-table">
+                            <thead id="tableHead"></thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
                 </div>
 
 
@@ -1315,21 +1347,22 @@
             const container = document.getElementById('tableContainer');
             const availH = container ? container.clientHeight : 0;
             const availW = container ? container.clientWidth : 0;
+            const defaultMinGroups = dataLength <= 6 ? 1 : 2;
+            const minGroupW = showMistakes ? (isProjection ? 160 : 156) : (isProjection ? 120 : 112);
 
             // Si les dimensions réelles du conteneur sont mesurables dans le DOM
             if (availH > 150 && availW > 200) {
-                const headerH = isProjection ? 44 : 34;
-                const rowH = isProjection ? 46 : 30;
+                const headerH = isProjection ? 44 : 36;
+                const rowH = isProjection ? 46 : 32;
                 // Marge de sécurité de 8px pour absorber bordures et arrondis de sous-pixels
                 const bodyH = Math.max(0, availH - headerH - 8);
                 const maxRowsFit = Math.max(3, Math.floor(bodyH / rowH));
 
                 // Nombre minimal de groupes requis pour éviter tout ascenseur vertical
                 const neededForHeight = Math.ceil(dataLength / maxRowsFit);
-                const minGroups = availW < 420 ? 1 : 2;
+                const minGroups = availW < 420 ? 1 : defaultMinGroups;
 
                 // Nombre maximal de colonnes selon la largeur disponible
-                const minGroupW = showMistakes ? (isProjection ? 160 : 145) : (isProjection ? 120 : 108);
                 const maxGroupsFit = Math.max(minGroups, Math.floor(availW / minGroupW));
 
                 // Pour aérer et éviter des colonnes trop hautes ou démesurément larges dès que la largeur le permet
@@ -1342,13 +1375,15 @@
                 return Math.max(minGroups, Math.min(optimal, maxGroupsFit));
             }
 
-            // Fallback (ex: JSDOM, exécution hors navigateur, ou avant layout)
+            // Fallback (ex: mobile sans hauteur fixe, JSDOM, ou avant layout)
+            const widthCap = availW > 200 ? Math.max(1, Math.floor(availW / minGroupW)) : Infinity;
+            const minGroups = availW > 0 && availW < 420 ? 1 : defaultMinGroups;
             if (isProjection) {
-                const maxGroups = showMistakes ? 4 : 5;
-                return Math.max(2, Math.min(maxGroups, Math.ceil(dataLength / 12)));
+                const maxGroups = Math.min(showMistakes ? 4 : 5, widthCap);
+                return Math.max(minGroups, Math.min(maxGroups, Math.ceil(dataLength / 12)));
             } else {
-                const maxGroups = showMistakes ? 5 : 6;
-                return Math.max(2, Math.min(maxGroups, Math.ceil(dataLength / 9)));
+                const maxGroups = Math.min(showMistakes ? 5 : 6, widthCap);
+                return Math.max(minGroups, Math.min(maxGroups, Math.ceil(dataLength / 9)));
             }
         }
 
@@ -1360,6 +1395,7 @@
         function renderTable(data, totalPoints, showMistakes, forceGroups) {
             const tbody = document.getElementById('tableBody');
             const thead = document.getElementById('tableHead');
+            const tableCard = document.getElementById('tableCard');
             tbody.innerHTML = '';
             thead.innerHTML = '';
 
@@ -1368,6 +1404,14 @@
                 groupsPerRow = forceGroups;
             } else {
                 groupsPerRow = getOptimalScreenGroups(data.length, showMistakes);
+            }
+
+            if (tableCard) {
+                const maxColW = showMistakes ? 84 : 96;
+                const maxProjColW = showMistakes ? 145 : 160;
+                const totalCols = groupsPerRow * (showMistakes ? 3 : 2);
+                tableCard.style.setProperty('--table-max-width', `${totalCols * maxColW}px`);
+                tableCard.style.setProperty('--table-max-width-proj', `${totalCols * maxProjColW}px`);
             }
 
             const rowsCount = Math.ceil(data.length / groupsPerRow);
