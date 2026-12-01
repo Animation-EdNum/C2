@@ -210,13 +210,14 @@ test('Simulateur de téléchargement - Logique DOM & Métier (JSDOM)', async (t)
         assert.strictEqual(engine.formatCanalSize(700000), "700 Mo (= 700'000 Ko)");
         assert.strictEqual(engine.formatCanalSize(1500000), "1,50 Go (= 1'500'000 Ko)");
 
-        // Après hypothèse, le total et le pourcentage sont révélés dans l unité du média
-        const card1 = doc.getElementById('canalCard-1');
-        card1.querySelector('[data-guess="texte"]').click();
-        assert.match(sizeLabel1.textContent, /^0 Ko \/ (?:500 Ko|1,8 Mo|4 Mo|700 Mo)$/);
-        assert.match(timeLabel1.textContent, /^0,0 s \(0%\)$/);
+        // Après hypothèse sur un canal non-vidéo, le total et le pourcentage sont révélés dans l unité du média
+        const sampleCanal = engine.state.canals.find(c => c.mediaKey !== 'video');
+        assert.ok(sampleCanal, 'Un canal non-vidéo doit exister');
+        doc.getElementById(`canalCard-${sampleCanal.id}`).querySelector('[data-guess="texte"]').click();
+        assert.match(doc.getElementById(`sizeLabel-${sampleCanal.id}`).textContent, /^0 Ko \/ (?:500 Ko|1,8 Mo|4 Mo)$/);
+        assert.match(doc.getElementById(`timeLabel-${sampleCanal.id}`).textContent, /^0,0 s \(0%\)$/);
 
-        // À la fin d un canal vidéo, l affichage conserve l équivalence en Ko jusqu à la fin
+        // À la fin d un canal vidéo non révélé, l affichage conserve l équivalence en Ko jusqu à la fin
         const videoCanal = engine.state.canals.find(c => c.mediaKey === 'video');
         assert.ok(videoCanal, 'Un canal vidéo doit exister');
         engine.finishCanal(videoCanal);
