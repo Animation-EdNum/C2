@@ -16,11 +16,17 @@ RedirectMatch 404 /\.env
     Require all denied
 </FilesMatch>
 
-# Désactiver le cache HTTP pour sw.js afin de garantir la détection immédiate des mises à jour
+# Exiger la revalidation HTTP sur sw.js tout en autorisant les réponses 304 Not Modified
 <Files "sw.js">
     <IfModule mod_headers.c>
-        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Cache-Control "no-cache, must-revalidate"
         Header set Pragma "no-cache"
         Header set Expires 0
     </IfModule>
 </Files>
+
+# Réécriture interne pour l'ancienne requête iOS apple-touch-icon-precomposed.png
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^apple-touch-icon-precomposed\.png$ apple-touch-icon.png [L]
+</IfModule>
