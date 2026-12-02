@@ -193,4 +193,16 @@ test('showToast', async (t) => {
 
         assert.strictEqual(document.querySelector('.c2-toast'), null, 'Should remove element from DOM');
     });
+
+    await t.test('all production teacher webapps include shared toast.js without legacy #toast-container', () => {
+        const path = require('path');
+        const teacherDir = path.resolve(__dirname, '../../../webapps/teacher');
+        const files = fs.readdirSync(teacherDir).filter(f => f.endsWith('.html'));
+        assert.ok(files.length > 0, 'Should find production teacher webapps');
+        for (const file of files) {
+            const src = fs.readFileSync(path.join(teacherDir, file), 'utf-8');
+            assert.ok(src.includes('assets/js/toast.js'), `${file} must load shared assets/js/toast.js`);
+            assert.strictEqual(src.includes('id="toast-container"'), false, `${file} must not declare a duplicate custom #toast-container`);
+        }
+    });
 });

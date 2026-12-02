@@ -29,6 +29,7 @@ This document defines how the human user prefers code delivered, reviewed, and f
 
 ## 4. Verification & Pre-Commit Workflow
 - **Verification First:** Always run automated unit tests (`npm run test:unit`) and verify Service Worker cache synchronization (`npm run check:sw` or `npm run build:sw`) after modifying runtime assets.
+- **Real-Browser E2E Check Before Push:** Whenever modifying `meta/tests/e2e/*.py`, shared UI modules (`assets/js/`, `assets/css/`), or webapps (`webapps/`, `alpha/webapps/`), execute all affected E2E assertions in a real Chromium/Chrome browser (via `python -m pytest meta/tests/e2e/...` or local Playwright + Chrome against a local HTTP server) **before** committing and pushing. Never push unexecuted E2E tests.
 - **Mandatory Pre-Commit Step:** In implementation plans, the pre-commit review step description must match this exact phrasing:
   *'Complete pre-commit steps to ensure proper testing, verification, review, and reflection are done.'*
 
