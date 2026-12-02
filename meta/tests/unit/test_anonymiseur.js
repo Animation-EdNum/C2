@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const XLSX = require('../../../assets/js/vendor/xlsx.full.min.js');
 
-const htmlPath = path.resolve(__dirname, '../../../alpha/webapps/teacher/anonymiseur.html');
+const htmlPath = path.resolve(__dirname, '../../../webapps/teacher/anonymiseur.html');
 const htmlSrc = fs.readFileSync(htmlPath, 'utf-8');
 
 function setupDOM() {
@@ -880,5 +880,19 @@ De : Alexandre Perrin <alexandre.perrin@ecole-test.ch>`;
         assert.ok(!res.cleanText.includes('ch93 0076 2011 6238 5295 7'), 'Lowercase IBAN must be masked');
         assert.ok(!res.cleanText.includes('J.-P. Dupont'), 'Dotted initials must be masked');
         assert.strictEqual(window.localStorage.getItem('anonymiser_roster'), null, 'Roster must NEVER be written to localStorage');
+    });
+
+    await t.test('Production promotion & alpha bookmark redirect', () => {
+        const prodHtml = fs.readFileSync(htmlPath, 'utf8');
+        assert.strictEqual(prodHtml.includes('badge-alpha'), false, 'Production anonymiseur.html must not contain badge-alpha');
+        assert.strictEqual(prodHtml.includes('../../../'), false, 'Production anonymiseur.html must not contain depth-3 ../../../ relative paths');
+
+        const alphaPath = path.resolve(__dirname, '../../../alpha/webapps/teacher/anonymiseur.html');
+        const alphaHtml = fs.readFileSync(alphaPath, 'utf8');
+        assert.ok(alphaHtml.includes('http-equiv="refresh"'), 'Alpha redirect page must include meta refresh fallback');
+        assert.ok(alphaHtml.includes('../../../webapps/teacher/anonymiseur.html'), 'Alpha redirect must point to production anonymiseur.html');
+        assert.ok(alphaHtml.includes('window.location.search') && alphaHtml.includes('window.location.hash'), 'Alpha redirect must preserve search params and hash');
+        assert.ok(alphaHtml.includes('id="redirectLink"'), 'Alpha redirect must provide a clickable fallback link');
+        assert.ok(alphaHtml.includes('../../../merci.html') && alphaHtml.includes('AGPL-3.0'), 'Alpha redirect must include the standard depth-3 footer');
     });
 });

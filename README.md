@@ -173,6 +173,9 @@ Compte à rebours visuel jusqu'à 60 minutes avec disque coloré paramétrable (
 ![Adaptateur & simulateur DYS](meta/screenshots/sim_dyslexie.png)
 Boîte à outils d'adaptation de textes scolaires (espacement Zorzi, coloration CERAS, syllabes bicolores, lettres muettes grisées, polices auto-hébergées dont OpenDyslexic et Didact Gothic / Century Gothic, profils enregistrables, export Word `.docx` et impression A4) et simulateur de sensibilisation cognitive aux difficultés de lecture. [Mode d'emploi détaillé](meta/tuto/MODE_EMPLOI_SIMULATEUR_DYSLEXIE.md).
 
+#### Anonymiseur de textes (`webapps/teacher/anonymiseur.html`)
+Outil d'anonymisation et de pseudonymisation 100% locale (LPD/LIPAD) avant partage ou usage d'IA : liste d'élèves en mémoire vive uniquement (import ENT XLS/XLSX/CSV/TXT), 10 filtres automatiques (dont AVS, IBAN/CCP, NPA, âges et classes), exclusions interactives en 1 clic, copie avec consigne de confidentialité et réinjection locale des identités dans la réponse IA. Bilingue FR / `de-CH`. [Mode d'emploi détaillé](meta/tuto/MODE_EMPLOI_ANONYMISEUR.md).
+
 ### 🧪 Applications en avant-première (Dossier `alpha/`)
 Toutes les applications expérimentales ci-dessous fonctionnent 100% hors-ligne, en thèmes clair / sombre / contraste élevé :
 - 🔒 [**Coffre-fort numérique**](alpha/webapps/coffre_fort.html) (`3-6H`) — Triage données privées / publiques et mises en situation de cybersécurité.
@@ -189,7 +192,6 @@ Toutes les applications expérimentales ci-dessous fonctionnent 100% hors-ligne,
 - 🫧 [**Bulle de filtres**](alpha/webapps/bulle_filtres.html) (`8H-10CO`) — Simulation d'algorithme de recommandation, défi de diversification (*autre sujet*, mode probabiliste ou déterministe).
 - 💻 [**Pseudo-code**](alpha/webapps/apprendre_pseudocode.html) (`9CO`) — Exécution pas à pas (variables, échange avec `TEMP`, conditions `Si / Sinon Si`, boucles et débogage matériel).
 - ⚙️ [**Atelier des portes logiques**](alpha/webapps/portes_logiques.html) (`9-10CO`) — Portes booléennes IEC (bulles d'inversion), schémas à 2 étages, constructeur personnalisé et quiz table de vérité.
-- 🛡️ [**Anonymiseur de textes**](alpha/webapps/teacher/anonymiseur.html) *(Outil enseignant)* — Anonymisation et pseudonymisation 100% locale avant usage d'IA (liste d'élèves en mémoire vive uniquement, détection d'accents Unicode, initiales pointées, AVS/IBAN/CCP et réinjection inverse).
 - 👥 [**Créateur de groupes & équipes**](alpha/webapps/teacher/createur_groupes.html) *(Outil enseignant)* — Constitution d'îlots avec import Excel/CSV (`Sexe`/`Genre`, marqueurs `F`/`G`), parité proportionnelle, règles d'association/séparation et mode projection TBI.
 
 

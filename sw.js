@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
  * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
-const CACHE_NAME = 'ednum-d87fc873';
+const CACHE_NAME = 'ednum-0324e4ca';
 const ASSETS = [
     './',
     './index.html',
@@ -78,6 +78,7 @@ const ASSETS = [
     './webapps/routage_reseau.html',
     './webapps/simulateur_automate.html',
     './webapps/simulateur_telechargement.html',
+    './webapps/teacher/anonymiseur.html',
     './webapps/teacher/bareme.html',
     './webapps/teacher/qrcode.html',
     './webapps/teacher/roue_de_la_chance.html',

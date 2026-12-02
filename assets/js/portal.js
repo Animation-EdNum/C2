@@ -7,10 +7,10 @@ function loadRegistry() {
 const PROF_BADGES = new Set([
     'Évaluation', 'Gestion de classe', 'Animation', 'Outils libres', 'Outil', 'Outils',
     'Ressources', 'Cartographie', 'Création', 'Programmation', 'Application',
-    'Maths', 'Robotique', 'Exercices',
+    'Maths', 'Robotique', 'Exercices', 'Protection des données',
     'Beurteilung', 'Klassenführung', 'Animation', 'Freie Tools', 'Werkzeug', 'Werkzeuge',
     'Ressourcen', 'Kartografie', 'Erstellung', 'Programmieren', 'Anwendung',
-    'Mathematik', 'Robotik', 'Übungen'
+    'Mathematik', 'Robotik', 'Übungen', 'Datenschutz'
 ]);
 
 function localizeBadgeText(text) {
@@ -41,6 +41,7 @@ function localizeBadgeText(text) {
         'Outils': 'Werkzeuge',
         'Évaluation': 'Beurteilung',
         'Gestion de classe': 'Klassenführung',
+        'Protection des données': 'Datenschutz',
         'Animation': 'Animation',
         'Outils libres': 'Freie Tools',
         'Ressources': 'Ressourcen',

@@ -45,3 +45,4 @@
 - **[2026-11-26]** [Alpha/App] Created `crediter_image.html` (7-8H Creative Commons & TASL citation trainer with Wikimedia Commons simulator, CC decryptor, and exposé generator).
 - **[2026-11-26]** [Release] Bumped `@ednum/suite-ednum` package version to `2.2.0` to publish latest webapps and fixes via npm (`npx @ednum/suite-ednum`).
 - **[2026-11-28]** [Memory] Consolidated `meta/memory` (archived Q2-Q3 event log, refreshed portfolio counts, removed stale counters).
+- **[2026-12-02]** [Promotion/Teacher] Promoted Anonymiseur (`webapps/teacher/anonymiseur.html`) to production with full Swiss Standard German (`de-CH`) i18n, updated user guide (`MODE_EMPLOI_ANONYMISEUR.md`), and kept a query/hash-preserving redirect at `alpha/webapps/teacher/anonymiseur.html`.

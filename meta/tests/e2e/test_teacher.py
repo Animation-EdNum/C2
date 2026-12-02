@@ -80,4 +80,20 @@ def test_sim_dyslexie_reset(page: Page):
     expect(page.locator("#valSeverity")).to_have_text("80%")
     expect(page.locator(".c2-toast")).to_be_visible()
 
+def test_anonymiseur_has_correct_title(page: Page):
+    page.goto("http://localhost:8000/webapps/teacher/anonymiseur.html")
+    expect(page).to_have_title(re.compile("Anonymiseur de texte"))
+
+def test_anonymiseur_alpha_redirect(page: Page):
+    page.goto("http://localhost:8000/alpha/webapps/teacher/anonymiseur.html?lang=de#bookmark")
+    expect(page).to_have_url(re.compile(r"/webapps/teacher/anonymiseur\.html\?lang=de#bookmark$"))
+    expect(page).to_have_title(re.compile("Text-Anonymisierer"))
+
+def test_anonymiseur_reset(page: Page):
+    page.goto("http://localhost:8000/webapps/teacher/anonymiseur.html")
+    page.locator("#inputText").fill("Lucas Dupont habite à Sion.")
+    page.click("#reset-cache-btn")
+    expect(page.locator("#inputText")).to_have_value("")
+    expect(page.locator(".c2-toast")).to_be_visible()
+
 

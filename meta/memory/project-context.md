@@ -5,7 +5,7 @@
 - **Target Audience:** Primary & lower secondary school students in Switzerland (PER cycles 1-8H & Cycle 3 up to 10CO in Romandie; Zyklus 1-3 in German-speaking cantons like Oberwallis / Lehrplan 21) and their teachers.
 - **Goal:** Teach CS concepts (algorithms, binary, networks, cryptography, logic) through interactive, distraction-free web applications complementing the *Décodages* and *Connected* teaching materials in French and Swiss Standard German (de-CH).
 
-## 2. Application Portfolio (34 Webapps & 2 Portals)
+## 2. Application Portfolio (35 Webapps & 2 Portals)
 - **Portals:**
   - `index.html`: Main portal with smart sticky header, on-demand search toggle, detailed/compact view switcher, and student/teacher spaces.
   - `indexC1.html`: Simplified Cycle 1 portal for young learners (4-7 years old).
@@ -14,11 +14,11 @@
 - **External Student Resources (`students_external` & `students_utilities`):**
   - Production: Totem (`ext-totem`, 7H-10CO), Qwant Junior (`ext-qwantjunior`, 4H-8H), ia-pedia (`ext-iapedia`, 5H-10CO), Le Dico des Ados (`ext-ledicodesados`, 5H-10CO), Scratch (`ext-scratch`, 7H-10CO).
   - Hidden resources (revealed via "alpha" search trigger): Dico API (`ext-dicoapi`, 3H-8H, inclusive phonetic dictionary), Le Dico des Écoles (`ext-ledicodesecoles`, 3H-10CO, phonetic dictionary), Vikidia (`ext-vikidia`, 5H-8H), Monkeytype (`ext-monkeytype`, 5H-8H), AutoDraw (`ext-autodraw`, 3H-8H), GeoGebra Classique (`ext-geogebra-students`, 7H-10CO), Classroomscreen (`ext-classroomscreen`), Canva (`ext-canva`).
-- **Alpha Student Apps (`alpha/webapps/` - 13 apps, ordered by pedagogical level):**
-  - Coffre-fort (`coffre_fort.html`, 3-6H), La Fabrique de Recettes (`fabrique_recette.html`, 3-5H), Réseau de tri (`reseau_de_tri.html`, 5-6H), Le Rendu de Monnaie (`rendu_monnaie.html`, 5-8H), Chasseur d'Infox (`chasseur_infox.html`, 6H-10CO), Compresseur magique (`compresseur_magique.html`, 7-8H), Dresseur de neurones (`dresseur_neurones.html`, 7-8H), Simulateur Réseau & DNS (`simulateur_reseau_dns.html`, 7-8H), Créditer une image TASL (`crediter_image.html`, 7-8H), Le Réseau des Villages (`reseau_villages.html`, 7-8H, 9CO), La Bulle de Filtres (`bulle_filtres.html`, 8H-10CO), Pseudo-code (`apprendre_pseudocode.html`, 9CO), L'Atelier des Portes Logiques (`portes_logiques.html`, 9-10CO).
-- **Teacher Tools (`webapps/teacher/` - 6 production, 2 alpha):**
-  - Production: Générateur de Barème (`bareme.html`), Tirage au Sort (`tirage.html`), Créateur de QR codes (`qrcode.html`), Minuteur visuel (`time_timer.html`), Roue de la chance (`roue_de_la_chance.html`), Adaptateur & Simulateur DYS (`sim_dyslexie.html`).
-  - Alpha: Anonymiseur de textes (`alpha/webapps/teacher/anonymiseur.html`), Créateur de Groupes (`alpha/webapps/teacher/createur_groupes.html`).
+- **Alpha Student Apps (`alpha/webapps/` - 14 apps, ordered by pedagogical level):**
+  - Coffre-fort (`coffre_fort.html`, 3-6H), Fabrique de recettes (`fabrique_recette.html`, 3-5H), Réseau de tri (`reseau_de_tri.html`, 5-6H), Rendu de monnaie (`rendu_monnaie.html`, 5-8H), Chasseur d'infox (`chasseur_infox.html`, 6H-10CO), Compresseur magique (`compresseur_magique.html`, 7-8H), Dresseur de neurones (`dresseur_neurones.html`, 7-8H), Simulateur réseau & DNS (`simulateur_reseau_dns.html`, 7-8H), Atelier TASL : créditer une image (`crediter_image.html`, 7-8H), Générateur de légendes pour mon exposé (`generateur_legendes.html`, 7-8H), Réseau des villages (`reseau_villages.html`, 7-8H, 9CO), Bulle de filtres (`bulle_filtres.html`, 8H-10CO), Pseudo-code (`apprendre_pseudocode.html`, 9CO), Atelier des portes logiques (`portes_logiques.html`, 9-10CO).
+- **Teacher Tools (`webapps/teacher/` - 7 production, 1 active alpha):**
+  - Production: Générateur de barèmes (`bareme.html`), Tirage au sort (`tirage.html`), Créateur de QR codes (`qrcode.html`), Minuteur visuel (`time_timer.html`), Roue de la chance (`roue_de_la_chance.html`), Adaptateur & simulateur DYS (`sim_dyslexie.html`), Anonymiseur (`anonymiseur.html`, with bookmark redirect left at `alpha/webapps/teacher/anonymiseur.html`).
+  - Alpha: Créateur de groupes (`alpha/webapps/teacher/createur_groupes.html`).
 
 ## 3. Core Architectural Constraints
 - **100% Offline-First (PWA):** Zero external CDN dependencies. All assets (fonts, icons, audio, scripts) are locally hosted under `assets/`.
@@ -30,6 +30,6 @@
 
 ## 4. Current Status & Active Focus
 - **Active Focus:** Suite-wide comprehensive audit, multi-device classroom UX (TBI, tablets, mobile, desktop), offline PWA reliability, and icon/registry compliance.
-- **Production Portfolio:** 13 production student webapps (including Machine à chiffrer, Simulateur de téléchargement, Calculatrice binaire), 6 production teacher webapps, 13 alpha student webapps, and 2 alpha teacher tools (34 webapps total).
+- **Production Portfolio:** 13 production student webapps (including Machine à chiffrer, Simulateur de téléchargement, Calculatrice binaire), 7 production teacher webapps (including Anonymiseur with legacy alpha URL redirect), 14 alpha student webapps, and 1 active alpha teacher tool (35 webapps total).
 - **Portal & Accessibility:** Segmented detailed/compact view mode switcher (`c2_portal_view_mode`), persistent view preference, action-oriented descriptions, zero grid holes, and responsive multi-screen layout.
 - **Offline Reliability & Quality:** Service Worker cache manifest managed via `npm run build:sw` / `npm run check:sw`, automated unit test suite via `npm run test:unit`, and custom FontAwesome Pro subset compiled in `assets/js/fa-subset.js`.

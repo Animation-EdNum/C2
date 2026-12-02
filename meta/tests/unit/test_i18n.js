@@ -271,6 +271,13 @@ test('i18n.js - DOM Application', async (t) => {
                 ]
             },
             {
+                file: 'webapps/teacher/anonymiseur.html',
+                checks: [
+                    ['h1[data-i18n="anonymiseur.title"]', 'Anonymisierer'],
+                    ['span[data-i18n="anonymiseur.copy_ai_btn"]', 'Für KI kopieren']
+                ]
+            },
+            {
                 file: 'alpha/webapps/crediter_image.html',
                 checks: [
                     ['span[data-i18n="crediter_image.title"]', 'TASL-Atelier: Bilder richtig angeben'],
@@ -347,6 +354,7 @@ test('i18n.js - Dictionary completeness and zero-duplicate audit across entire r
         'index.html', 'mentions-legales.html', 'confidentialite.html', 'cgu.html', 'merci.html',
         'alpha/webapps/crediter_image.html',
         'alpha/webapps/generateur_legendes.html',
+        'alpha/webapps/teacher/anonymiseur.html',
         ...walkFiles('webapps'), ...walkFiles('assets/js')
     ].filter(f => fs.existsSync(f) && !f.endsWith('de.js') && !f.endsWith('i18n.js'));
 
@@ -418,7 +426,8 @@ test('i18n.js - Dictionary completeness and zero-duplicate audit across entire r
         'roue_de_la_chance.title',
         'time_timer.title',
         'tirage.title',
-        'sim_dyslexie.title'
+        'sim_dyslexie.title',
+        'anonymiseur.title'
     ];
 
     for (const key of requiredKeys) {

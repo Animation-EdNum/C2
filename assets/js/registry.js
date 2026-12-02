@@ -1103,8 +1103,7 @@ window.REGISTRY = [
   },
   {
     "id": "tool-anonymiseur",
-    "href": "alpha/webapps/teacher/anonymiseur.html",
-    "isAlpha": true,
+    "href": "webapps/teacher/anonymiseur.html",
     "isTeacher": true,
     "dataLevel": null,
     "icon": "user-shield",
@@ -1117,7 +1116,20 @@ window.REGISTRY = [
       "#IA",
       "#Anonymisation"
     ],
-    "ref": "Alpha",
+    "ref": null,
+    "i18n": {
+      "de": {
+        "title": "Anonymisierer",
+        "desc": "Anonymisiert und pseudonymisiert Texte und Schülerlisten zu 100% lokal vor dem Teilen oder der KI-Nutzung.",
+        "tags": [
+          "#Werkzeug",
+          "#Schutz",
+          "#Daten",
+          "#KI",
+          "#Anonymisierung"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "Protection des données",

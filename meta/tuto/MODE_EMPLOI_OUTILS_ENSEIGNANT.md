@@ -16,6 +16,7 @@ Tous ces outils fonctionnent **100% hors-ligne**, sans publicité, sans inscript
 | 🎡 **Roue de la chance** | Roue interactive personnalisable, métiers, privilèges, import ENT (XLS/CSV), tirage sans remise, générateur 1 à N et mode TBI | [Ouvrir le guide](MODE_EMPLOI_ROUE_DE_LA_CHANCE.md) |
 | 📱 **Créateur de QR Codes** | Générateur rapide de QR codes (liens, textes, Wi-Fi, planches imprimables, TBI) | [Ouvrir le guide](MODE_EMPLOI_QRCODE.md) |
 | 👓 **Adaptateur & Simulateur DYS** | Aménagements de texte (Zorzi, CERAS, sons, lettres muettes grisées, polices locales), édition directe, profils élèves, export Word (.docx) et sensibilisation | [Ouvrir le guide](MODE_EMPLOI_SIMULATEUR_DYSLEXIE.md) |
+| 🛡️ **Anonymiseur de textes** | Anonymisation et pseudonymisation 100% locale avant partage ou usage d'IA, import ENT en mémoire vive (RAM), 10 filtres, exclusions en 1 clic et réinjection inverse | [Ouvrir le guide](MODE_EMPLOI_ANONYMISEUR.md) |
 
 ---
 
@@ -76,6 +77,17 @@ Tous ces outils fonctionnent **100% hors-ligne**, sans publicité, sans inscript
 - Export direct au format Word (.docx) modifiable et impression propre au format A4.
 - Simulateur d'effort de décodage et scénario de sensibilisation sans neuromythe pour parents et élèves.
 - 👉 [Lire le mode d'emploi complet](MODE_EMPLOI_SIMULATEUR_DYSLEXIE.md)
+
+---
+
+### 🛡️ Anonymiseur de textes
+
+*Anonymisez et pseudonymisez instantanément vos textes scolaires 100% localement avant partage ou usage d'une IA.*
+
+- 3 modes de remplacement : **Étiquettes** (`[Élève 1]`), **Pseudonymes** réalistes cohérents et **Caviardage** (`████████`).
+- 10 filtres automatiques suisses et internationaux (noms/civilités, AVS, IBAN/CCP, téléphones, adresses/NPA, âges, classes/établissements, URL, e-mails) + liste de classe en mémoire vive uniquement (RAM).
+- Exclusions interactives en 1 clic sur les étiquettes, **Copier pour IA** avec consigne LPD/LIPAD, et **réinjection inverse locale** des vrais noms dans la réponse de l'IA.
+- 👉 [Lire le mode d'emploi complet](MODE_EMPLOI_ANONYMISEUR.md)
 
 ---
 
