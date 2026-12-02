@@ -796,7 +796,7 @@
         'merci.hero_title': 'Die Wand der Heldinnen und Helden',
         'merci.hero_text': 'Weil ein paar künstliche Neuronen nicht immer genügen, braucht es echte engagierte Menschen, um die Suite EdNum zu entwerfen, zu testen, herauszufordern und zu inspirieren!',
         'merci.card1_title': 'Die Luchsaugen',
-        'merci.card1_content': '<strong>David Evequoz</strong> (Pädagogischer Berater Zyklus 3), <strong>Jessy Frossard</strong> (Pädagogische Beraterin Zyklus 1) und <strong>Simon Morard</strong> (Fachdidaktiker) für ihre chirurgisch präzisen Rückmeldungen, die jede didaktische Unstimmigkeit aufspüren, sowie <strong>Eric Fauchère</strong> (Fachmitarbeiter Prävention und Medienbildung beim Amt für digitale Bildung) für seine sorgfältige Prüfung aller rechtlichen Seiten auf ÖDSG/LIPDA-Konformität.',
+        'merci.card1_content': '<strong>David Evequoz</strong> (Zyklus 3), <strong>Jessy Frossard</strong> (Zyklus 1) und <strong>Simon Morard</strong> (Fachdidaktiker) für ihren scharfen Blick auf die Pädagogik sowie <strong>Eric Fauchère</strong> (Amt für digitale Bildung) für die ÖDSG/LIPDA-Prüfung der rechtlichen Seiten.',
         'merci.card2_title': 'Das Crash-Test-Team',
         'merci.card2_content': '<strong>Dominik Brasic</strong> und <strong>Rym Russi</strong>, unerschrockene Primarlehrerinnen in Muraz. Sie haben den Automatensimulator unter realen Bedingungen in der Klasse erprobt und uns wertvolles, detailliertes Feedback in Wort, Bild und Ton geliefert.',
         'merci.card3_title': 'Die Wächterinnen der Barrierefreiheit',
