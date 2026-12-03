@@ -57,17 +57,28 @@ test('generateur_mot_de_passe.js - generatePedagogicalPassword', async (t) => {
         assert.strictEqual(res.password, 'laPin123!goo');
     });
 
-    await t.test('Repeats word to meet minLength', () => {
-        const res = window.generatePedagogicalPassword('lapin', '123', 'google', '!', ['word', 'number', 'service'], 16);
-        assert.strictEqual(res.parts.word, 'LapinLapin');
-        assert.strictEqual(res.password, 'LapinLapin123!goo');
+    await t.test('Does NOT silently repeat word by default when shorter than minLength (Simon case: Pomme1994@)', () => {
+        const res = window.generatePedagogicalPassword('Pomme', '1994', '', '@', ['word', 'number', 'service'], 12);
+        assert.strictEqual(res.parts.word, 'Pomme');
+        assert.strictEqual(res.password, 'Pomme1994@');
+        assert.strictEqual(res.repeatCount, 1);
+        assert.strictEqual(res.missingChars, 2);
     });
 
-    await t.test('Handles missing service correctly', () => {
+    await t.test('Repeats word only when autoRepeat opt-in is true', () => {
+        const res = window.generatePedagogicalPassword('lapin', '123', 'google', '!', ['word', 'number', 'service'], 16, true);
+        assert.strictEqual(res.parts.word, 'LapinLapin');
+        assert.strictEqual(res.password, 'LapinLapin123!goo');
+        assert.strictEqual(res.repeatCount, 2);
+        assert.strictEqual(res.missingChars, 0);
+    });
+
+    await t.test('Handles missing service without repeating by default', () => {
         const res = window.generatePedagogicalPassword('lapin', '123', '', '!', ['word', 'number', 'service'], 12);
         assert.strictEqual(res.parts.service, '!');
-        assert.strictEqual(res.parts.word, 'LapinLapin');
-        assert.strictEqual(res.password, 'LapinLapin123!');
+        assert.strictEqual(res.parts.word, 'Lapin');
+        assert.strictEqual(res.password, 'Lapin123!');
+        assert.strictEqual(res.missingChars, 3);
     });
 
     await t.test('Respects element order with bound character/site', () => {
@@ -84,11 +95,15 @@ test('generateur_mot_de_passe.js - generatePedagogicalPassword', async (t) => {
         assert.strictEqual(res.password, 'saPin2026!edu');
     });
 
-    await t.test('Binds character alone when site is empty (!), repeats base word for minLength 12', () => {
+    await t.test('Binds character alone when site is empty (!) without silent repeat by default, repeats when opted in', () => {
         const res = window.generatePedagogicalPassword('saPin', '2026', '', '!', ['word', 'number', 'service'], 12);
-        assert.strictEqual(res.parts.word, 'saPinsaPin');
+        assert.strictEqual(res.parts.word, 'saPin');
         assert.strictEqual(res.parts.service, '!');
-        assert.strictEqual(res.password, 'saPinsaPin2026!');
+        assert.strictEqual(res.password, 'saPin2026!');
+
+        const repeated = window.generatePedagogicalPassword('saPin', '2026', '', '!', ['word', 'number', 'service'], 12, true);
+        assert.strictEqual(repeated.parts.word, 'saPinsaPin');
+        assert.strictEqual(repeated.password, 'saPinsaPin2026!');
     });
 
     await t.test('Supports instagram as site (uses 3 letters ins, bound to character: !ins)', () => {
@@ -170,6 +185,44 @@ test('generateur_mot_de_passe.js - generatePedagogicalPassword', async (t) => {
         testerToggle.click();
         assert.strictEqual(testerInput.type, 'text');
         assert.strictEqual(testerToggle.querySelector('[data-fa]').getAttribute('data-fa'), 'dt-eye-slash');
+    });
+
+    await t.test('UI shows length guidance notice and only repeats word upon explicit opt-in with separate chips', () => {
+        const doc = window.document;
+        const baseInput = doc.getElementById('generator-base-word');
+        const numInput = doc.getElementById('generator-number');
+        const specInput = doc.getElementById('generator-special-char');
+        const createdInput = doc.getElementById('created-password-input');
+        const previewEl = doc.getElementById('created-colored-preview');
+        const noticeEl = doc.getElementById('created-length-notice');
+        const autoRepeatEl = doc.getElementById('generator-auto-repeat');
+
+        baseInput.value = 'Pomme';
+        numInput.value = '1994';
+        specInput.value = '@';
+        baseInput.dispatchEvent(new window.Event('input'));
+
+        assert.strictEqual(autoRepeatEl.checked, false);
+        assert.strictEqual(createdInput.value, 'Pomme1994@');
+        assert.strictEqual(noticeEl.hidden, false);
+        assert.ok(noticeEl.classList.contains('is-short'));
+        assert.ok(noticeEl.textContent.includes('10 / 12'));
+
+        const repeatBtn = noticeEl.querySelector('.created-repeat-btn');
+        assert.ok(repeatBtn, 'Inline opt-in repeat button should be rendered');
+        repeatBtn.click();
+
+        assert.strictEqual(autoRepeatEl.checked, true);
+        assert.strictEqual(createdInput.value, 'PommePomme1994@');
+        assert.ok(noticeEl.classList.contains('is-repeated'));
+        const wordChips = Array.from(previewEl.querySelectorAll('.pw-block-word')).map(el => el.textContent);
+        assert.deepEqual(wordChips, ['Pomme', 'Pomme']);
+
+        const unrepeatBtn = noticeEl.querySelector('.created-repeat-btn');
+        assert.ok(unrepeatBtn, 'Inline unrepeat button should be rendered when repeated');
+        unrepeatBtn.click();
+        assert.strictEqual(autoRepeatEl.checked, false);
+        assert.strictEqual(createdInput.value, 'Pomme1994@');
     });
 });
 

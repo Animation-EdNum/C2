@@ -94,3 +94,18 @@ def test_webapps_card_width_on_wide_screen(page: Page):
         assert box is not None
         assert box["width"] >= 1000, f"{app} card is too narrow: {box['width']}px"
 
+def test_generateur_mot_de_passe_no_silent_double(page: Page):
+    page.goto("http://localhost:8000/webapps/generateur_mot_de_passe.html")
+    page.locator("#generator-base-word").fill("Pomme")
+    page.locator("#generator-number").fill("1994")
+    page.locator("#generator-special-char").fill("@")
+
+    expect(page.locator("#created-password-input")).to_have_value("Pomme1994@")
+    notice = page.locator("#created-length-notice")
+    expect(notice).to_be_visible()
+    expect(notice).to_contain_text("10 / 12")
+
+    notice.locator(".created-repeat-btn").click()
+    expect(page.locator("#created-password-input")).to_have_value("PommePomme1994@")
+    expect(page.locator("#created-colored-preview .pw-block-word")).to_have_count(2)
+

@@ -39,12 +39,14 @@
     const elSpecCharInput = document.getElementById('generator-special-char');
     const elMinLengthSlider = document.getElementById('generator-min-length');
     const elMinLengthVal = document.getElementById('min-length-val');
+    const elAutoRepeatCheck = document.getElementById('generator-auto-repeat');
     const elElementsOrderContainer = document.getElementById('elements-order-container');
 
     // Created password output elements (Mode 1)
     const elCreatedPwInput = document.getElementById('created-password-input');
     const elCreatedPwToggle = document.getElementById('created-password-toggle');
     const elCreatedColoredPreview = document.getElementById('created-colored-preview');
+    const elCreatedLengthNotice = document.getElementById('created-length-notice');
     const elCreatedStrengthBar = document.getElementById('created-strength-bar');
     const elCreatedStrengthStatus = document.getElementById('created-strength-status');
     const elCreatedTimeEstimate = document.getElementById('created-time-estimate');
@@ -145,9 +147,15 @@
     // ==========================================
     // WEAK PATTERNS DETECTION
     // ==========================================
-    const gt = (key, fallback, params) => (typeof window !== 'undefined' && window.I18N && typeof window.I18N.t === 'function')
-        ? window.I18N.t(key, fallback, params)
-        : fallback;
+    const gt = (key, fallback, params) => {
+        if (typeof window !== 'undefined' && window.I18N && typeof window.I18N.t === 'function') {
+            return window.I18N.t(key, fallback, params);
+        }
+        if (!params || typeof fallback !== 'string') {
+            return fallback;
+        }
+        return fallback.replace(/\{(\w+)\}/g, (match, name) => (Object.prototype.hasOwnProperty.call(params, name) ? params[name] : match));
+    };
 
     function detectWeakPatterns(pw) {
         if (!pw) return [];
@@ -271,13 +279,17 @@
     // ==========================================
     // GENERATOR LOGIC
     // ==========================================
-    function generatePedagogicalPassword(word, number, service, specChar, order, minLength) {
-        if (!word || word.length < 4) return { password: "", parts: null };
+    function generatePedagogicalPassword(word, number, service, specChar, order, minLength = 12, autoRepeat = false) {
+        if (!word || word.length < 4) {
+            return { password: "", parts: null };
+        }
 
+        const parsedMin = Number(minLength);
+        const targetLength = Number.isFinite(parsedMin) ? parsedMin : 12;
+        const safeNumber = number || "";
+        const safeSpec = specChar || "";
         const serviceAbbr = service ? service.substring(0, 3).toLowerCase() : "";
-        const serviceBlock = specChar + serviceAbbr;
-        const otherLength = number.length + serviceBlock.length;
-        const k = Math.max(1, Math.ceil((minLength - otherLength) / word.length));
+        const serviceBlock = safeSpec + serviceAbbr;
 
         // Capitalize deterministically for memorability:
         let modifiedBase;
@@ -288,21 +300,46 @@
         } else {
             modifiedBase = word;
         }
-        let modifiedWord = modifiedBase.repeat(k);
+
+        const otherLength = safeNumber.length + serviceBlock.length;
+        const rawLength = modifiedBase.length + otherLength;
+        const neededRepeat = Math.max(1, Math.ceil((targetLength - otherLength) / word.length));
+        const repeatCount = autoRepeat ? neededRepeat : 1;
+        const modifiedWord = modifiedBase.repeat(repeatCount);
 
         const parts = {
             word: modifiedWord,
-            number: number,
+            wordUnit: modifiedBase,
+            repeatCount: repeatCount,
+            neededRepeat: neededRepeat,
+            number: safeNumber,
             service: serviceBlock,
-            special: specChar
+            special: safeSpec
         };
 
-        let pw = order.map(key => parts[key] || '').join('');
-        return { password: pw, parts: parts };
+        const pw = order.map(key => parts[key] || '').join('');
+        return {
+            password: pw,
+            parts: parts,
+            rawLength: rawLength,
+            minLength: targetLength,
+            missingChars: Math.max(0, targetLength - pw.length),
+            repeatCount: repeatCount
+        };
+    }
+
+    function appendPreviewChip(containerEl, className, label, text) {
+        const span = document.createElement('span');
+        span.className = `pw-block ${className}`;
+        span.textContent = text;
+        span.title = `${label} : ${text}`;
+        containerEl.appendChild(span);
     }
 
     function renderColoredPreviewInto(containerEl, parts, order) {
-        if (!containerEl) return;
+        if (!containerEl) {
+            return;
+        }
 
         const linkedInput = (containerEl === elCreatedColoredPreview)
             ? elCreatedPwInput
@@ -323,15 +360,80 @@
 
         for (const key of order) {
             const text = parts[key];
-            if (text && blockConfig[key]) {
-                const span = document.createElement('span');
-                span.className = `pw-block ${blockConfig[key].className}`;
-                span.textContent = text;
-                span.title = `${blockConfig[key].label} : ${text}`;
-                containerEl.appendChild(span);
+            if (!text || !blockConfig[key]) {
+                continue;
+            }
+            if (key === 'word' && parts.repeatCount > 1 && parts.wordUnit) {
+                for (let r = 0; r < parts.repeatCount; r++) {
+                    appendPreviewChip(containerEl, blockConfig[key].className, blockConfig[key].label, parts.wordUnit);
+                }
+            } else {
+                appendPreviewChip(containerEl, blockConfig[key].className, blockConfig[key].label, text);
             }
         }
         containerEl.style.display = 'flex';
+    }
+
+    function renderCreatedLengthNotice(pw, parts, minLength) {
+        if (!elCreatedLengthNotice) {
+            return;
+        }
+        if (!pw || !parts) {
+            elCreatedLengthNotice.replaceChildren();
+            elCreatedLengthNotice.hidden = true;
+            return;
+        }
+
+        const targetLen = Number.isFinite(minLength) ? minLength : 12;
+        const missing = Math.max(0, targetLen - pw.length);
+        const textSpan = document.createElement('span');
+        textSpan.className = 'created-length-text';
+        elCreatedLengthNotice.replaceChildren(textSpan);
+
+        if (missing > 0) {
+            elCreatedLengthNotice.className = 'created-length-notice is-short';
+            textSpan.textContent = missing === 1
+                ? gt('generateur_mot_de_passe.length_short_one', '📏 {len} / {min} caractères (il en manque 1) : rallonge ton mot de base ou indique un site.', { len: pw.length, min: targetLen })
+                : gt('generateur_mot_de_passe.length_short_many', '📏 {len} / {min} caractères (il en manque {missing}) : rallonge ton mot de base ou indique un site.', { len: pw.length, min: targetLen, missing });
+
+            if (elAutoRepeatCheck && parts.neededRepeat > 1) {
+                const repeatBtn = document.createElement('button');
+                repeatBtn.type = 'button';
+                repeatBtn.className = 'created-repeat-btn';
+                repeatBtn.textContent = gt('generateur_mot_de_passe.repeat_word_btn', 'Répéter ×{count}', { count: parts.neededRepeat });
+                repeatBtn.addEventListener('click', () => {
+                    elAutoRepeatCheck.checked = true;
+                    if (typeof playSound === 'function') {
+                        playSound('click');
+                    }
+                    autoGeneratePassword();
+                });
+                elCreatedLengthNotice.appendChild(repeatBtn);
+            }
+        } else if (parts.repeatCount > 1) {
+            elCreatedLengthNotice.className = 'created-length-notice is-repeated';
+            textSpan.textContent = gt('generateur_mot_de_passe.length_repeated', '🔁 {len} / {min} caractères : mot répété ×{count} pour atteindre le minimum.', { len: pw.length, min: targetLen, count: parts.repeatCount });
+
+            if (elAutoRepeatCheck) {
+                const unrepeatBtn = document.createElement('button');
+                unrepeatBtn.type = 'button';
+                unrepeatBtn.className = 'created-repeat-btn';
+                unrepeatBtn.textContent = gt('generateur_mot_de_passe.unrepeat_word_btn', 'Ne pas répéter');
+                unrepeatBtn.addEventListener('click', () => {
+                    elAutoRepeatCheck.checked = false;
+                    if (typeof playSound === 'function') {
+                        playSound('click');
+                    }
+                    autoGeneratePassword();
+                });
+                elCreatedLengthNotice.appendChild(unrepeatBtn);
+            }
+        } else {
+            elCreatedLengthNotice.className = 'created-length-notice is-ok';
+            textSpan.textContent = gt('generateur_mot_de_passe.length_ok', '✅ {len} / {min} caractères — longueur atteinte !', { len: pw.length, min: targetLen });
+        }
+
+        elCreatedLengthNotice.hidden = false;
     }
 
     function autoGeneratePassword() {
@@ -339,22 +441,32 @@
         const numberVal = elNumberInput.value.trim();
         const serviceVal = elServiceInput.value.trim();
         const specChar = elSpecCharInput.value;
-        const minLength = parseInt(elMinLengthSlider.value, 10);
+        const minLength = parseInt(elMinLengthSlider ? elMinLengthSlider.value : '12', 10);
+        const autoRepeat = Boolean(elAutoRepeatCheck && elAutoRepeatCheck.checked);
 
         if (baseWord.length >= 4 && /^\d{1,4}$/.test(numberVal)) {
-            const res = generatePedagogicalPassword(baseWord, numberVal, serviceVal, specChar, elementsOrder, minLength);
+            const res = generatePedagogicalPassword(baseWord, numberVal, serviceVal, specChar, elementsOrder, minLength, autoRepeat);
             lastGeneratedParts = res.parts;
-            if (elCreatedPwInput) elCreatedPwInput.value = res.password;
-            updateCreatedPasswordUI(res.password, res.parts);
+            if (elCreatedPwInput) {
+                elCreatedPwInput.value = res.password;
+            }
+            updateCreatedPasswordUI(res.password, res.parts, minLength);
         } else {
             lastGeneratedParts = null;
-            if (elCreatedPwInput) elCreatedPwInput.value = '';
-            updateCreatedPasswordUI('', null);
+            if (elCreatedPwInput) {
+                elCreatedPwInput.value = '';
+            }
+            updateCreatedPasswordUI('', null, minLength);
         }
     }
 
-    function updateCreatedPasswordUI(pw, parts) {
-        if (!elCreatedStrengthBar || !elCreatedStrengthStatus) return;
+    function updateCreatedPasswordUI(pw, parts, minLength) {
+        if (!elCreatedStrengthBar || !elCreatedStrengthStatus) {
+            return;
+        }
+        const targetLength = Number.isFinite(minLength)
+            ? minLength
+            : parseInt(elMinLengthSlider ? elMinLengthSlider.value : '12', 10);
 
         if (!pw) {
             elCreatedStrengthBar.style.width = '0%';
@@ -364,6 +476,7 @@
                 elCreatedTimeEstimate.textContent = gt('generateur_mot_de_passe.created_empty_estimate', 'Remplis les 4 blocs pour tester la solidité de ton mot de passe !');
             }
             renderColoredPreviewInto(elCreatedColoredPreview, null, elementsOrder);
+            renderCreatedLengthNotice('', null, targetLength);
             return;
         }
 
@@ -408,6 +521,7 @@
         }
 
         renderColoredPreviewInto(elCreatedColoredPreview, parts, elementsOrder);
+        renderCreatedLengthNotice(pw, parts, targetLength);
 
         const isVeryStrong = score >= 100 && patterns.length === 0;
         if (isVeryStrong && !passwordUnlockedMode1) {
@@ -916,6 +1030,12 @@
         });
     }
 
+    if (elAutoRepeatCheck) {
+        elAutoRepeatCheck.addEventListener('change', () => {
+            autoGeneratePassword();
+        });
+    }
+
     // Manual typing inside test password input (Mode 2)
     if (elPasswordInput) {
         elPasswordInput.addEventListener('input', () => {
@@ -956,15 +1076,31 @@
         if (elNumberInput) elNumberInput.value = '';
         if (elServiceInput) elServiceInput.value = '';
         if (elSpecCharInput) elSpecCharInput.value = '';
-        if (elMinLengthSlider) elMinLengthSlider.value = '12';
-        if (elMinLengthVal) {
-            elMinLengthVal.textContent = '12 ' + (window.I18N ? window.I18N.t('generateur_mot_de_passe.chars_unit', 'caractères') : 'caractères');
+        if (elMinLengthSlider) {
+            elMinLengthSlider.value = '12';
         }
-        if (elPasswordInput) elPasswordInput.value = '';
+        if (elAutoRepeatCheck) {
+            elAutoRepeatCheck.checked = false;
+        }
+        if (elMinLengthVal) {
+            elMinLengthVal.textContent = '12 ' + gt('generateur_mot_de_passe.chars_unit', 'caractères');
+        }
+        if (elPasswordInput) {
+            elPasswordInput.value = '';
+        }
         renderElementsOrder();
         autoGeneratePassword();
         updatePasswordChecklist('', null);
         switchTab('create', false);
     };
+
+    window.addEventListener('languageChanged', () => {
+        if (elMinLengthSlider && elMinLengthVal) {
+            elMinLengthVal.textContent = elMinLengthSlider.value + ' ' + gt('generateur_mot_de_passe.chars_unit', 'caractères');
+        }
+        renderElementsOrder();
+        autoGeneratePassword();
+        updatePasswordChecklist(elPasswordInput ? elPasswordInput.value : '', null);
+    });
 
 })();

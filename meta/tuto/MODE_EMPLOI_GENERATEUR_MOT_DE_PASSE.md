@@ -43,7 +43,7 @@ Pour éviter les mots de passe trop simples ou les suites aléatoires impossible
 4. **Caractère spécial :** Un symbole de ponctuation (`!`, `@`, `#`, `$`, `%`, `+`) pour bloquer les attaques automatisées.
 
 ### Paramètres complémentaires :
-- **Curseur de longueur minimale (6 à 24 caractères) :** Permet de prolonger la robustesse du mot de passe en répétant intelligemment le mot de base si nécessaire.
+- **Curseur de longueur minimale (4 à 24 caractères) :** Permet de fixer l'objectif de longueur souhaité ; un indicateur affiche en direct le nombre de caractères atteint et suggère d'allonger le mot de base ou de renseigner un site s'il manque des caractères (avec une option facultative pour répéter le mot si désiré).
 - **Réorganisation des blocs :** L'élève peut intervertir l'ordre des éléments (par glisser-déposer ou avec les boutons fléchés ← / →), par exemple : `[Service] + [Mot] + [Symbole] + [Nombre]`.
 - **Visualisation par blocs colorés :** Le résultat s'affiche sous forme de pastilles colorées distinctes, permettant à l'élève d'identifier visuellement chaque composant de sa formule.
 - **Copie et masquage :** Un bouton œil permet de masquer le mot de passe (affichage par points) ou de le copier dans le presse-papier.
