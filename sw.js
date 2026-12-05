@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
  * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
-const CACHE_NAME = 'ednum-d4e8cffe';
+const CACHE_NAME = 'ednum-2d04ac95';
 const ASSETS = [
     './',
     './index.html',
@@ -63,7 +63,6 @@ const ASSETS = [
     './assets/js/vendor/html2canvas.min.js',
     './assets/js/vendor/purify.min.js',
     './assets/js/vendor/qrious.min.js',
-    './assets/js/vendor/xlsx.full.min.js',
     './assets/logo-header.svg',
     './webapps/binaire_codage.html',
     './webapps/binaire_message.html',

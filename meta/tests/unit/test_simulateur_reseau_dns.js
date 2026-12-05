@@ -4,12 +4,12 @@ const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 
-function setupSimulateurReseauDOM() {
+function setupSimulateurReseauDOM(url = 'http://localhost/alpha/webapps/simulateur_reseau_dns.html') {
     const htmlPath = path.resolve(__dirname, '../../../alpha/webapps/simulateur_reseau_dns.html');
     const html = fs.readFileSync(htmlPath, 'utf8');
     const dom = new JSDOM(html, {
         runScripts: 'dangerously',
-        url: 'http://localhost/alpha/webapps/simulateur_reseau_dns.html',
+        url,
         beforeParse(window) {
             window.playSound = () => {};
             window.confetti = { fire: () => {} };
@@ -26,7 +26,9 @@ test('simulateur_reseau_dns.html - DOM Structure & Engine', async (t) => {
     });
 
     t.afterEach(() => {
-        if (window) window.close();
+        if (window) {
+            window.close();
+        }
     });
 
     await t.test('1. Core DOM elements and stations exist', () => {
@@ -99,5 +101,34 @@ test('simulateur_reseau_dns.html - DOM Structure & Engine', async (t) => {
         assert.ok(missions[1].title.includes('Mission 2'));
         assert.ok(missions[2].title.includes('Mission 3'));
         assert.ok(missions[3].title.includes('Mission 4'));
+    });
+
+    await t.test('7. #options-menu-btn uses semicolon in data-i18n-attr and translates title & aria-label in German', () => {
+        const doc = window.document;
+        const optionsBtn = doc.getElementById('options-menu-btn');
+        assert.ok(optionsBtn, '#options-menu-btn must exist');
+        assert.strictEqual(
+            optionsBtn.getAttribute('data-i18n-attr'),
+            'title:common.options;aria-label:common.options'
+        );
+
+        const alphaBadge = doc.querySelector('.badge-level.alpha');
+        assert.ok(alphaBadge, '.badge-level.alpha must exist');
+        assert.strictEqual(alphaBadge.hasAttribute('data-i18n'), false, 'Alpha badge must not carry orphan data-i18n');
+
+        const i18nSrc = fs.readFileSync(path.resolve(__dirname, '../../../assets/js/i18n.js'), 'utf8');
+        const deSrc = fs.readFileSync(path.resolve(__dirname, '../../../assets/js/i18n/de.js'), 'utf8');
+        const deWin = setupSimulateurReseauDOM('http://localhost/alpha/webapps/simulateur_reseau_dns.html?lang=de');
+        try {
+            deWin.eval(i18nSrc);
+            deWin.eval(deSrc);
+            deWin.I18N.apply(deWin.document);
+
+            const deOptionsBtn = deWin.document.getElementById('options-menu-btn');
+            assert.strictEqual(deOptionsBtn.getAttribute('title'), 'Optionen');
+            assert.strictEqual(deOptionsBtn.getAttribute('aria-label'), 'Optionen');
+        } finally {
+            deWin.close();
+        }
     });
 });

@@ -2,6 +2,8 @@
  * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
 const test = require('node:test');
 const assert = require('node:assert');
+const path = require('node:path');
+const vm = require('node:vm');
 const { JSDOM } = require('jsdom');
 const fs = require('fs');
 
@@ -285,5 +287,156 @@ test('pwa.js - Service Worker Registration and Crawler Bypass', async (t) => {
         } finally {
             dom.window.close();
         }
+    });
+});
+
+test('sw.js - Pre-cache Manifest Exclusions and On-Demand Caching', async (t) => {
+    const swPath = path.resolve(__dirname, '..', '..', '..', 'sw.js');
+    const swSrc = fs.readFileSync(swPath, 'utf-8');
+
+    function loadServiceWorker(customGlobals = {}) {
+        const listeners = {};
+        const sandbox = {
+            self: {
+                addEventListener: (type, handler) => {
+                    listeners[type] = handler;
+                },
+                clients: {
+                    claim: () => Promise.resolve()
+                },
+                skipWaiting: () => {}
+            },
+            ...customGlobals
+        };
+        vm.runInNewContext(`${swSrc}\nglobalThis.__ASSETS = ASSETS;\nglobalThis.__CACHE_NAME = CACHE_NAME;`, sandbox);
+        return {
+            assets: sandbox.__ASSETS,
+            cacheName: sandbox.__CACHE_NAME,
+            listeners
+        };
+    }
+
+    await t.test('excludes alpha/, crediter images, and heavy xlsx vendor bundle from initial pre-cache ASSETS', () => {
+        const { assets, cacheName } = loadServiceWorker();
+
+        assert.ok(Array.isArray(assets) && assets.length > 0, 'ASSETS should be a non-empty array');
+        assert.match(cacheName, /^ednum-[0-9a-f]{8}$/, 'CACHE_NAME should carry an 8-char SHA-256 hash');
+
+        for (const entry of assets) {
+            assert.strictEqual(
+                entry.startsWith('./alpha/'),
+                false,
+                `Alpha asset should not be pre-cached: ${entry}`
+            );
+            assert.strictEqual(
+                entry.startsWith('./assets/img/crediter/'),
+                false,
+                `Crediter image asset should not be pre-cached: ${entry}`
+            );
+        }
+
+        assert.strictEqual(
+            assets.includes('./assets/js/vendor/xlsx.full.min.js'),
+            false,
+            'xlsx.full.min.js (861 KB) should be excluded from initial pre-cache'
+        );
+    });
+
+    await t.test('retains essential portal, core JS, and production webapps in ASSETS', () => {
+        const { assets } = loadServiceWorker();
+        const requiredAssets = [
+            './',
+            './index.html',
+            './indexC1.html',
+            './manifest.json',
+            './assets/js/pwa.js',
+            './assets/js/theme.js',
+            './assets/js/roster-import.js',
+            './webapps/simulateur_automate.html',
+            './webapps/teacher/anonymiseur.html',
+            './webapps/teacher/tirage.html'
+        ];
+
+        for (const reqAsset of requiredAssets) {
+            assert.strictEqual(
+                assets.includes(reqAsset),
+                true,
+                `Essential asset should be present in ASSETS: ${reqAsset}`
+            );
+        }
+    });
+
+    await t.test('caches xlsx.full.min.js dynamically on first teacher-tool fetch and serves it offline', async () => {
+        const cacheStore = new Map();
+        let networkOnline = true;
+        const xlsxUrl = './assets/js/vendor/xlsx.full.min.js';
+
+        const { listeners } = loadServiceWorker({
+            caches: {
+                match: (req) => Promise.resolve(cacheStore.get(req)),
+                open: () => Promise.resolve({
+                    put: (req, res) => {
+                        cacheStore.set(req, res);
+                        return Promise.resolve();
+                    }
+                })
+            },
+            fetch: () => {
+                if (!networkOnline) {
+                    return Promise.reject(new Error('Network offline'));
+                }
+                const response = {
+                    status: 200,
+                    type: 'basic',
+                    body: 'XLSX_VENDOR_PAYLOAD',
+                    clone() {
+                        return { ...this };
+                    }
+                };
+                return Promise.resolve(response);
+            }
+        });
+
+        assert.strictEqual(typeof listeners.fetch, 'function', 'fetch listener should be registered');
+
+        // 1. First request (online): cache miss -> fetched from network and stored in cache
+        let firstResponsePromise = null;
+        const firstWaitPromises = [];
+        listeners.fetch({
+            request: xlsxUrl,
+            respondWith: (p) => {
+                firstResponsePromise = p;
+            },
+            waitUntil: (p) => {
+                firstWaitPromises.push(p);
+            }
+        });
+
+        const firstResponse = await firstResponsePromise;
+        await Promise.all(firstWaitPromises);
+        // Allow nested caches.open().then(cache.put) microtask to settle
+        await new Promise(r => setTimeout(r, 0));
+
+        assert.strictEqual(firstResponse.body, 'XLSX_VENDOR_PAYLOAD');
+        assert.strictEqual(cacheStore.has(xlsxUrl), true, 'xlsx.full.min.js should be cached after first fetch');
+
+        // 2. Subsequent request (offline): cache hit -> served from cache without error
+        networkOnline = false;
+        let offlineResponsePromise = null;
+        const offlineWaitPromises = [];
+        listeners.fetch({
+            request: xlsxUrl,
+            respondWith: (p) => {
+                offlineResponsePromise = p;
+            },
+            waitUntil: (p) => {
+                offlineWaitPromises.push(p);
+            }
+        });
+
+        const offlineResponse = await offlineResponsePromise;
+        await Promise.all(offlineWaitPromises);
+
+        assert.strictEqual(offlineResponse.body, 'XLSX_VENDOR_PAYLOAD', 'Cached xlsx.full.min.js should be served offline');
     });
 });

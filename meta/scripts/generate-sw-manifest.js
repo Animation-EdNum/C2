@@ -6,6 +6,7 @@ const crypto = require('crypto');
 
 const DIRECTORIES_TO_SCAN = ['webapps', 'assets'];
 const EXCLUDED_PREFIXES = ['./assets/img/crediter/'];
+const EXCLUDED_FILES = ['./assets/js/vendor/xlsx.full.min.js'];
 const ROOT_FILES = [
     './',
     './index.html',
@@ -44,7 +45,15 @@ function generateManifest() {
                 // Relativize path to rootDir and prefix with ./
                 const rel = path.relative(rootDir, f).split(path.sep).join('/');
                 return './' + rel;
-            }).filter(rel => !EXCLUDED_PREFIXES.some(prefix => rel.startsWith(prefix)));
+            }).filter(rel => {
+                if (EXCLUDED_PREFIXES.some(prefix => rel.startsWith(prefix))) {
+                    return false;
+                }
+                if (EXCLUDED_FILES.includes(rel)) {
+                    return false;
+                }
+                return true;
+            });
             allFiles = allFiles.concat(filesInDir);
         }
     }

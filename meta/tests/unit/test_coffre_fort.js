@@ -6,18 +6,26 @@ const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 
-function setupCoffreFortDOM() {
+function setupCoffreFortDOM(options = {}) {
+    const { url = 'http://localhost/alpha/webapps/coffre_fort.html', withI18n = false } = options;
     const htmlPath = path.resolve(__dirname, '../../../alpha/webapps/coffre_fort.html');
-    const html = fs.readFileSync(htmlPath, 'utf8');
-    const calls = { success: [], mistake: [], fire: 0 };
+    let html = fs.readFileSync(htmlPath, 'utf8');
+    if (withI18n) {
+        const i18nSrc = fs.readFileSync(path.resolve(__dirname, '../../../assets/js/i18n.js'), 'utf8');
+        const deSrc = fs.readFileSync(path.resolve(__dirname, '../../../assets/js/i18n/de.js'), 'utf8');
+        html = html
+            .replace('<script src="../../assets/js/i18n.js"></script>', () => `<script>${i18nSrc}</script>`)
+            .replace('<script src="../../assets/js/i18n/de.js"></script>', () => `<script>${deSrc}</script>`);
+    }
+    const calls = { success: [], mistake: [], fire: 0, toasts: [] };
     const dom = new JSDOM(html, {
         runScripts: 'dangerously',
-        url: 'http://localhost/alpha/webapps/coffre_fort.html',
+        url,
         beforeParse(window) {
             window.playSound = () => {};
             window.launchConfetti = () => {};
             window.launchFire = () => { calls.fire++; };
-            window.showToast = () => {};
+            window.showToast = (msg, type) => { calls.toasts.push({ msg, type }); };
             window.matchMedia = () => ({ matches: true, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
             window.ScoreManager = {
                 MODE_LABELS: {},
@@ -46,7 +54,9 @@ test('coffre_fort.html - Sorting & Scenario Engine', async (t) => {
 
     t.afterEach(() => {
         if (window) {
-            if (typeof window.__onResetApp === 'function') window.__onResetApp();
+            if (typeof window.__onResetApp === 'function') {
+                window.__onResetApp();
+            }
             window.close();
         }
     });
@@ -114,5 +124,121 @@ test('coffre_fort.html - Sorting & Scenario Engine', async (t) => {
         assert.strictEqual(doc.getElementById('sort-correct').textContent, '0');
         assert.strictEqual(doc.getElementById('sort-streak').textContent, '0');
         assert.ok(doc.querySelectorAll('#items-deck .data-card').length >= 4, 'Deck should be rebuilt on reset');
+    });
+
+    await t.test('5. German localization (?lang=de) translates title, tabs, safes, deck cards, scenarios and feedback with zero Eszett or raw keys', () => {
+        const deSetup = setupCoffreFortDOM({
+            url: 'http://localhost/alpha/webapps/coffre_fort.html?lang=de',
+            withI18n: true
+        });
+        const deWin = deSetup.window;
+        const deDoc = deWin.document;
+
+        try {
+            assert.strictEqual(deDoc.documentElement.lang, 'de-CH');
+            assert.strictEqual(deDoc.title, '🔒 Digitaler Datentresor');
+            assert.strictEqual(deDoc.querySelector('meta[property="og:title"]').getAttribute('content'), 'Digitaler Datentresor');
+            assert.strictEqual(deDoc.querySelector('.skip-link').textContent.trim(), 'Zum Hauptinhalt springen');
+            assert.strictEqual(deDoc.querySelector('h1 [data-i18n="coffre_fort.title"]').textContent.trim(), 'Digitaler Datentresor');
+            assert.strictEqual(deDoc.getElementById('tab-sort').textContent.trim(), 'Sortiermodus');
+            assert.strictEqual(deDoc.getElementById('tab-scenarios').textContent.trim(), 'Szenarien');
+            assert.strictEqual(deDoc.querySelector('#safe-private .safe-title').textContent.trim(), '🔒 Privater Tresor');
+            assert.strictEqual(deDoc.querySelector('#safe-private .safe-desc').textContent.trim(), 'Streng geheim halten');
+            assert.strictEqual(deDoc.querySelector('#safe-public .safe-title').textContent.trim(), '🌍 Öffentliche Pinnwand');
+            assert.strictEqual(deDoc.querySelector('#safe-public .safe-desc').textContent.trim(), 'Ohne Gefahr teilbar');
+            assert.strictEqual(deWin.ScoreManager.MODE_LABELS.sort, 'Sortiermodus');
+            assert.strictEqual(deWin.ScoreManager.MODE_LABELS.scenarios, 'Szenarien');
+
+            // Verify deck cards in both easy and hard difficulties
+            for (const diffBtnId of ['diff-easy', 'diff-hard']) {
+                deDoc.getElementById(diffBtnId).click();
+                const deckCards = Array.from(deDoc.querySelectorAll('#items-deck .data-card'));
+                assert.ok(deckCards.length >= 4, `Deck should contain cards for ${diffBtnId}`);
+                for (const card of deckCards) {
+                    const label = card.textContent.trim();
+                    const desc = card.dataset.desc || '';
+                    assert.ok(label.length > 2, 'Card label must be non-empty');
+                    assert.ok(desc.length > 5, 'Card description must be non-empty');
+                    assert.strictEqual(label.includes('coffre_fort.'), false, `Raw key leaked in card label: ${label}`);
+                    assert.strictEqual(desc.includes('coffre_fort.'), false, `Raw key leaked in card desc: ${desc}`);
+                    assert.strictEqual(label.includes('\u00df'), false, `Eszett found in card label: ${label}`);
+                    assert.strictEqual(desc.includes('\u00df'), false, `Eszett found in card desc: ${desc}`);
+                }
+            }
+
+            // Sort one card and check German toast
+            const sampleCard = deDoc.querySelector('#items-deck .data-card');
+            const rightSafe = deDoc.getElementById(sampleCard.dataset.type === 'private' ? 'safe-private' : 'safe-public');
+            sampleCard.click();
+            rightSafe.click();
+            assert.ok(deSetup.calls.toasts.length >= 1, 'Sorting a card should emit a toast');
+            for (const toast of deSetup.calls.toasts) {
+                assert.strictEqual(toast.msg.includes('coffre_fort.'), false, `Raw key leaked in toast: ${toast.msg}`);
+                assert.strictEqual(toast.msg.includes('\u00df'), false, `Eszett found in toast: ${toast.msg}`);
+            }
+
+            // Switch to Scenarios and verify all 3 difficulties + full round completion
+            deDoc.getElementById('tab-scenarios').click();
+            for (const scDiffId of ['sc-diff-easy', 'sc-diff-medium', 'sc-diff-hard']) {
+                deDoc.getElementById(scDiffId).click();
+                const progressText = deDoc.getElementById('sc-progress').textContent.trim();
+                assert.ok(progressText.startsWith('Frage 1/'), `Unexpected progress label: ${progressText}`);
+
+                const promptText = deDoc.getElementById('sc-prompt').textContent.trim();
+                assert.ok(promptText.startsWith('Situation:'), `Prompt should start with Situation: (${promptText})`);
+                assert.strictEqual(promptText.includes('coffre_fort.'), false);
+                assert.strictEqual(promptText.includes('\u00df'), false);
+
+                const opts = Array.from(deDoc.querySelectorAll('#sc-options button'));
+                assert.strictEqual(opts.length, 3);
+                for (const optBtn of opts) {
+                    assert.strictEqual(optBtn.textContent.includes('coffre_fort.'), false);
+                    assert.strictEqual(optBtn.textContent.includes('\u00df'), false);
+                }
+
+                opts[0].click();
+                const fbTitle = deDoc.getElementById('sc-fb-title').textContent.trim();
+                assert.ok(fbTitle === '✓ Richtig!' || fbTitle === '✗ Falsch…', `Unexpected feedback title: ${fbTitle}`);
+                const fbExp = deDoc.getElementById('sc-fb-exp').textContent.trim();
+                assert.ok(fbExp.length > 5);
+                assert.strictEqual(fbExp.includes('coffre_fort.'), false);
+                assert.strictEqual(fbExp.includes('\u00df'), false);
+            }
+
+            // Complete remaining questions on sc-diff-hard to verify German end screen
+            while (deDoc.getElementById('sc-actions').style.display !== 'none') {
+                deDoc.getElementById('sc-next-btn').click();
+                const nextOpts = deDoc.querySelectorAll('#sc-options button');
+                if (nextOpts.length > 0) {
+                    nextOpts[0].click();
+                }
+            }
+            assert.strictEqual(deDoc.getElementById('sc-progress').textContent.trim(), 'Ergebnisse');
+            assert.strictEqual(deDoc.getElementById('sc-theme').textContent.trim(), '🏆 Auswertung');
+            assert.ok(deDoc.getElementById('sc-prompt').textContent.includes('Szenario beendet!'));
+            assert.strictEqual(deDoc.getElementById('sc-restart-btn').textContent.trim(), 'Szenario neu starten');
+
+            // Global check on rendered visible DOM text (excluding inline <script>/<style> source)
+            const bodyClone = deDoc.body.cloneNode(true);
+            bodyClone.querySelectorAll('script, style').forEach((node) => {
+                node.remove();
+            });
+            const fullText = bodyClone.textContent;
+            assert.strictEqual(fullText.includes('coffre_fort.'), false, 'No raw coffre_fort.* key in rendered DOM');
+            assert.strictEqual(fullText.includes('\u00df'), false, 'No Eszett anywhere in rendered German DOM');
+
+            // Live language switch without reload updates both static DOM and dynamic state
+            deWin.I18N.setLocale('fr', false);
+            assert.strictEqual(deDoc.title, '🔒 Coffre-fort numérique');
+            assert.ok(deDoc.getElementById('sc-prompt').textContent.includes('Scénario terminé !'));
+            deWin.I18N.setLocale('de', false);
+            assert.strictEqual(deDoc.title, '🔒 Digitaler Datentresor');
+            assert.ok(deDoc.getElementById('sc-prompt').textContent.includes('Szenario beendet!'));
+        } finally {
+            if (typeof deWin.__onResetApp === 'function') {
+                deWin.__onResetApp();
+            }
+            deWin.close();
+        }
     });
 });

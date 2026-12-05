@@ -46,3 +46,4 @@
 - **[2026-11-26]** [Release] Bumped `@ednum/suite-ednum` package version to `2.2.0` to publish latest webapps and fixes via npm (`npx @ednum/suite-ednum`).
 - **[2026-11-28]** [Memory] Consolidated `meta/memory` (archived Q2-Q3 event log, refreshed portfolio counts, removed stale counters).
 - **[2026-12-02]** [Promotion/Teacher] Promoted Anonymiseur (`webapps/teacher/anonymiseur.html`) to production with full Swiss Standard German (`de-CH`) i18n, updated user guide (`MODE_EMPLOI_ANONYMISEUR.md`), and kept a query/hash-preserving redirect at `alpha/webapps/teacher/anonymiseur.html`.
+- **[2026-12-05]** [Audit/i18n/PWA] Localized `coffre_fort.html` to `de-CH` (35/35 bilingual webapps), excluded `xlsx.full.min.js` from initial SW pre-cache, and fixed P1 CI/npm/DNS audit findings.
