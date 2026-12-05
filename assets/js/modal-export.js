@@ -156,6 +156,28 @@
         },
 
         /**
+         * Réécrit les chemins url(...) relatifs d'une feuille CSS externe par rapport à son href
+         * afin d'éviter les 404 (ex. /fonts/*.woff2) lors de l'injection en <style> inline dans un sous-dossier.
+         */
+        _resolveCssUrls(cssText, baseHref) {
+            if (!cssText || !baseHref) {
+                return cssText;
+            }
+            return cssText.replace(/url\(\s*(?:'([^']*)'|"([^"]*)"|([^'")\s]+))\s*\)/gi, (match, sq, dq, uq) => {
+                const rawUrl = (sq ?? dq ?? uq ?? '').trim();
+                if (!rawUrl || /^(?:data:|blob:|#|https?:|file:)/i.test(rawUrl)) {
+                    return match;
+                }
+                try {
+                    const resolved = new URL(rawUrl, baseHref).href;
+                    return `url("${resolved}")`;
+                } catch (e) {
+                    return match;
+                }
+            });
+        },
+
+        /**
          * Rendu de la modale dans un élément Canvas haute résolution avec filigrane officiel.
          */
         async _renderModalToCanvas(target) {
@@ -212,7 +234,7 @@
                                 }
                                 if (cssText) {
                                     const styleTag = clonedDoc.createElement('style');
-                                    styleTag.textContent = cssText;
+                                    styleTag.textContent = this._resolveCssUrls(cssText, sheet.href);
                                     clonedDoc.head.appendChild(styleTag);
                                 }
                             } catch (e) {

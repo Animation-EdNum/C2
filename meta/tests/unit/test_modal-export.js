@@ -1,10 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const { JSDOM } = require('jsdom');
 
-function setupDOM(html = '<!DOCTYPE html><html><head><link rel="root" href="./"></head><body></body></html>') {
-    const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/' });
+function setupDOM(html = '<!DOCTYPE html><html><head><link rel="root" href="./"></head><body></body></html>', url = 'http://localhost/') {
+    const dom = new JSDOM(html, { runScripts: 'dangerously', url });
     const window = dom.window;
 
     // Load modal-export.js
@@ -102,5 +104,67 @@ test('modal-export.js - Auto-sync student name on input event', async (t) => {
         input.dispatchEvent(new window.Event('input', { bubbles: true }));
 
         assert.strictEqual(window.localStorage.getItem('c2_student_name'), 'Élève Test');
+    });
+});
+
+test('modal-export.js - Relative CSS url() resolution against stylesheet href', async (t) => {
+    await t.test('_resolveCssUrls resolves relative font URLs against sheet.href and preserves data/hash/absolute URLs', () => {
+        const window = setupDOM('<!DOCTYPE html><html><head><link rel="root" href="../"></head><body></body></html>', 'http://localhost/webapps/binaire_studio.html');
+        const ModalExporter = window.ModalExporter;
+
+        assert.strictEqual(typeof ModalExporter._resolveCssUrls, 'function', '_resolveCssUrls helper must exist');
+
+        const rawCss = [
+            "@font-face { font-family: 'Outfit'; src: url('../fonts/outfit.woff2') format('woff2'); }",
+            '@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono.woff2") format("woff2"); }',
+            '.bg { background-image: url(../img/mats/valais.webp); }',
+            '.inline-svg { background-image: url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\'></svg>"); }',
+            '.clip { clip-path: url(#my-clip); }'
+        ].join('\n');
+
+        const resolved = ModalExporter._resolveCssUrls(rawCss, 'https://ednum.org/assets/css/base.css');
+        assert.ok(resolved.includes('url("https://ednum.org/assets/fonts/outfit.woff2")'), 'Single-quoted ../fonts/outfit.woff2 must resolve to /assets/fonts/');
+        assert.ok(resolved.includes('url("https://ednum.org/assets/fonts/jetbrains-mono.woff2")'), 'Double-quoted ../fonts/jetbrains-mono.woff2 must resolve to /assets/fonts/');
+        assert.ok(resolved.includes('url("https://ednum.org/assets/img/mats/valais.webp")'), 'Unquoted relative url() must resolve to /assets/img/');
+        assert.ok(resolved.includes('data:image/svg+xml;utf8,'), 'data: URI must remain untouched');
+        assert.ok(resolved.includes('url(#my-clip)'), 'Fragment # reference must remain untouched');
+        assert.ok(!resolved.includes('../fonts/'), 'No raw ../fonts/ relative path may remain');
+    });
+
+    await t.test('_renderModalToCanvas onclone rewrites stylesheet relative URLs so sub-directory webapps do not 404 on /fonts/', async () => {
+        const window = setupDOM(
+            '<!DOCTYPE html><html><head><link rel="root" href="../"></head><body><div id="modal" class="ui-modal-content"><p>Score</p></div></body></html>',
+            'https://ednum.org/webapps/binaire_studio.html'
+        );
+        const ModalExporter = window.ModalExporter;
+
+        // Simulate external stylesheet https://ednum.org/assets/css/base.css on document.styleSheets
+        const fakeSheet = {
+            href: 'https://ednum.org/assets/css/base.css',
+            cssRules: [
+                { cssText: "@font-face { font-family: Outfit; src: url('../fonts/outfit.woff2') format('woff2'); }" },
+                { cssText: "@font-face { font-family: 'JetBrains Mono'; src: url('../fonts/jetbrains-mono.woff2') format('woff2'); }" }
+            ]
+        };
+        Object.defineProperty(window.document, 'styleSheets', {
+            value: [fakeSheet],
+            configurable: true
+        });
+
+        let clonedStylesText = '';
+        window.html2canvas = async (_el, opts) => {
+            const clonedDoc = window.document.implementation.createHTMLDocument('clone');
+            clonedDoc.body.appendChild(_el.cloneNode(true));
+            opts.onclone(clonedDoc);
+            clonedStylesText = Array.from(clonedDoc.head.querySelectorAll('style')).map(s => s.textContent).join('\n');
+            return window.document.createElement('canvas');
+        };
+
+        const modal = window.document.getElementById('modal');
+        await ModalExporter._renderModalToCanvas(modal);
+
+        assert.ok(clonedStylesText.includes('https://ednum.org/assets/fonts/outfit.woff2'), 'Cloned inline <style> must point to /assets/fonts/outfit.woff2');
+        assert.ok(clonedStylesText.includes('https://ednum.org/assets/fonts/jetbrains-mono.woff2'), 'Cloned inline <style> must point to /assets/fonts/jetbrains-mono.woff2');
+        assert.ok(!clonedStylesText.includes('../fonts/'), 'Cloned inline <style> must not leave ../fonts/ relative to /webapps/');
     });
 });
