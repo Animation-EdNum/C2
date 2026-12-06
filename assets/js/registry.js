@@ -1389,7 +1389,7 @@ window.REGISTRY = [
     "icon": "book",
     "iconStyle": null,
     "title": "Le Dico des Écoles",
-    "desc": "Trouver l'orthographe d'un mot en l'écrivant comme on l'entend.",
+    "desc": "Trouve l'orthographe d'un mot en l'écrivant comme tu l'entends.",
     "tags": [
       "#Recherche",
       "#Orthographe",
@@ -1409,7 +1409,7 @@ window.REGISTRY = [
     "i18n": {
       "de": {
         "title": "Le Dico des Écoles",
-        "desc": "Phonetisches Wörterbuch, um Wörter nach dem Gehör nachzuschlagen.",
+        "desc": "Finde die Schreibweise eines Wortes, indem du es so schreibst, wie du es hörst.",
         "tags": [
           "#Wörterbuch",
           "#Rechtschreibung",
@@ -1436,7 +1436,7 @@ window.REGISTRY = [
     "icon": "books",
     "iconStyle": null,
     "title": "Dico API",
-    "desc": "Dictionnaire inclusif et illustré avec recherche phonétique.",
+    "desc": "Cherche un mot dans un dictionnaire inclusif et illustré, même à l'oreille.",
     "tags": [
       "#Recherche",
       "#Dictionnaire",
@@ -1456,7 +1456,7 @@ window.REGISTRY = [
     "i18n": {
       "de": {
         "title": "Dico API",
-        "desc": "Barrierefreies, illustriertes Wörterbuch mit phonetischer Suche.",
+        "desc": "Suche Wörter in einem barrierefreien, illustrierten Wörterbuch – auch nach Gehör.",
         "tags": [
           "#Wörterbuch",
           "#Inklusion",
@@ -1481,7 +1481,7 @@ window.REGISTRY = [
     "icon": "globe",
     "iconStyle": null,
     "title": "Qwant Junior",
-    "desc": "Le moteur de recherche sécurisé pour les enfants qui respecte la vie privée.",
+    "desc": "Fais tes recherches sur le web en toute sécurité, sans être pisté.",
     "tags": [
       "#Recherche",
       "#Moteur",
@@ -1500,7 +1500,7 @@ window.REGISTRY = [
     "i18n": {
       "de": {
         "title": "Qwant Junior",
-        "desc": "Die sichere Suchmaschine für Kinder, die die Privatsphäre respektiert.",
+        "desc": "Suche sicher im Internet, ohne dass deine Daten verfolgt werden.",
         "tags": [
           "#Recherche",
           "#Suchmaschine",
@@ -1521,7 +1521,7 @@ window.REGISTRY = [
     "icon": "globe",
     "iconStyle": null,
     "title": "Vikidia",
-    "desc": "Une encyclopédie en ligne libre et participative pour les jeunes lecteurs.",
+    "desc": "Explore une encyclopédie libre et participative écrite pour les jeunes lecteurs.",
     "tags": [
       "#Recherche",
       "#Information"
@@ -1539,7 +1539,7 @@ window.REGISTRY = [
     "i18n": {
       "de": {
         "title": "Vikidia",
-        "desc": "Freie und partizipative Online-Enzyklopädie für Kinder und Jugendliche.",
+        "desc": "Entdecke eine freie, partizipative Enzyklopädie für Kinder und Jugendliche.",
         "tags": [
           "#Recherche",
           "#Information"
@@ -1597,7 +1597,7 @@ window.REGISTRY = [
     "icon": "dt-brain-circuit",
     "iconStyle": null,
     "title": "ia-pedia",
-    "desc": "Simplifie les articles de Wikipédia à ton niveau et répond à tes questions.",
+    "desc": "Simplifie les articles de Wikipédia à ton niveau et réponds à tes questions.",
     "tags": [
       "#Wikipédia",
       "#Recherche",
@@ -1635,7 +1635,7 @@ window.REGISTRY = [
     "icon": "book",
     "iconStyle": null,
     "title": "Le Dico des Ados",
-    "desc": "Un dictionnaire libre et collaboratif pour chercher et enrichir des définitions.",
+    "desc": "Cherche des définitions et enrichis un dictionnaire libre et collaboratif.",
     "tags": [
       "#Recherche",
       "#Français"
@@ -1653,7 +1653,7 @@ window.REGISTRY = [
     "i18n": {
       "de": {
         "title": "Le Dico des Ados",
-        "desc": "Freies und kollaboratives Wörterbuch zum Nachschlagen und Erweitern von Definitionen.",
+        "desc": "Schlage Definitionen nach und erweitere ein freies, kollaboratives Wörterbuch.",
         "tags": [
           "#Recherche",
           "#Sprache"
@@ -1671,7 +1671,7 @@ window.REGISTRY = [
     "icon": "block-quote",
     "iconStyle": null,
     "title": "Scratch",
-    "desc": "Une plateforme pour créer des histoires interactives, des jeux et des animations.",
+    "desc": "Crée des histoires interactives, des jeux et des animations en programmant.",
     "tags": [
       "#Code",
       "#Création"
@@ -1689,7 +1689,7 @@ window.REGISTRY = [
     "i18n": {
       "de": {
         "title": "Scratch",
-        "desc": "Plattform zum Erstellen interaktiver Geschichten, Spiele und Animationen.",
+        "desc": "Erstelle interaktive Geschichten, Spiele und Animationen durch Programmieren.",
         "tags": [
           "#Programmieren",
           "#Kreativität"
@@ -1708,7 +1708,7 @@ window.REGISTRY = [
     "icon": "sparkles",
     "iconStyle": null,
     "title": "Totem",
-    "desc": "Un test ludique pour aiguiser son esprit critique face aux pièges du web.",
+    "desc": "Aiguise ton esprit critique face aux pièges du web grâce à un test ludique.",
     "tags": [
       "#EspritCritique",
       "#ÉducationAuxMédias",
@@ -1729,7 +1729,7 @@ window.REGISTRY = [
       "de": {
         "title": "Totem",
         "href": "https://guillaumetschupp.com/outils/totem/app.html#de",
-        "desc": "Ein spielerischer Test zur Schärfung des kritischen Denkens im Web.",
+        "desc": "Schärfe dein kritisches Denken gegenüber den Fallen im Web mit einem spielerischen Test.",
         "tags": [
           "#KritischesDenken",
           "#Medienbildung",
