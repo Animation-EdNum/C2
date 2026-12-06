@@ -2035,6 +2035,9 @@
             let customAudioFileName = '';
 
             function openTimerDB() {
+                if (typeof indexedDB === 'undefined') {
+                    return Promise.resolve(null);
+                }
                 return new Promise((resolve, reject) => {
                     const req = indexedDB.open(IDB_NAME, 1);
                     req.onupgradeneeded = (e) => {
@@ -2051,6 +2054,9 @@
             async function saveCustomSoundToDB(name, mimeType, arrayBuffer) {
                 try {
                     const db = await openTimerDB();
+                    if (!db) {
+                        return;
+                    }
                     return new Promise((resolve, reject) => {
                         const tx = db.transaction(IDB_STORE, 'readwrite');
                         const store = tx.objectStore(IDB_STORE);
@@ -2066,6 +2072,9 @@
             async function getCustomSoundFromDB() {
                 try {
                     const db = await openTimerDB();
+                    if (!db) {
+                        return null;
+                    }
                     return new Promise((resolve, reject) => {
                         const tx = db.transaction(IDB_STORE, 'readonly');
                         const store = tx.objectStore(IDB_STORE);
@@ -2082,6 +2091,9 @@
             async function deleteCustomSoundFromDB() {
                 try {
                     const db = await openTimerDB();
+                    if (!db) {
+                        return;
+                    }
                     return new Promise((resolve, reject) => {
                         const tx = db.transaction(IDB_STORE, 'readwrite');
                         const store = tx.objectStore(IDB_STORE);

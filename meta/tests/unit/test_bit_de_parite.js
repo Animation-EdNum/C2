@@ -115,3 +115,11 @@ test('bit_de_parite.html - grid sizes, parity calculation, detect mode & reset',
         assert.ok(errCell.classList.contains('data'), 'Corrupted intersection must be a data cell');
     });
 });
+
+test('bit_de_parite.html - uses shared handleStreakCelebration from confetti.js without local duplicate', () => {
+    assert.strictEqual(
+        /function\s+handleStreakCelebration\b/.test(htmlSrc),
+        false,
+        'bit_de_parite.html must not define a local handleStreakCelebration function'
+    );
+});

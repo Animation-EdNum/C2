@@ -60,7 +60,7 @@
         }
 
         // Période de grâce : appliquer la mise à jour silencieusement dans les 30s après chargement
-        // (permet de télécharger les 79 assets du pré-cache sans être coupé par un timer trop court)
+        // (permet de télécharger les assets du socle partagé et des webapps de production sans être coupé par un timer trop court)
         let justLoaded = true;
         const loadTimer = setTimeout(() => {
             justLoaded = false;

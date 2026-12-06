@@ -440,3 +440,39 @@ test('sw.js - Pre-cache Manifest Exclusions and On-Demand Caching', async (t) =>
         assert.strictEqual(offlineResponse.body, 'XLSX_VENDOR_PAYLOAD', 'Cached xlsx.full.min.js should be served offline');
     });
 });
+
+test('active webapps - all 35/35 webapps include pwa.js', () => {
+    const repoRoot = path.resolve(__dirname, '..', '..', '..');
+    const stubRelativePath = 'alpha/webapps/teacher/anonymiseur.html';
+
+    function collectHtmlFiles(dirPath, outList) {
+        const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+        for (const entry of entries) {
+            const fullPath = path.join(dirPath, entry.name);
+            if (entry.isDirectory()) {
+                collectHtmlFiles(fullPath, outList);
+            } else if (entry.isFile() && entry.name.endsWith('.html')) {
+                const relPath = path.relative(repoRoot, fullPath).replace(/\\/g, '/');
+                if (relPath !== stubRelativePath) {
+                    outList.push({ relPath, fullPath });
+                }
+            }
+        }
+    }
+
+    const activeWebapps = [];
+    collectHtmlFiles(path.join(repoRoot, 'webapps'), activeWebapps);
+    collectHtmlFiles(path.join(repoRoot, 'alpha', 'webapps'), activeWebapps);
+
+    assert.strictEqual(activeWebapps.length, 35, `Expected 35 active webapps, found ${activeWebapps.length}`);
+
+    const missing = [];
+    for (const app of activeWebapps) {
+        const html = fs.readFileSync(app.fullPath, 'utf-8');
+        if (!/<script\s+[^>]*src=["'][^"']*assets\/js\/pwa\.js["']/.test(html)) {
+            missing.push(app.relPath);
+        }
+    }
+
+    assert.deepStrictEqual(missing, [], `Active webapps missing pwa.js: ${missing.join(', ')}`);
+});

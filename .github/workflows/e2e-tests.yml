@@ -24,6 +24,7 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
+      # Keep build:sw (not check:sw) to avoid a race condition with sw-sync.yml on push: main (commit b638912)
       - name: Build and synchronize Service Worker Manifest
         run: npm run build:sw
 
@@ -102,7 +103,7 @@ jobs:
   # ── Basic & Resources ──────────────────────────────────────────────────────
   test-basic:
     name: "Basic & Resources"
-    needs: changes
+    needs: [changes, smoke-test]
     if: needs.changes.outputs.basic == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -110,9 +111,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'meta/tests/e2e/requirements.txt'
       - name: Install dependencies
         run: |
-          pip install pytest-playwright playwright
+          pip install -r meta/tests/e2e/requirements.txt
           playwright install chromium
       - name: Start HTTP server
         run: python -m http.server 8000 &
@@ -124,7 +127,7 @@ jobs:
   # ── Scores ─────────────────────────────────────────────────────────────────
   test-scores:
     name: "Scores"
-    needs: changes
+    needs: [changes, smoke-test]
     if: needs.changes.outputs.scores == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -132,9 +135,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'meta/tests/e2e/requirements.txt'
       - name: Install dependencies
         run: |
-          pip install pytest-playwright playwright
+          pip install -r meta/tests/e2e/requirements.txt
           playwright install chromium
       - name: Start HTTP server
         run: python -m http.server 8000 &
@@ -146,7 +151,7 @@ jobs:
   # ── Automate Simulator ─────────────────────────────────────────────────────
   test-automate:
     name: "Automate Simulator"
-    needs: changes
+    needs: [changes, smoke-test]
     if: needs.changes.outputs.automate == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -154,9 +159,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'meta/tests/e2e/requirements.txt'
       - name: Install dependencies
         run: |
-          pip install pytest-playwright playwright
+          pip install -r meta/tests/e2e/requirements.txt
           playwright install chromium
       - name: Start HTTP server
         run: python -m http.server 8000 &
@@ -168,7 +175,7 @@ jobs:
   # ── Webapps Binaire ────────────────────────────────────────────────────────
   test-webapps-binaire:
     name: "Webapps Binaire"
-    needs: changes
+    needs: [changes, smoke-test]
     if: needs.changes.outputs.webapps_binaire == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -176,9 +183,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'meta/tests/e2e/requirements.txt'
       - name: Install dependencies
         run: |
-          pip install pytest-playwright playwright
+          pip install -r meta/tests/e2e/requirements.txt
           playwright install chromium
       - name: Start HTTP server
         run: python -m http.server 8000 &
@@ -190,7 +199,7 @@ jobs:
   # ── Webapps Logic ──────────────────────────────────────────────────────────
   test-webapps-logic:
     name: "Webapps Logic"
-    needs: changes
+    needs: [changes, smoke-test]
     if: needs.changes.outputs.webapps_logic == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -198,9 +207,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'meta/tests/e2e/requirements.txt'
       - name: Install dependencies
         run: |
-          pip install pytest-playwright playwright
+          pip install -r meta/tests/e2e/requirements.txt
           playwright install chromium
       - name: Start HTTP server
         run: python -m http.server 8000 &
@@ -209,10 +220,10 @@ jobs:
       - name: Run tests
         run: python -m pytest meta/tests/e2e/test_bit_de_parite.py meta/tests/e2e/test_routage_reseau.py -v
 
-  # ── Alpha Webapps (pixels_binaires, pixel_studio_rvb, etc.) ───────────────
+  # ── Alpha Webapps (coffre_fort, apprendre_pseudocode, etc.) ────────────────
   test-alpha-webapps:
     name: "Alpha Webapps"
-    needs: changes
+    needs: [changes, smoke-test]
     if: needs.changes.outputs.alpha_webapps == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -220,9 +231,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'meta/tests/e2e/requirements.txt'
       - name: Install dependencies
         run: |
-          pip install pytest-playwright playwright
+          pip install -r meta/tests/e2e/requirements.txt
           playwright install chromium
       - name: Start HTTP server
         run: python -m http.server 8000 &

@@ -152,3 +152,30 @@ test('url-params noHome=1 removes home buttons from DOM', async (t) => {
         assert.notStrictEqual(window.document.querySelector('.header-back-btn'), null, 'header-back-btn should remain in DOM');
     });
 });
+
+test('share modal test link button uses noopener,noreferrer', () => {
+    const window = setupDOM(`
+        <div class="settings-dropdown-content"></div>
+    `, 'http://localhost/');
+
+    const event = window.document.createEvent('Event');
+    event.initEvent('DOMContentLoaded', true, true);
+    window.document.dispatchEvent(event);
+
+    const btnTestLink = window.document.getElementById('btn-test-link');
+    const urlInput = window.document.getElementById('share-url-input');
+    assert.ok(btnTestLink, 'btn-test-link should exist in injected modal');
+    assert.ok(urlInput, 'share-url-input should exist in injected modal');
+
+    const openCalls = [];
+    window.open = (...args) => {
+        openCalls.push(args);
+        return null;
+    };
+
+    urlInput.value = 'http://localhost/?noHome=1';
+    btnTestLink.click();
+
+    assert.strictEqual(openCalls.length, 1);
+    assert.deepStrictEqual(openCalls[0], ['http://localhost/?noHome=1', '_blank', 'noopener,noreferrer']);
+});

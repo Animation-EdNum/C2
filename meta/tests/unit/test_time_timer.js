@@ -598,4 +598,32 @@ test('time_timer.html - Rainbow customization, concentric disk & smiling cloud m
             engine.setCompensation(false);
         }
     });
+
+    await t.test('15. Absent indexedDB does not emit IDB console errors on init or reset', async () => {
+        const originalConsoleError = console.error;
+        const idbErrors = [];
+        console.error = (...args) => {
+            const msg = args.map(String).join(' ');
+            if (msg.includes('IDB')) {
+                idbErrors.push(msg);
+            }
+            originalConsoleError.apply(console, args);
+        };
+
+        let localWindow;
+        try {
+            localWindow = setupTimeTimerDOM();
+            assert.strictEqual(typeof localWindow.indexedDB, 'undefined');
+            if (typeof localWindow.__onResetApp === 'function') {
+                localWindow.__onResetApp();
+            }
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            assert.deepStrictEqual(idbErrors, [], 'No IDB errors should be logged when indexedDB is undefined');
+        } finally {
+            console.error = originalConsoleError;
+            if (localWindow) {
+                localWindow.close();
+            }
+        }
+    });
 });

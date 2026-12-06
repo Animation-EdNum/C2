@@ -1095,7 +1095,7 @@ function initShareModal() {
 
     if (btnTestLink && urlInput) {
         btnTestLink.addEventListener('click', () => {
-            window.open(urlInput.value, '_blank');
+            window.open(urlInput.value, '_blank', 'noopener,noreferrer');
         });
     }
 

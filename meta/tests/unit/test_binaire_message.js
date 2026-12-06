@@ -115,3 +115,11 @@ test('binaire_message.html - binary encoding, validated decoding, double-submit 
         assert.strictEqual(scoreCalls.success[0].mistakes, 1, 'Encode mistakes count (1) must be forwarded to addSuccess');
     });
 });
+
+test('binaire_message.html - uses shared handleStreakCelebration from confetti.js without local duplicate', () => {
+    assert.strictEqual(
+        /function\s+handleStreakCelebration\b/.test(htmlSrc),
+        false,
+        'binaire_message.html must not define a local handleStreakCelebration function'
+    );
+});
