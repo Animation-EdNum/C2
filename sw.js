@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
  * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
-const CACHE_NAME = 'ednum-93ee4153';
+const CACHE_NAME = 'ednum-cc61dd5b';
 const ASSETS = [
     './',
     './index.html',
@@ -11,6 +11,7 @@ const ASSETS = [
     './confidentialite.html',
     './cgu.html',
     './assets/apple-touch-icon.png',
+    './assets/css/anonymiseur.css',
     './assets/css/automate.css',
     './assets/css/base.css',
     './assets/css/binaire_codage.css',
@@ -24,7 +25,9 @@ const ASSETS = [
     './assets/css/generateur_mot_de_passe.css',
     './assets/css/legal.css',
     './assets/css/routage_reseau.css',
+    './assets/css/sim_dyslexie.css',
     './assets/css/teacher.css',
+    './assets/css/time_timer.css',
     './assets/css/tokens.css',
     './assets/css/utilities.css',
     './assets/favicon.svg',
@@ -39,6 +42,7 @@ const ASSETS = [
     './assets/icon-512.png',
     './assets/img/mats/city.webp',
     './assets/img/mats/valais.webp',
+    './assets/js/anonymiseur.js',
     './assets/js/audio.js',
     './assets/js/automate/automate-engine.js',
     './assets/js/automate/automate-main.js',
@@ -57,7 +61,9 @@ const ASSETS = [
     './assets/js/registry.js',
     './assets/js/roster-import.js',
     './assets/js/scores.js',
+    './assets/js/sim_dyslexie.js',
     './assets/js/theme.js',
+    './assets/js/time_timer.js',
     './assets/js/toast.js',
     './assets/js/url-params.js',
     './assets/js/vendor/html2canvas.min.js',

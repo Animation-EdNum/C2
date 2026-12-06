@@ -7,13 +7,18 @@ const fs = require('fs');
 const path = require('path');
 
 const htmlPath = path.resolve(__dirname, '../../../webapps/teacher/sim_dyslexie.html');
+const cssPath = path.resolve(__dirname, '../../../assets/css/sim_dyslexie.css');
+const jsPath = path.resolve(__dirname, '../../../assets/js/sim_dyslexie.js');
+const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+const cssContent = fs.readFileSync(cssPath, 'utf8');
+const jsContent = fs.readFileSync(jsPath, 'utf8');
 
 function setupDOM() {
-    const htmlContent = fs.readFileSync(htmlPath, 'utf8');
     const dom = new JSDOM(htmlContent, {
         runScripts: 'dangerously',
         url: 'http://localhost/'
     });
+    dom.window.eval(jsContent);
     return dom.window;
 }
 
@@ -231,10 +236,11 @@ test('sim_dyslexie.html - Adaptateur & simulateur DYS (Valdois, fluence, pastel,
         assert.ok(html.includes('class="graph-'), 'Des balises de graphèmes doivent être générées');
         assert.ok(html.includes('class="silent-letter"'), 'Des balises de lettres muettes doivent être générées');
 
-        const styleText = window.document.querySelector('style').textContent;
-        assert.ok(styleText.includes('.silent-letter'), 'La classe .silent-letter doit être stylisée');
-        assert.ok(styleText.includes('.font-century-gothic'), 'La classe .font-century-gothic doit être définie');
-        assert.ok(styleText.includes('.font-opendyslexic'), 'La classe .font-opendyslexic doit être définie');
+        const cssLink = window.document.querySelector('link[href="../../assets/css/sim_dyslexie.css"]');
+        assert.ok(cssLink, 'La feuille de style sim_dyslexie.css doit être liée');
+        assert.ok(cssContent.includes('.silent-letter'), 'La classe .silent-letter doit être stylisée');
+        assert.ok(cssContent.includes('.font-century-gothic'), 'La classe .font-century-gothic doit être définie');
+        assert.ok(cssContent.includes('.font-opendyslexic'), 'La classe .font-opendyslexic doit être définie');
     });
 
     await t.test('Option Mode Focus retirée du DOM', () => {
@@ -374,10 +380,9 @@ test('sim_dyslexie.html - Adaptateur & simulateur DYS (Valdois, fluence, pastel,
     });
 
     await t.test('Polices locales OpenDyslexic et Didact Gothic déclarées sans CDN externe', () => {
-        const styleText = window.document.querySelector('style').textContent;
-        assert.ok(styleText.includes("font-family: 'OpenDyslexic'"), '@font-face OpenDyslexic doit être déclaré');
-        assert.ok(styleText.includes("font-family: 'Didact Gothic'"), '@font-face Didact Gothic doit être déclaré');
-        assert.ok(!/https?:\/\/fonts\.(googleapis|gstatic)|cdn\./i.test(styleText), 'Aucun CDN externe ne doit être utilisé pour les polices');
+        assert.ok(cssContent.includes("font-family: 'OpenDyslexic'"), '@font-face OpenDyslexic doit être déclaré');
+        assert.ok(cssContent.includes("font-family: 'Didact Gothic'"), '@font-face Didact Gothic doit être déclaré');
+        assert.ok(!/https?:\/\/fonts\.(googleapis|gstatic)|cdn\./i.test(cssContent), 'Aucun CDN externe ne doit être utilisé pour les polices');
 
         const fontFiles = [
             'opendyslexic-latin-400-normal.woff2',
@@ -386,7 +391,7 @@ test('sim_dyslexie.html - Adaptateur & simulateur DYS (Valdois, fluence, pastel,
             'didact-gothic-latin-400-normal.woff2'
         ];
         for (const f of fontFiles) {
-            assert.ok(styleText.includes(`../../assets/fonts/${f}`), `La feuille CSS doit référencer ../../assets/fonts/${f}`);
+            assert.ok(cssContent.includes(`../fonts/${f}`), `La feuille CSS doit référencer ../fonts/${f}`);
             assert.ok(fs.existsSync(path.resolve(__dirname, '../../../assets/fonts', f)), `Le fichier local assets/fonts/${f} doit exister`);
         }
     });

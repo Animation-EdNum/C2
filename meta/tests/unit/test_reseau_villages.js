@@ -57,7 +57,6 @@ test('reseau_villages.html - Algorithmic and Interactive Engine (JSDOM)', async 
     // Create a mock DOM environment
     const dom = new JSDOM(htmlContent, {
         runScripts: 'dangerously',
-        resources: 'usable',
         url: 'http://localhost/alpha/webapps/reseau_villages.html'
     });
 

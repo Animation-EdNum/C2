@@ -366,7 +366,7 @@ test('i18n.js - Dictionary completeness and zero-duplicate audit across entire r
         'alpha/webapps/generateur_legendes.html',
         'alpha/webapps/simulateur_reseau_dns.html',
         'alpha/webapps/teacher/anonymiseur.html',
-        ...walkFiles('webapps'), ...walkFiles('assets/js')
+        ...walkFiles('webapps'), ...walkFiles('assets/js'), ...walkFiles('alpha/assets/js')
     ].filter(f => fs.existsSync(f) && !f.endsWith('de.js') && !f.endsWith('i18n.js'));
 
     const VALID_NAMESPACES = new Set([

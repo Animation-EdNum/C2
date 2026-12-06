@@ -10,6 +10,7 @@ const { JSDOM } = require('jsdom');
 const themeSrc = fs.readFileSync(path.resolve(__dirname, '../../../assets/js/theme.js'), 'utf8');
 const i18nSrc = fs.readFileSync(path.resolve(__dirname, '../../../assets/js/i18n.js'), 'utf8');
 const deSrc = fs.readFileSync(path.resolve(__dirname, '../../../assets/js/i18n/de.js'), 'utf8');
+const appSrc = fs.readFileSync(path.resolve(__dirname, '../../../alpha/assets/js/crediter_image.js'), 'utf8');
 
 function setupDOM(url = 'http://localhost/alpha/webapps/crediter_image.html') {
     const htmlPath = path.resolve(__dirname, '../../../alpha/webapps/crediter_image.html');
@@ -26,6 +27,7 @@ function setupDOM(url = 'http://localhost/alpha/webapps/crediter_image.html') {
             window.eval(deSrc);
         }
     });
+    dom.window.eval(appSrc);
     dom.window.eval(themeSrc);
     dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
     return dom.window;

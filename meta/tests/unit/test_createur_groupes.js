@@ -10,6 +10,8 @@ const RosterImport = require('../../../assets/js/roster-import.js');
 
 const htmlPath = path.resolve(__dirname, '../../../alpha/webapps/teacher/createur_groupes.html');
 const htmlSrc = fs.readFileSync(htmlPath, 'utf-8');
+const jsPath = path.resolve(__dirname, '../../../alpha/assets/js/createur_groupes.js');
+const jsSrc = fs.readFileSync(jsPath, 'utf-8');
 
 function setupDOM() {
     const dom = new JSDOM(htmlSrc, {
@@ -26,6 +28,7 @@ function setupDOM() {
             writeText: async () => Promise.resolve()
         };
     }
+    dom.window.eval(jsSrc);
 
     return new Promise(resolve => {
         setTimeout(() => {

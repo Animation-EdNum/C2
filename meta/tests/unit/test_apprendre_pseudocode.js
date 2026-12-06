@@ -6,6 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 
+const appSrc = fs.readFileSync(path.resolve(__dirname, '../../../alpha/assets/js/apprendre_pseudocode.js'), 'utf8');
+
 function setupApprendrePseudocodeDOM() {
     const htmlPath = path.resolve(__dirname, '../../../alpha/webapps/apprendre_pseudocode.html');
     const html = fs.readFileSync(htmlPath, 'utf8');
@@ -33,6 +35,7 @@ function setupApprendrePseudocodeDOM() {
             };
         }
     });
+    dom.window.eval(appSrc);
     return new Promise(resolve => {
         dom.window.addEventListener('load', () => setTimeout(() => resolve({ window: dom.window, calls }), 20));
         setTimeout(() => resolve({ window: dom.window, calls }), 150);

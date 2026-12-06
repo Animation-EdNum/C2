@@ -47,3 +47,4 @@
 - **[2026-11-28]** [Memory] Consolidated `meta/memory` (archived Q2-Q3 event log, refreshed portfolio counts, removed stale counters).
 - **[2026-12-02]** [Promotion/Teacher] Promoted Anonymiseur (`webapps/teacher/anonymiseur.html`) to production with full Swiss Standard German (`de-CH`) i18n, updated user guide (`MODE_EMPLOI_ANONYMISEUR.md`), and kept a query/hash-preserving redirect at `alpha/webapps/teacher/anonymiseur.html`.
 - **[2026-12-05]** [Audit/i18n/PWA] Localized `coffre_fort.html` to `de-CH` (35/35 bilingual webapps), excluded `xlsx.full.min.js` from initial SW pre-cache, and fixed P1 CI/npm/DNS audit findings.
+- **[2026-12-06]** [Audit/P1-P3] Completed P1-P3 audit remediation: eliminated all JS `innerHTML`/`insertAdjacentHTML`/`onclick` sinks, aligned HTTP headers & CI, completed 35/35 E2E & `de-CH` registry, modularized 6 HTML monoliths, deduplicated `roster-import`/streak, synced docs & SPDX, and compressed screenshots (-71.7%).

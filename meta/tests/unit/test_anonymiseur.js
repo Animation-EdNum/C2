@@ -6,9 +6,12 @@ const { JSDOM } = require('jsdom');
 const fs = require('fs');
 const path = require('path');
 const XLSX = require('../../../assets/js/vendor/xlsx.full.min.js');
+const RosterImport = require('../../../assets/js/roster-import.js');
 
 const htmlPath = path.resolve(__dirname, '../../../webapps/teacher/anonymiseur.html');
 const htmlSrc = fs.readFileSync(htmlPath, 'utf-8');
+const anonymiseurJsPath = path.resolve(__dirname, '../../../assets/js/anonymiseur.js');
+const anonymiseurJsSrc = fs.readFileSync(anonymiseurJsPath, 'utf-8');
 
 function setupDOM() {
     const dom = new JSDOM(htmlSrc, {
@@ -17,8 +20,10 @@ function setupDOM() {
     });
 
     dom.window.XLSX = XLSX;
+    dom.window.RosterImport = RosterImport;
     dom.window.URL.createObjectURL = () => 'blob:mock-download-url';
     dom.window.URL.revokeObjectURL = () => {};
+    dom.window.eval(anonymiseurJsSrc);
 
     return new Promise(resolve => {
         setTimeout(() => {
