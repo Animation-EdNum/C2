@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
 window.REGISTRY = [
   {
     "id": "app-machine-trier",
@@ -107,6 +109,17 @@ window.REGISTRY = [
       "#Données"
     ],
     "ref": "DÉ>CODAGE 3-4 · Scénario 1",
+    "i18n": {
+      "de": {
+        "title": "Digitaler Datentresor",
+        "desc": "Lerne, deine persönlichen Daten zu schützen und Geheimnisse zu erkennen.",
+        "tags": [
+          "#Sicherheit",
+          "#Privatsphäre",
+          "#Daten"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "3-4H",
@@ -175,6 +188,18 @@ window.REGISTRY = [
       "#Boucles"
     ],
     "ref": "DÉ>CODAGE 3-4 · Recettes algorithmiques",
+    "i18n": {
+      "de": {
+        "title": "Rezeptfabrik",
+        "desc": "Programmiere Chef Bot, um Pizzas mit Sequenzen, Bedingungen und Schleifen zu backen.",
+        "tags": [
+          "#Algorithmen",
+          "#Sequenz",
+          "#Bedingungen",
+          "#Schleifen"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "3-5H",
@@ -233,6 +258,16 @@ window.REGISTRY = [
       "#Tri"
     ],
     "ref": "DÉ>CODAGE 5-6 · Alpha",
+    "i18n": {
+      "de": {
+        "title": "Sortiernetzwerk",
+        "desc": "Verstehe, wie Computer Zahlen effizient sortieren.",
+        "tags": [
+          "#Algorithmen",
+          "#Sortieren"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "5-6H",
@@ -329,6 +364,18 @@ window.REGISTRY = [
       "#Monnaie"
     ],
     "ref": "DÉ>CODAGE 5-8 · Algorithmes gloutons",
+    "i18n": {
+      "de": {
+        "title": "Rückgeld-Algorithmus",
+        "desc": "Entdecke den Greedy-Algorithmus mit Schweizer Geld und die Fallen fantastischer Münzsysteme.",
+        "tags": [
+          "#Algorithmen",
+          "#Greedy",
+          "#Optimierung",
+          "#Geld"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "5-8H",
@@ -354,6 +401,18 @@ window.REGISTRY = [
       "#Phishing"
     ],
     "ref": "PER Éducation numérique · Médias & vérification",
+    "i18n": {
+      "de": {
+        "title": "Fake-News-Jäger",
+        "desc": "Untersuche gefälschte Websites unter der Lupe und entlarve Falschmeldungen, Clickbait, KI-Bilder und Phishing.",
+        "tags": [
+          "#Medienbildung",
+          "#KritischesDenken",
+          "#FakeNews",
+          "#Phishing"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "6H-10CO",
@@ -598,6 +657,17 @@ window.REGISTRY = [
       "#Maths"
     ],
     "ref": "DÉ>CODAGE 7-8 · Alpha",
+    "i18n": {
+      "de": {
+        "title": "Zauberkompressor",
+        "desc": "Entdecke, wie sich die Dateigrösse eines Bildes mit RLE-Kompression verringern lässt.",
+        "tags": [
+          "#Codierung",
+          "#Binär",
+          "#Mathematik"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "7-8H",
@@ -622,6 +692,17 @@ window.REGISTRY = [
       "#Classification"
     ],
     "ref": "DÉ>CODAGE 7-8 · Alpha",
+    "i18n": {
+      "de": {
+        "title": "Neuronen-Trainer",
+        "desc": "Trainiere eine KI beim Sortieren von Früchten und entdecke algorithmische Verzerrungen.",
+        "tags": [
+          "#Künstliche Intelligenz",
+          "#Bias",
+          "#Klassifikation"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "7-8H",
@@ -727,6 +808,18 @@ window.REGISTRY = [
       "#Optimisation"
     ],
     "ref": "DÉ>CODAGE 7-8 & Cycle 3 · Graphes et réseaux",
+    "i18n": {
+      "de": {
+        "title": "Dörfernetzwerk",
+        "desc": "Verbinde Walliser Dörfer zu minimalen Kosten ohne unnötige Schleifen mithilfe des Kruskal-Spannbaums.",
+        "tags": [
+          "#Graphen",
+          "#Spannbaum",
+          "#Kruskal",
+          "#Optimierung"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "7-8H",
@@ -830,6 +923,18 @@ window.REGISTRY = [
       "#Polarisation"
     ],
     "ref": "PER Éducation numérique · Algorithmes de recommandation",
+    "i18n": {
+      "de": {
+        "title": "Filterblase",
+        "desc": "Simuliere den Empfehlungsalgorithmus eines sozialen Netzwerks und beobachte die Entstehung einer Filterblase.",
+        "tags": [
+          "#Algorithmen",
+          "#SozialeNetzwerke",
+          "#Filterblase",
+          "#Polarisierung"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "8H-10CO",
@@ -854,6 +959,17 @@ window.REGISTRY = [
       "#Maths"
     ],
     "ref": "Connected 3 · 2C | Un programme adéquat",
+    "i18n": {
+      "de": {
+        "title": "Pseudocode",
+        "desc": "Lerne Schritt für Schritt, deine ersten Algorithmen zu schreiben.",
+        "tags": [
+          "#Algorithmen",
+          "#Programmieren",
+          "#Mathematik"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "9CO",
@@ -879,6 +995,18 @@ window.REGISTRY = [
       "#Circuits"
     ],
     "ref": "Cycle 3 (9-10CO) · Systèmes numériques & logique",
+    "i18n": {
+      "de": {
+        "title": "Logikgatter-Atelier",
+        "desc": "Baue boolesche Schaltungen (AND, OR, NOT, XOR) und entdecke den binären Halbaddierer.",
+        "tags": [
+          "#BoolescheLogik",
+          "#Logikgatter",
+          "#Binär",
+          "#Schaltungen"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "9-10CO",
@@ -1157,6 +1285,19 @@ window.REGISTRY = [
       "#Différenciation"
     ],
     "ref": "Alpha · Outils enseignant·e·s",
+    "i18n": {
+      "de": {
+        "title": "Gruppenersteller",
+        "desc": "Stellen Sie im Handumdrehen ausgewogene Gruppen und Zweierteams für Ihre Klasse zusammen (Parität, Affinitäten, Trennungsregeln, Druckvorlagen).",
+        "tags": [
+          "#Werkzeug",
+          "#Klassenführung",
+          "#Gruppen",
+          "#Teams",
+          "#Differenzierung"
+        ]
+      }
+    },
     "badges": [
       {
         "text": "Gestion de classe",

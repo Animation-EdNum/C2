@@ -183,6 +183,12 @@ function renderC1Card(app) {
             </a>`;
 }
 
+function setPortalGridHtml(container, html) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    container.replaceChildren(...doc.body.childNodes);
+}
+
 window.renderPortal = function(mode) {
     const registry = loadRegistry();
 
@@ -223,27 +229,27 @@ window.renderPortal = function(mode) {
 
         if (studentActivitiesContainer) {
             const apps = registry.filter(a => a.inIndex && a.category === 'students_activities');
-            studentActivitiesContainer['innerHTML'] = apps.map(renderIndexCard).join('');
+            setPortalGridHtml(studentActivitiesContainer, apps.map(renderIndexCard).join(''));
         }
         if (studentExternalContainer) {
             const apps = registry.filter(a => a.inIndex && a.category === 'students_external');
-            studentExternalContainer['innerHTML'] = apps.map(renderExternalCard).join('');
+            setPortalGridHtml(studentExternalContainer, apps.map(renderExternalCard).join(''));
         }
         if (studentUtilitiesContainer) {
             const apps = registry.filter(a => a.inIndex && a.category === 'students_utilities');
-            studentUtilitiesContainer['innerHTML'] = apps.map(renderExternalCard).join('');
+            setPortalGridHtml(studentUtilitiesContainer, apps.map(renderExternalCard).join(''));
         }
         if (teacherToolsContainer) {
             const apps = registry.filter(a => a.inIndex && a.category === 'teachers_tools');
-            teacherToolsContainer['innerHTML'] = apps.map(renderIndexCard).join('');
+            setPortalGridHtml(teacherToolsContainer, apps.map(renderIndexCard).join(''));
         }
         if (teacherExternalContainer) {
             const apps = registry.filter(a => a.inIndex && a.category === 'teachers_external');
-            teacherExternalContainer['innerHTML'] = apps.map(renderIndexCard).join('');
+            setPortalGridHtml(teacherExternalContainer, apps.map(renderIndexCard).join(''));
         }
         if (teacherUtilitiesContainer) {
             const apps = registry.filter(a => a.inIndex && a.category === 'teachers_utilities');
-            teacherUtilitiesContainer['innerHTML'] = apps.map(renderIndexCard).join('');
+            setPortalGridHtml(teacherUtilitiesContainer, apps.map(renderIndexCard).join(''));
         }
 
         window.fa?.createIcons?.();
@@ -257,7 +263,7 @@ window.renderPortal = function(mode) {
         const grid = document.querySelector('main .grid');
         if (grid) {
             const apps = registry.filter(a => a.inC1);
-            grid['innerHTML'] = apps.map(renderC1Card).join('');
+            setPortalGridHtml(grid, apps.map(renderC1Card).join(''));
         }
 
         window.fa?.createIcons?.();

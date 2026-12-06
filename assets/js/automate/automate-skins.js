@@ -156,31 +156,31 @@ const AT_SVGS = {
 window.addEventListener('DOMContentLoaded', () => {
     const padFwd = document.getElementById('pad-fwd');
     if (padFwd) {
-        padFwd['innerHTML'] = AT_SVGS.forward;
+        _replaceWithParsedHtml(padFwd, AT_SVGS.forward);
     }
     const padBwd = document.getElementById('pad-bwd');
     if (padBwd) {
-        padBwd['innerHTML'] = AT_SVGS.backward;
+        _replaceWithParsedHtml(padBwd, AT_SVGS.backward);
     }
     const padLeft = document.getElementById('pad-left');
     if (padLeft) {
-        padLeft['innerHTML'] = AT_SVGS.left;
+        _replaceWithParsedHtml(padLeft, AT_SVGS.left);
     }
     const padRight = document.getElementById('pad-right');
     if (padRight) {
-        padRight['innerHTML'] = AT_SVGS.right;
+        _replaceWithParsedHtml(padRight, AT_SVGS.right);
     }
 
     const legendContainer = document.getElementById('legend-container');
     if (legendContainer) {
-        legendContainer['innerHTML'] = `
+        _replaceWithParsedHtml(legendContainer, `
         <div class="legend-item"><div class="legend-dot fwd">${AT_SVGS.forward}</div> Avancer</div>
         <div class="legend-item"><div class="legend-dot bwd">${AT_SVGS.backward}</div> Reculer</div>
         <div class="legend-item"><div class="legend-dot left">${AT_SVGS.left}</div> Gauche 90°</div>
         <div class="legend-item"><div class="legend-dot right">${AT_SVGS.right}</div> Droite 90°</div>
         <div class="legend-item"><div class="legend-dot go" style="font-size: 10px; font-weight: bold;">GO</div> Démarrer</div>
         <div class="legend-item"><div class="legend-dot clear" style="font-size: 10px; font-weight: bold;">X</div> Effacer</div>
-    `;
+    `);
     }
 });
 
@@ -266,7 +266,7 @@ function closeMatsModal() {
 
 function renderMatsGrid() {
     const container = document.getElementById('mats-list-container');
-    container['innerHTML'] = MAT_KEYS.filter(matId => matId !== 'none' && matId !== 'custom').map(matId => {
+    const matsHtml = MAT_KEYS.filter(matId => matId !== 'none' && matId !== 'custom').map(matId => {
         const config = MAT_CONFIG[matId];
         const isActive = activeMat === matId;
 
@@ -285,7 +285,6 @@ function renderMatsGrid() {
                     </div>
                 `;
     }).join('');
-    window.fa?.createIcons?.();
 
     // Prepend the custom upload at the beginning
     const customConfig = MAT_CONFIG['custom'];
@@ -298,7 +297,7 @@ function renderMatsGrid() {
                     <div class="skin-item-info">
                         <div class="skin-item-name">${customConfig.name}</div>
                         <div class="skin-item-desc">${customConfig.desc}</div>
-                        <div style="display: flex; gap: 10px; align-items: center; margin-top: 10px;" onclick="event.stopPropagation()">
+                        <div class="custom-mat-upload-controls" style="display: flex; gap: 10px; align-items: center; margin-top: 10px;">
                             <label for="customMatUpload" class="btn btn-outline btn-small"
                                 style="cursor: pointer; flex-grow: 1; text-align: center; font-size: 0.85em; padding: 4px 8px;">
                                 <i data-fa="arrow-up-from-square" style="width: 14px; height: 14px; margin-right: 5px; vertical-align: middle;"></i>
@@ -310,7 +309,13 @@ function renderMatsGrid() {
                     </div>
                 </div>
             `;
-    container['innerHTML'] = customHtml + container['innerHTML'];
+    _replaceWithParsedHtml(container, customHtml + matsHtml);
+    const uploadControls = container.querySelector('.custom-mat-upload-controls');
+    if (uploadControls) {
+        uploadControls.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+    }
     window.fa?.createIcons?.();
 
     // Re-bind the upload listener here since the DOM is recreated
@@ -553,7 +558,7 @@ const PREVIEW_VOLCANO_TRANSFORM_REGEX = /<g transform="scale\(1\.4\) translate\(
 
 function renderSkinsList() {
     const container = document.getElementById('skins-list-container');
-    container['innerHTML'] = Object.keys(SKIN_CONFIG).filter(id => {
+    const skinsHtml = Object.keys(SKIN_CONFIG).filter(id => {
         const config = SKIN_CONFIG[id];
         return !config.hidden || unlockedSkins.includes(id);
     }).map(skinId => {
@@ -586,6 +591,7 @@ function renderSkinsList() {
                     </div>
                 `;
     }).join('');
+    _replaceWithParsedHtml(container, skinsHtml);
     window.fa?.createIcons?.();
 }
 

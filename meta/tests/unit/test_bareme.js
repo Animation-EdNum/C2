@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
 /**
  * @file test_bareme.js
  * @description Unit & DOM integration tests for the grading scale generator (bareme.html).

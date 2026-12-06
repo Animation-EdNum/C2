@@ -301,20 +301,42 @@ const ScoreManager = {
         if (!popup) {
             const promptIntro = t('scores.adaptive_prompt_prefix', 'Tu as réussi ce niveau 3 fois du premier coup. Veux-tu essayer le niveau ');
             const promptSuffix = t('scores.adaptive_prompt_suffix', ' ?');
-            const popupHtml = `
-                <div id="adaptive-difficulty-popup" class="ui-modal-overlay z-top" aria-hidden="true" role="dialog">
-                    <div class="ui-modal-content ui-modal-prompt">
-                        <h2>${t('scores.adaptive_title', '🌟 Niveau maîtrisé !')}</h2>
-                        <p>${promptIntro}<strong><span id="adaptive-next-label"></span></strong>${promptSuffix}</p>
-                        <div class="ui-modal-prompt-actions">
-                            <button id="btn-adaptive-yes" class="btn btn-new">${t('scores.adaptive_yes', 'Oui, allons-y !')}</button>
-                            <button id="btn-adaptive-no" class="btn btn-outline-error">${t('scores.adaptive_no', 'Non, je reste ici')}</button>
-                        </div>
-                    </div>
-                </div>
-            `;
-            document.body.insertAdjacentHTML('beforeend', popupHtml);
-            popup = document.getElementById('adaptive-difficulty-popup');
+            popup = document.createElement('div');
+            popup.id = 'adaptive-difficulty-popup';
+            popup.className = 'ui-modal-overlay z-top';
+            popup.setAttribute('aria-hidden', 'true');
+            popup.setAttribute('role', 'dialog');
+
+            const content = document.createElement('div');
+            content.className = 'ui-modal-content ui-modal-prompt';
+
+            const titleEl = document.createElement('h2');
+            titleEl.textContent = t('scores.adaptive_title', '🌟 Niveau maîtrisé !');
+
+            const pEl = document.createElement('p');
+            const strongEl = document.createElement('strong');
+            const nextSpan = document.createElement('span');
+            nextSpan.id = 'adaptive-next-label';
+            strongEl.appendChild(nextSpan);
+            pEl.append(document.createTextNode(promptIntro), strongEl, document.createTextNode(promptSuffix));
+
+            const actionsEl = document.createElement('div');
+            actionsEl.className = 'ui-modal-prompt-actions';
+
+            const btnYesEl = document.createElement('button');
+            btnYesEl.id = 'btn-adaptive-yes';
+            btnYesEl.className = 'btn btn-new';
+            btnYesEl.textContent = t('scores.adaptive_yes', 'Oui, allons-y !');
+
+            const btnNoEl = document.createElement('button');
+            btnNoEl.id = 'btn-adaptive-no';
+            btnNoEl.className = 'btn btn-outline-error';
+            btnNoEl.textContent = t('scores.adaptive_no', 'Non, je reste ici');
+
+            actionsEl.append(btnYesEl, btnNoEl);
+            content.append(titleEl, pEl, actionsEl);
+            popup.appendChild(content);
+            document.body.appendChild(popup);
 
             document.getElementById('btn-adaptive-no').addEventListener('click', () => {
                 this.isAdaptivePopupOpen = false;
@@ -417,7 +439,11 @@ const ScoreManager = {
                 </div>
             </div>
         `;
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(modalHtml, 'text/html');
+        while (doc.body.firstChild) {
+            document.body.appendChild(doc.body.firstChild);
+        }
 
         // Attacher les gestionnaires d'événements pour la conformité CSP (pas de onclick inline)
         const closeBtn = document.getElementById('btn-close-score-modal');

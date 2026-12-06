@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
 const test = require('node:test');
 const assert = require('node:assert');
 const { JSDOM } = require('jsdom');

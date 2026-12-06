@@ -680,7 +680,11 @@ function initShareModal() {
 
     let modalOverlay = document.getElementById('share-modal-overlay');
     if (!modalOverlay) {
-        document.body.insertAdjacentHTML('beforeend', modalHTML);
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(modalHTML, 'text/html');
+        while (doc.body.firstChild) {
+            document.body.appendChild(doc.body.firstChild);
+        }
         modalOverlay = document.getElementById('share-modal-overlay');
     }
     window.fa?.createIcons?.();

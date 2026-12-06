@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
 /**
  * @file test_grue.js
  * @description Unit and level progression tests for Jeu de la grue (webapps/jeu_de_la_grue.html).

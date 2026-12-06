@@ -30,3 +30,13 @@ RedirectMatch 404 /\.env
     RewriteEngine On
     RewriteRule ^apple-touch-icon-precomposed\.png$ apple-touch-icon.png [L]
 </IfModule>
+
+# En-têtes de sécurité globaux (harmonisés avec _headers)
+<IfModule mod_headers.c>
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: data:;"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>

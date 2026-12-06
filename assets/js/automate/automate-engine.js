@@ -1,6 +1,23 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
  * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
 
+function _parseTrustedFragment(htmlStr) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlStr, 'text/html');
+    const frag = document.createDocumentFragment();
+    while (doc.body.firstChild) {
+        frag.appendChild(doc.body.firstChild);
+    }
+    return frag;
+}
+
+function _replaceWithParsedHtml(el, htmlStr) {
+    if (!el || typeof htmlStr !== 'string') {
+        return;
+    }
+    el.replaceChildren(_parseTrustedFragment(htmlStr));
+}
+
 function _setHtmlSafely(el, htmlStr) {
     if (!el || typeof htmlStr !== 'string') return;
     if (typeof DOMPurify !== 'undefined') {
@@ -872,18 +889,26 @@ function renderProgram() {
     strip.replaceChildren();
 
     if (simState.program.length === 0) {
-        strip.insertAdjacentHTML('beforeend', '<div class="empty-program">Ajoute des commandes avec les boutons ou le clavier…</div>');
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'empty-program';
+        emptyDiv.textContent = 'Ajoute des commandes avec les boutons ou le clavier…';
+        strip.appendChild(emptyDiv);
         if (toggleBtn) {
             strip.appendChild(toggleBtn);
         }
         return;
     }
 
-    const cmdsHtml = simState.program.map((cmd, i) => {
+    simState.program.forEach((cmd, i) => {
         const cls = cmd === 'forward' ? 'fwd' : cmd === 'backward' ? 'bwd' : cmd;
-        return `<div class="program-cmd ${cls}" tabindex="0" data-index="${i}" title="Cliquer pour supprimer">${AT_SVGS[cmd]}</div>`;
-    }).join('');
-    strip.insertAdjacentHTML('beforeend', cmdsHtml);
+        const cmdEl = document.createElement('div');
+        cmdEl.className = `program-cmd ${cls}`;
+        cmdEl.setAttribute('tabindex', '0');
+        cmdEl.dataset.index = i;
+        cmdEl.setAttribute('title', 'Cliquer pour supprimer');
+        cmdEl.appendChild(_parseTrustedFragment(AT_SVGS[cmd]));
+        strip.appendChild(cmdEl);
+    });
 
     if (toggleBtn) {
         strip.appendChild(toggleBtn);
@@ -1057,7 +1082,7 @@ function collectCellContent() {
                 if (emptyEnd) emptyEnd.style.display = 'none';
                 const el = document.createElement('div');
                 el.className = 'end-item';
-                el['innerHTML'] = cell.innerHTML.trim();
+                el.replaceChildren(...Array.from(cell.childNodes).map(n => n.cloneNode(true)));
                 if (endContent) endContent.appendChild(el);
 
                 if (typeof collectMode !== 'undefined' && collectMode) {
@@ -1742,7 +1767,7 @@ function newDrawChallenge() {
         instructionHTML += `<div style="font-size: 0.9em; margin-top: 5px; color: var(--text-muted);"><i data-fa="eye-slash" style="width: 16px; height: 16px; vertical-align: middle;"></i> ${noHelp}</div>`;
     }
 
-    document.getElementById('draw-instruction')['innerHTML'] = instructionHTML;
+    _replaceWithParsedHtml(document.getElementById('draw-instruction'), instructionHTML);
     window.fa?.createIcons?.();
 
     buildGrid('draw-grid', GRID_ROWS, GRID_COLS, []); // No obstacles in draw mode yet
@@ -1950,23 +1975,29 @@ async function runDrawProgram() {
 
 function renderDrawProgram() {
     const strip = document.getElementById('draw-program');
+    strip.replaceChildren();
     if (drawState.program.length === 0) {
-        strip['innerHTML'] = '<div class="empty-program">Ajoute des commandes...</div>';
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'empty-program';
+        emptyDiv.textContent = 'Ajoute des commandes...';
+        strip.appendChild(emptyDiv);
     } else {
-        strip['innerHTML'] = drawState.program.map((cmd, i) => {
+        drawState.program.forEach((cmd, i) => {
             const cls = cmd === 'forward' ? 'fwd' : cmd === 'backward' ? 'bwd' : cmd;
-            return `<div class="program-cmd ${cls}" data-index="${i}">${AT_SVGS[cmd]}</div>`;
-        }).join('');
-
-        // Add delete listeners
-        strip.querySelectorAll('.program-cmd').forEach(cmdEl => {
+            const cmdEl = document.createElement('div');
+            cmdEl.className = `program-cmd ${cls}`;
+            cmdEl.dataset.index = i;
+            cmdEl.appendChild(_parseTrustedFragment(AT_SVGS[cmd]));
             cmdEl.addEventListener('click', (e) => {
-                if (drawState.locked || drawState.isAnimating) return;
+                if (drawState.locked || drawState.isAnimating) {
+                    return;
+                }
                 const idx = parseInt(e.currentTarget.dataset.index);
                 drawState.program.splice(idx, 1);
                 playSound('click');
                 renderDrawProgram();
             });
+            strip.appendChild(cmdEl);
         });
     }
 }
@@ -1993,7 +2024,7 @@ function newReadChallenge() {
 
     readState.program = [...chal.correct];
     readState.bugIndex = -1;
-    document.getElementById('read-instruction')['innerHTML'] = (window.I18N ? window.I18N.t('simulateur_automate.instruction_read', "Où va s'arrêter l'automate ? <strong>Clique sur la case finale.</strong>") : "Où va s'arrêter l'automate ? <strong>Clique sur la case finale.</strong>");
+    _replaceWithParsedHtml(document.getElementById('read-instruction'), (window.I18N ? window.I18N.t('simulateur_automate.instruction_read', "Où va s'arrêter l'automate ? <strong>Clique sur la case finale.</strong>") : "Où va s'arrêter l'automate ? <strong>Clique sur la case finale.</strong>"));
 
     buildGrid('read-grid', GRID_ROWS, GRID_COLS, chal.obstacles);
     renderRobot('read-grid', 'read-robot', chal.startR, chal.startC, chal.startD);
@@ -2007,10 +2038,15 @@ function newReadChallenge() {
 
 function renderReadProgram() {
     const strip = document.getElementById('read-program');
-    strip['innerHTML'] = readState.program.map((cmd, i) => {
+    strip.replaceChildren();
+    readState.program.forEach((cmd, i) => {
         const cls = cmd === 'forward' ? 'fwd' : cmd === 'backward' ? 'bwd' : cmd;
-        return `<div class="program-cmd read-only-cmd ${cls}" data-index="${i}">${AT_SVGS[cmd]}</div>`;
-    }).join('');
+        const cmdEl = document.createElement('div');
+        cmdEl.className = `program-cmd read-only-cmd ${cls}`;
+        cmdEl.dataset.index = i;
+        cmdEl.appendChild(_parseTrustedFragment(AT_SVGS[cmd]));
+        strip.appendChild(cmdEl);
+    });
 }
 
 async function handleReadGridClick(r, c) {
@@ -2140,14 +2176,34 @@ function newChallenge() {
 window.newChallenge = newChallenge;
 
 function renderChallengeOptions() {
-    const container = document.getElementById('chal-options'); const labels = ['A', 'B', 'C'];
-    container['innerHTML'] = chalState.options.map((opt, i) => {
-        const cmds = opt.cmds.map(cmd => {
+    const container = document.getElementById('chal-options');
+    const labels = ['A', 'B', 'C'];
+    container.replaceChildren();
+    chalState.options.forEach((opt, i) => {
+        const optEl = document.createElement('div');
+        optEl.className = 'challenge-option';
+        optEl.dataset.idx = i;
+        optEl.setAttribute('tabindex', '0');
+        optEl.dataset.index = i;
+
+        const labelEl = document.createElement('span');
+        labelEl.className = 'option-label';
+        labelEl.textContent = labels[i];
+
+        const cmdsEl = document.createElement('div');
+        cmdsEl.className = 'option-cmds';
+        opt.cmds.forEach(cmd => {
             const cls = cmd === 'forward' ? 'fwd' : cmd === 'backward' ? 'bwd' : cmd;
-            return `<div class="mini-cmd ${cls}">${AT_SVGS[cmd]}</div>`;
-        }).join('');
-        return `<div class="challenge-option" data-idx="${i}" tabindex="0" data-index="${i}"><span class="option-label">${labels[i]}</span><div class="option-cmds">${cmds}</div></div>`;
-    }).join('');
+            const miniEl = document.createElement('div');
+            miniEl.className = `mini-cmd ${cls}`;
+            miniEl.appendChild(_parseTrustedFragment(AT_SVGS[cmd]));
+            cmdsEl.appendChild(miniEl);
+        });
+
+        optEl.appendChild(labelEl);
+        optEl.appendChild(cmdsEl);
+        container.appendChild(optEl);
+    });
 }
 
 async function pickOption(idx) {
@@ -2387,7 +2443,7 @@ function buildGrid(containerId, rows, cols, obstacles = []) {
                 cell.classList.add('obstacle');
                 const obs = SKIN_CONFIG[activeSkin].obstacle;
                 if (obs.includes('<svg') || obs.includes('<i')) {
-                    cell['innerHTML'] = obs;
+                    _replaceWithParsedHtml(cell, obs);
                 } else {
                     cell.dataset.obstacle = obs;
                 }
@@ -2398,7 +2454,12 @@ function buildGrid(containerId, rows, cols, obstacles = []) {
                 if (index < content.length) {
                     const span = document.createElement('span');
                     span.className = 'mat-content';
-                    span['innerHTML'] = content[index];
+                    const cellContent = content[index];
+                    if (typeof cellContent === 'string' && cellContent.includes('<')) {
+                        _replaceWithParsedHtml(span, cellContent);
+                    } else {
+                        span.textContent = cellContent;
+                    }
                     cell.appendChild(span);
                 }
             }
@@ -2419,8 +2480,10 @@ function placeOverlay(containerId, overlayId, row, col, content, extraClass, ari
         ov = document.createElement('div'); ov.id = overlayId; ov.className = extraClass || '';
     }
     if (content !== null) {
-        if (content.startsWith('<')) {
-            ov['innerHTML'] = content;
+        if (typeof content === 'string' && content.startsWith('<')) {
+            _replaceWithParsedHtml(ov, content);
+        } else if (content instanceof Node) {
+            ov.replaceChildren(content);
         } else {
             ov.innerText = content;
         }
@@ -2609,12 +2672,40 @@ function renderRobot(containerId, overlayId, row, col, dirIndex) {
             renderedRobotSvgCache[cacheKey] = svg;
         }
 
-        let bubbleHtml = '';
+        const robotBody = document.createElement('div');
+        robotBody.className = 'robot-body';
+        robotBody.style.transform = `rotate(${deg}deg)`;
+        robotBody.appendChild(_parseTrustedFragment(svg));
+
         if (window.skinUnlockBubbleState && window.skinUnlockBubbleState.active) {
-            bubbleHtml = `<div class="skin-speech-bubble-wrapper" style="position: absolute; top: 50%; left: 50%; width: 0; height: 0; overflow: visible; transform: rotate(-${deg}deg); z-index: 1000;"><div class="skin-speech-bubble" style="top: 0; left: 0; transform: translate(-50%, calc(-100% - 40px));" onclick="handleSpeechBubbleClick(event)"><div class="skin-speech-bubble-text">${window.skinUnlockBubbleState.text}</div></div></div>`;
+            const wrapper = document.createElement('div');
+            wrapper.className = 'skin-speech-bubble-wrapper';
+            wrapper.style.position = 'absolute';
+            wrapper.style.top = '50%';
+            wrapper.style.left = '50%';
+            wrapper.style.width = '0';
+            wrapper.style.height = '0';
+            wrapper.style.overflow = 'visible';
+            wrapper.style.transform = `rotate(-${deg}deg)`;
+            wrapper.style.zIndex = '1000';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'skin-speech-bubble';
+            bubble.style.top = '0';
+            bubble.style.left = '0';
+            bubble.style.transform = 'translate(-50%, calc(-100% - 40px))';
+            bubble.addEventListener('click', handleSpeechBubbleClick);
+
+            const textDiv = document.createElement('div');
+            textDiv.className = 'skin-speech-bubble-text';
+            textDiv.textContent = window.skinUnlockBubbleState.text;
+
+            bubble.appendChild(textDiv);
+            wrapper.appendChild(bubble);
+            robotBody.appendChild(wrapper);
         }
-        const html = `<div class="robot-body" style="transform:rotate(${deg}deg)">${svg}${bubbleHtml}</div>`;
-        placeOverlay(containerId, overlayId, row, col, html, 'robot-overlay', ariaMsg);
+
+        placeOverlay(containerId, overlayId, row, col, robotBody, 'robot-overlay', ariaMsg);
         document.getElementById(overlayId).dataset.skin = activeSkin;
     } else {
         placeOverlay(containerId, overlayId, row, col, null, 'robot-overlay', ariaMsg);

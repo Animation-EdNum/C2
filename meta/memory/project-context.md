@@ -23,13 +23,13 @@
 ## 3. Core Architectural Constraints
 - **100% Offline-First (PWA):** Zero external CDN dependencies. All assets (fonts, icons, audio, scripts) are locally hosted under `assets/`.
 - **Vanilla Stack:** Pure HTML5, JavaScript (ES6+), and CSS. No UI frameworks (React, Vue, Tailwind) allowed.
-- **Internationalization (i18n):** Zero-CORS, synchronous runtime translation engine (`assets/js/i18n.js` + `assets/js/i18n/de.js`). Supports French and Swiss Standard German (de-CH: strict `ss`, no `ß`, Swiss pedagogical terms). Runs locally from `file://`.
+- **Internationalization (i18n):** Zero-CORS, synchronous runtime translation engine (`assets/js/i18n.js` + `assets/js/i18n/de.js`) covering 35/35 bilingual webapps (and both portals). Supports French and Swiss Standard German (de-CH: strict `ss`, no `ß`, Swiss pedagogical terms). Runs locally from `file://`.
 - **Service Worker (`sw.js`):** Caches the application for complete offline usage. Automatically generated via `meta/scripts/generate-sw-manifest.js` (or `npm run build:sw`) and verified via `npm run check:sw`.
-- **Persistence:** Synchronous client-side `localStorage` exclusively.
+- **Persistence:** Synchronous client-side `localStorage` exclusively across the suite, with a single `IndexedDB` exception in `webapps/teacher/time_timer.html` for storing custom local ringtone audio files.
 - **Attribution & Licensing:** AGPL-3.0. Every app features the standardized attribution footer linking to AP EdNum, HEP-VS and `merci.html`.
 
 ## 4. Current Status & Active Focus
 - **Active Focus:** Suite-wide comprehensive audit, multi-device classroom UX (TBI, tablets, mobile, desktop), offline PWA reliability, and icon/registry compliance.
-- **Production Portfolio:** 13 production student webapps (including Machine à chiffrer, Simulateur de téléchargement, Calculatrice binaire), 7 production teacher webapps (including Anonymiseur with legacy alpha URL redirect), 14 alpha student webapps, and 1 active alpha teacher tool (35 webapps total).
+- **Production Portfolio:** 13 production student webapps (including Machine à chiffrer, Simulateur de téléchargement, Calculatrice binaire), 7 production teacher webapps (including Anonymiseur with legacy alpha URL redirect), 14 alpha student webapps, and 1 active alpha teacher tool (35/35 bilingual webapps total).
 - **Portal & Accessibility:** Segmented detailed/compact view mode switcher (`c2_portal_view_mode`), persistent view preference, action-oriented descriptions, zero grid holes, and responsive multi-screen layout.
 - **Offline Reliability & Quality:** Service Worker cache manifest managed via `npm run build:sw` / `npm run check:sw`, automated unit test suite via `npm run test:unit`, and custom FontAwesome Pro subset compiled in `assets/js/fa-subset.js`.

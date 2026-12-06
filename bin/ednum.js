@@ -11,7 +11,6 @@
 const http = require('node:http');
 const fs   = require('node:fs');
 const path = require('node:path');
-const url  = require('node:url');
 
 // ─── Configuration ────────────────────────────────────────────────────────────
 const PORT    = parseInt(process.env.PORT || '3000', 10);
@@ -78,7 +77,7 @@ const server = http.createServer((req, res) => {
   }
 
   // Rate limiting check
-  const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
+  const ip = req.socket.remoteAddress || 'unknown';
   const isLoopback = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip === 'localhost';
   const maxRequests = isLoopback ? 5000 : RATE_LIMIT_MAX_REQUESTS;
   const currentCount = ipRequestCounts.get(ip) || 0;
@@ -94,18 +93,45 @@ const server = http.createServer((req, res) => {
   ipRequestCounts.set(ip, currentCount + 1);
 
   // Parse the request URL and resolve the file path
-  const parsedUrl = url.parse(req.url);
-  let pathname = parsedUrl.pathname || '';
+  const rawUrl = req.url || '/';
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(rawUrl, 'http://localhost');
+  } catch (e) {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.end('400 Bad Request');
+    return;
+  }
+
+  if (parsedUrl.hostname !== 'localhost' && parsedUrl.hostname !== '127.0.0.1') {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.end('400 Bad Request');
+    return;
+  }
+
+  const rawPath = rawUrl.split(/[?#]/)[0];
+  let decodedRawPath = rawPath;
+  try {
+    decodedRawPath = decodeURIComponent(rawPath);
+  } catch (e) {
+    // fallback to rawPath if decode fails
+  }
+
+  let pathname = parsedUrl.pathname || '/';
   try {
     pathname = decodeURIComponent(pathname);
   } catch (e) {
     // fallback to original pathname if decode fails
   }
 
+  const rawFilePath = path.resolve(path.join(ROOT, decodedRawPath));
   let filePath = path.resolve(path.join(ROOT, pathname));
 
-  // Prevent directory traversal outside ROOT
-  if (filePath !== ROOT && !filePath.startsWith(SECURE_ROOT)) {
+  // Prevent directory traversal outside ROOT (including dot-segments normalized by WHATWG URL)
+  if (
+    (rawFilePath !== ROOT && !rawFilePath.startsWith(SECURE_ROOT)) ||
+    (filePath !== ROOT && !filePath.startsWith(SECURE_ROOT))
+  ) {
     res.writeHead(403);
     res.end('403 Forbidden');
     return;

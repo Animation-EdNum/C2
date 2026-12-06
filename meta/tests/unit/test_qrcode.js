@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
 /**
  * @file test_qrcode.js
  * @description Unit & DOM integration tests for the QR Code generator (qrcode.html).

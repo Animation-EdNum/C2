@@ -21,8 +21,9 @@ This document records code conventions, reusable hooks, and established project 
   <footer class="no-print">...</footer>
   <canvas id="confetti-canvas"></canvas>
   ```
-- **Teacher Tools Header Return:** In all teacher webapps (`webapps/teacher/*` and `alpha/webapps/teacher/*`), the header back button must explicitly link back to the teacher portal section:
+- **Teacher Tools Header Return:** In all teacher webapps (`webapps/teacher/*` and `alpha/webapps/teacher/*`), the header back button must explicitly link back to the teacher portal section (`../../index.html#teachers` for `webapps/teacher/*`, `../../../index.html#teachers` for `alpha/webapps/teacher/*`):
   ```html
+  <!-- Use ../../../index.html#teachers for alpha/webapps/teacher/* -->
   <a href="../../index.html#teachers" class="header-back-btn" title="Retour à l'espace enseignant·e·s" aria-label="Retour à l'espace enseignant·e·s"><i data-fa="arrow-left"></i></a>
   <div class="header-icon" aria-hidden="true"><i data-fa="nom-icone"></i></div>
   ```
@@ -32,7 +33,7 @@ This document records code conventions, reusable hooks, and established project 
     ```html
     <footer class="no-print">
         <p>
-            <span data-i18n="common.footer.app_designed_by">Application conçue par Vivian Epiney de l'</span><a href="https://www.hepvs.ch/fr/prestations-de-services/animation-pedagogique-12811/" target="_blank" rel="noopener noreferrer">AP EdNum, HEP-VS</a> <span data-i18n="common.footer.with">avec</span> <a href="../merci.html" style="text-decoration: none; color: #ef4444;" title="Remerciements" data-i18n-attr="title:common.footer.merci_title"><i data-fa="heart"></i></a> <span data-i18n="common.footer.and_neurons">et quelques neurones artificiels</span>
+            <span data-i18n="common.footer.app_designed_by">Webapp conçue par Vivian Epiney de l'</span><a href="https://www.hepvs.ch/fr/prestations-de-services/animation-pedagogique-12811/" target="_blank" rel="noopener noreferrer">AP EdNum, HEP-VS</a> <span data-i18n="common.footer.with">avec</span> <a href="../merci.html" style="text-decoration: none; color: #ef4444;" title="Remerciements" data-i18n-attr="title:common.footer.merci_title"><i data-fa="heart"></i></a> <span data-i18n="common.footer.and_neurons">et quelques neurones artificiels</span>
             <br>
             <span style="font-size: 0.9em; opacity: 0.85;">
                 <a href="https://github.com/Animation-EdNum/C2" target="_blank" rel="noopener noreferrer" data-i18n="common.footer.free_code">Code 100% libre</a>
@@ -71,7 +72,7 @@ This document records code conventions, reusable hooks, and established project 
   ```
 - **Mobile Input Auto-Zoom Prevention:** Form controls on mobile must have `font-size: 16px` (or `1rem`) to prevent iOS Safari from auto-zooming on focus. Minimum touch target size is 44×44px.
 - **Custom Tooltips:** Never use native `title` on interactive buttons. Use `data-tooltip="Texte"` with CSS-animated tooltips.
-- **TBI Projection Mode:** Classroom whiteboard mode toggles `.tbi-projection` on the root container, hiding configuration panels and enforcing container overflow safeguards (`overflow: hidden` / `overflow-y: auto`) to prevent viewport clipping.
+- **TBI Projection Mode:** Classroom whiteboard mode toggles `body.projection` on `<body>`, hiding configuration panels and enforcing container overflow safeguards (`overflow: hidden` / `overflow-y: auto`) to prevent viewport clipping.
 - **Compact Cards for External Links:** Render external links in portals using `.card.card-compact` inside `.grid.grid-compact`, displaying title, badges, and external icon arrow without descriptions or tags.
 - **Portal View Mode Switcher CSS:** Under `.grid.compact-view`, card tags (`.tags`) and curriculum references (`.card-ref`) are hidden (`display: none`), cards use horizontal header layout, and padding is reduced to save vertical space.
 - **Portal Badge Classification (`PROF_BADGES` in `portal.js`):** Thematic, discipline, and pedagogical tool badges (*Évaluation*, *Gestion de classe*, *Animation*, *Outil*, *Exercices*, etc.) must be registered in `PROF_BADGES` to receive `.badge.prof` (high-contrast off-white pill with slate text). School grade levels (e.g. *3-4H*, *7-8H*) default to `.badge` (rose/red pill).
@@ -107,10 +108,11 @@ This document records code conventions, reusable hooks, and established project 
 - **Keyboard Shortcut Safety:** Interactive keydown listeners must guard against modifier collisions and form input typing:
   ```javascript
   document.addEventListener('keydown', (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.repeat) { return; }
+      if (e.ctrlKey || e.metaKey || e.altKey) { return; }
       const tag = document.activeElement ? document.activeElement.tagName : '';
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
-      if (e.target && e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) { return; }
+      if (e.target && e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) { return; }
       // Trigger action
   });
   ```

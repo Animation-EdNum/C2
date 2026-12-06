@@ -170,7 +170,9 @@ window.setSpeedLevel = function (level) {
             if (btn) {
                 btn.setAttribute('title', 'Vitesse : Lent');
                 btn.setAttribute('data-tooltip', 'Vitesse : Lent');
-                btn['innerHTML'] = '<i data-fa="turtle"></i>';
+                const icon = document.createElement('i');
+                icon.setAttribute('data-fa', 'turtle');
+                btn.replaceChildren(icon);
                 window.fa?.createIcons?.(btn);
             }
         };
@@ -187,7 +189,9 @@ window.setSpeedLevel = function (level) {
             if (btn) {
                 btn.setAttribute('title', 'Vitesse : Rapide');
                 btn.setAttribute('data-tooltip', 'Vitesse : Rapide');
-                btn['innerHTML'] = '<i data-fa="rabbit-running"></i>';
+                const icon = document.createElement('i');
+                icon.setAttribute('data-fa', 'rabbit-running');
+                btn.replaceChildren(icon);
                 window.fa?.createIcons?.(btn);
             }
         };
@@ -280,20 +284,39 @@ function showTimePopup(tab) {
 
     let popup = document.getElementById('time-popup');
     if (!popup) {
-        const popupHtml = `
-                    <div id="time-popup" class="ui-modal-overlay z-top" aria-hidden="true" role="dialog">
-                        <div class="ui-modal-content ui-modal-prompt">
-                            <h2 id="time-popup-title"></h2>
-                            <p id="time-popup-msg"></p>
-                            <div class="ui-modal-prompt-actions">
-                                <button id="btn-time-popup-yes" class="btn btn-new"></button>
-                                <button id="btn-time-popup-no" class="btn btn-outline-error"></button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-        document.body.insertAdjacentHTML('beforeend', popupHtml);
-        popup = document.getElementById('time-popup');
+        popup = document.createElement('div');
+        popup.id = 'time-popup';
+        popup.className = 'ui-modal-overlay z-top';
+        popup.setAttribute('aria-hidden', 'true');
+        popup.setAttribute('role', 'dialog');
+
+        const content = document.createElement('div');
+        content.className = 'ui-modal-content ui-modal-prompt';
+
+        const title = document.createElement('h2');
+        title.id = 'time-popup-title';
+
+        const msg = document.createElement('p');
+        msg.id = 'time-popup-msg';
+
+        const actions = document.createElement('div');
+        actions.className = 'ui-modal-prompt-actions';
+
+        const btnYesEl = document.createElement('button');
+        btnYesEl.id = 'btn-time-popup-yes';
+        btnYesEl.className = 'btn btn-new';
+
+        const btnNoEl = document.createElement('button');
+        btnNoEl.id = 'btn-time-popup-no';
+        btnNoEl.className = 'btn btn-outline-error';
+
+        actions.appendChild(btnYesEl);
+        actions.appendChild(btnNoEl);
+        content.appendChild(title);
+        content.appendChild(msg);
+        content.appendChild(actions);
+        popup.appendChild(content);
+        document.body.appendChild(popup);
     }
 
     const titleEl = document.getElementById('time-popup-title');

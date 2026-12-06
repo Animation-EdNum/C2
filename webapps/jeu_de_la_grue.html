@@ -1570,8 +1570,13 @@
                     isFlipped = true;
                 }
 
-                const iconStyle = isFlipped ? 'style="transform: rotate(180deg); display: inline-block;"' : '';
-                stepEl.innerHTML = `<i data-fa="${icon}" ${iconStyle}></i>`;
+                const stepIcon = document.createElement('i');
+                stepIcon.setAttribute('data-fa', icon);
+                if (isFlipped) {
+                    stepIcon.style.transform = 'rotate(180deg)';
+                    stepIcon.style.display = 'inline-block';
+                }
+                stepEl.replaceChildren(stepIcon);
                 programStrip.appendChild(stepEl);
             });
 
@@ -1581,7 +1586,12 @@
             const actionBtn = document.getElementById('btn-inst-action');
             if (actionBtn) {
                 const nextActionIcon = isHolding ? 'hand' : 'hand-fist';
-                actionBtn.innerHTML = `<i data-fa="${nextActionIcon}" style="transform: rotate(180deg); display: inline-block;" id="action-icon"></i>`;
+                const nextIconEl = document.createElement('i');
+                nextIconEl.setAttribute('data-fa', nextActionIcon);
+                nextIconEl.style.transform = 'rotate(180deg)';
+                nextIconEl.style.display = 'inline-block';
+                nextIconEl.id = 'action-icon';
+                actionBtn.replaceChildren(nextIconEl);
                 window.fa?.createIcons?.();
             }
 
@@ -1838,7 +1848,9 @@
                 const hint = document.createElement('div');
                 hint.className = 'grue-onboarding-hint';
                 const hintText = window.I18N ? window.I18N.t('jeu_de_la_grue.onboarding_hint', 'Clique pour ajouter une commande !') : 'Clique pour ajouter une commande !';
-                hint.innerHTML = `<i data-fa="hand-pointer"></i> ${hintText}`;
+                const hintIcon = document.createElement('i');
+                hintIcon.setAttribute('data-fa', 'hand-pointer');
+                hint.replaceChildren(hintIcon, document.createTextNode(' ' + hintText));
                 targetBtn.style.position = 'relative';
                 targetBtn.appendChild(hint);
                 window.fa?.createIcons?.();

@@ -97,3 +97,23 @@ def test_anonymiseur_reset(page: Page):
     expect(page.locator(".c2-toast")).to_be_visible()
 
 
+def test_roue_de_la_chance_loads_cleanly(page: Page):
+    page_errors = []
+    console_errors = []
+    page.on("pageerror", lambda err: page_errors.append(str(err)))
+    page.on(
+        "console",
+        lambda msg: console_errors.append(msg.text) if msg.type == "error" else None,
+    )
+
+    response = page.goto("http://localhost:8000/webapps/teacher/roue_de_la_chance.html")
+    assert response is not None
+    assert response.status == 200
+
+    expect(page).to_have_title(re.compile("Roue de la chance", re.IGNORECASE))
+    expect(page.locator("#wheelCanvas")).to_be_visible()
+    expect(page.locator("#wheelTicker")).to_be_visible()
+    assert page_errors == [], f"Unexpected pageerror: {page_errors}"
+    assert console_errors == [], f"Unexpected console errors: {console_errors}"
+
+
