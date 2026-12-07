@@ -1616,7 +1616,7 @@ window.REGISTRY = [
     "i18n": {
       "de": {
         "title": "ia-pedia",
-        "desc": "Vereinfacht Wikipedia-Artikel für deine Schulstufe und beantwortet Fragen.",
+        "desc": "Vereinfache Wikipedia-Artikel für deine Schulstufe und beantworte deine Fragen.",
         "tags": [
           "#Wikipedia",
           "#Recherche",
