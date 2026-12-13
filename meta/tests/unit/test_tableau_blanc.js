@@ -321,4 +321,100 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         assert.strictEqual(restoredArrow.lineRouting, 'curved');
         assert.deepStrictEqual(Array.from(restoredArrow.curveOffset), [15, -45]);
     });
+
+    await t.test('9. Port-normal elbow routing respects entry/exit faces (right->top, right->right, backtracking)', () => {
+        const parsePolyPts = (svg) => {
+            const matches = Array.from(svg.matchAll(/<polyline points="([^"]+)"/g));
+            assert.ok(matches.length >= 2, 'Expected connector polyline + arrowhead polyline in SVG');
+            const bodyPts = matches[0][1].trim().split(/\s+/).map(s => s.split(',').map(Number));
+            const headPts = matches[1][1].trim().split(/\s+/).map(s => s.split(',').map(Number));
+            return { bodyPts, headPts };
+        };
+
+        // Case 1: right -> top (Box B down-right of Box A) -> 3-point L-bend arriving downward
+        engine.clearPage();
+        const boxA = engine.addElement({ type: 'rect', x: 100, y: 120, width: 150, height: 80 });
+        const boxB = engine.addElement({ type: 'rect', x: 400, y: 260, width: 220, height: 140 });
+        const rtArrow = engine.addElement({
+            type: 'arrow',
+            x: boxA.x + boxA.width,
+            y: boxA.y + boxA.height / 2,
+            points: [[0, 0], [(boxB.x + boxB.width / 2) - (boxA.x + boxA.width), boxB.y - (boxA.y + boxA.height / 2)]],
+            startBinding: { elementId: boxA.id, side: 'right' },
+            endBinding: { elementId: boxB.id, side: 'top' },
+            lineRouting: 'elbow'
+        });
+        assert.ok(rtArrow);
+        const rt = parsePolyPts(engine.exportSVG());
+        assert.strictEqual(rt.bodyPts.length, 3, 'right->top L-bend must have 3 vertices');
+        assert.strictEqual(rt.bodyPts[1][0], boxB.x + boxB.width / 2, 'L corner X must align above target top center');
+        assert.strictEqual(rt.bodyPts[1][1], boxA.y + boxA.height / 2, 'L corner Y must exit horizontally from source right');
+        // Arrowhead wings must sit ABOVE the top border (pointing straight DOWN)
+        assert.ok(rt.headPts[0][1] < boxB.y && rt.headPts[2][1] < boxB.y, 'right->top arrowhead must point downward from above');
+
+        // Case 2: right -> right (Box B down-right of Box A) -> wraps outside right edge and arrives leftward
+        engine.clearPage();
+        const rA = engine.addElement({ type: 'rect', x: 100, y: 120, width: 150, height: 80 });
+        const rB = engine.addElement({ type: 'rect', x: 400, y: 260, width: 220, height: 140 });
+        const rrArrow = engine.addElement({
+            type: 'arrow',
+            x: rA.x + rA.width,
+            y: rA.y + rA.height / 2,
+            points: [[0, 0], [(rB.x + rB.width) - (rA.x + rA.width), (rB.y + rB.height / 2) - (rA.y + rA.height / 2)]],
+            startBinding: { elementId: rA.id, side: 'right' },
+            endBinding: { elementId: rB.id, side: 'right' },
+            lineRouting: 'elbow'
+        });
+        assert.ok(rrArrow);
+        const rr = parsePolyPts(engine.exportSVG());
+        assert.strictEqual(rr.bodyPts.length, 4, 'right->right must have 4 vertices');
+        assert.ok(rr.bodyPts[1][0] > rB.x + rB.width, 'bridge X must lie strictly outside right edge of Box B');
+        assert.ok(rr.bodyPts[2][0] > rB.x + rB.width, 'second bridge corner must stay outside Box B');
+        // Arrowhead wings must sit RIGHT of the right border (pointing LEFT)
+        assert.ok(rr.headPts[0][0] > rB.x + rB.width && rr.headPts[2][0] > rB.x + rB.width, 'right->right arrowhead must point leftward from right');
+
+        // Case 3: right -> left backtracking (target box to the left of source box) -> wraps cleanly around (> 4 pts)
+        engine.clearPage();
+        const bSrc = engine.addElement({ type: 'rect', x: 420, y: 140, width: 140, height: 80 });
+        const bDst = engine.addElement({ type: 'rect', x: 120, y: 260, width: 140, height: 80 });
+        engine.addElement({
+            type: 'arrow',
+            x: bSrc.x + bSrc.width,
+            y: bSrc.y + bSrc.height / 2,
+            points: [[0, 0], [bDst.x - (bSrc.x + bSrc.width), (bDst.y + bDst.height / 2) - (bSrc.y + bSrc.height / 2)]],
+            startBinding: { elementId: bSrc.id, side: 'right' },
+            endBinding: { elementId: bDst.id, side: 'left' },
+            lineRouting: 'elbow'
+        });
+        const rl = parsePolyPts(engine.exportSVG());
+        assert.ok(rl.bodyPts.length > 4, 'backtracking right->left must wrap around with >4 vertices');
+        assert.ok(rl.bodyPts[1][0] > bSrc.x + bSrc.width, 'must exit rightward first');
+        assert.ok(rl.bodyPts[rl.bodyPts.length - 2][0] < bDst.x, 'must approach left port from the left');
+        assert.ok(rl.headPts[0][0] < bDst.x && rl.headPts[2][0] < bDst.x, 'backtracking right->left arrowhead must point rightward');
+    });
+
+    await t.test('10. No laser pointer tool, eraser SVG icon, and distinct highlighter widths (Fin/Moyen/Epais)', () => {
+        assert.strictEqual(win.document.querySelector('[data-tool="laser"]'), null, 'Laser tool button must be removed');
+        const eraserSvg = win.document.querySelector('[data-tool="eraser"] svg');
+        assert.ok(eraserSvg, 'Eraser button must use an inline SVG icon');
+        assert.strictEqual(win.document.querySelector('[data-tool="eraser"] [data-fa="delete-left"]'), null);
+
+        engine.clearPage();
+        for (const [idx, val] of ['2', '4', '7'].entries()) {
+            engine.selectedIds.clear();
+            engine.setTool('highlighter');
+            engine.applyProperty('strokeWidth', val);
+            const hl = engine.addElement({
+                type: 'highlighter',
+                x: 100,
+                y: 120 + idx * 60,
+                points: [[0, 0], [180, 0]]
+            });
+            assert.strictEqual(hl.strokeWidth, Number(val), 'Highlighter must store selected width value');
+        }
+
+        const svg = engine.exportSVG();
+        const hlPaths = Array.from(svg.matchAll(/<path [^>]*stroke-opacity="0\.36"[^>]*>/g)).map(m => Number(m[0].match(/stroke-width="(\d+)"/)[1]));
+        assert.deepStrictEqual(hlPaths, [12, 22, 36], 'Highlighter rendered/SVG stroke widths must be distinctly 12, 22, 36');
+    });
 });

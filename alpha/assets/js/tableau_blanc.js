@@ -151,7 +151,7 @@
             y,
             angle: Number.isFinite(Number(raw.angle)) ? Number(raw.angle) : 0,
             strokeColor: typeof raw.strokeColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(raw.strokeColor) ? raw.strokeColor : '#1e293b',
-            strokeWidth: clamp(Number(raw.strokeWidth) || 2, 1, 28),
+            strokeWidth: clamp(Number(raw.strokeWidth) || 2, 1, 48),
             renderStyle: VALID_RENDER_STYLES.has(raw.renderStyle) ? raw.renderStyle : 'sketch',
             strokeDash: VALID_DASH_STYLES.has(raw.strokeDash) ? raw.strokeDash : 'solid',
             locked: Boolean(raw.locked),
@@ -357,7 +357,47 @@
         };
     }
 
-    function getConnectorGeometry(el) {
+    function getSideNormal(side) {
+        if (side === 'right') { return [1, 0]; }
+        if (side === 'left') { return [-1, 0]; }
+        if (side === 'bottom') { return [0, 1]; }
+        if (side === 'top') { return [0, -1]; }
+        return null;
+    }
+
+    function pruneOrthogonalPoints(pts) {
+        if (!Array.isArray(pts) || pts.length === 0) {
+            return [];
+        }
+        const deduped = [pts[0]];
+        for (let i = 1; i < pts.length; i++) {
+            const prev = deduped[deduped.length - 1];
+            if (Math.hypot(pts[i][0] - prev[0], pts[i][1] - prev[1]) >= 0.5) {
+                deduped.push(pts[i]);
+            }
+        }
+        if (deduped.length === 1 && pts.length >= 2) {
+            deduped.push(pts[pts.length - 1]);
+        }
+        if (deduped.length <= 2) {
+            return deduped;
+        }
+        const pruned = [deduped[0]];
+        for (let i = 1; i < deduped.length - 1; i++) {
+            const a = pruned[pruned.length - 1];
+            const b = deduped[i];
+            const c = deduped[i + 1];
+            const sameX = Math.abs(a[0] - b[0]) < 0.5 && Math.abs(b[0] - c[0]) < 0.5 && (b[1] - a[1]) * (c[1] - b[1]) >= 0;
+            const sameY = Math.abs(a[1] - b[1]) < 0.5 && Math.abs(b[1] - c[1]) < 0.5 && (b[0] - a[0]) * (c[0] - b[0]) >= 0;
+            if (!sameX && !sameY) {
+                pruned.push(b);
+            }
+        }
+        pruned.push(deduped[deduped.length - 1]);
+        return pruned;
+    }
+
+    function getConnectorGeometry(el, byId) {
         const x1 = el.x + el.points[0][0];
         const y1 = el.y + el.points[0][1];
         const x2 = el.x + el.points[1][0];
@@ -405,50 +445,307 @@
         }
 
         if (routing === 'elbow') {
+            const PAD = 32;
             const startSide = el.startBinding && el.startBinding.side;
             const endSide = el.endBinding && el.endBinding.side;
-            let orient;
-            if (startSide === 'left' || startSide === 'right') {
-                orient = 'horizontal';
-            } else if (startSide === 'top' || startSide === 'bottom') {
-                orient = 'vertical';
-            } else if (endSide === 'left' || endSide === 'right') {
-                orient = 'horizontal';
-            } else if (endSide === 'top' || endSide === 'bottom') {
-                orient = 'vertical';
-            } else {
-                orient = Math.abs(dx) >= Math.abs(dy) ? 'horizontal' : 'vertical';
+            const startShape = (el.startBinding && byId) ? byId.get(el.startBinding.elementId) : null;
+            const endShape = (el.endBinding && byId) ? byId.get(el.endBinding.elementId) : null;
+            const startRect = startShape ? getElementBounds(startShape) : null;
+            const endRect = endShape ? getElementBounds(endShape) : null;
+
+            let dir1 = getSideNormal(startSide);
+            let dir2 = getSideNormal(endSide);
+            if (!dir1 && !dir2) {
+                if (Math.abs(dx) >= Math.abs(dy)) {
+                    const s = dx >= 0 ? 1 : -1;
+                    dir1 = [s, 0];
+                    dir2 = [-s, 0];
+                } else {
+                    const s = dy >= 0 ? 1 : -1;
+                    dir1 = [0, s];
+                    dir2 = [0, -s];
+                }
+            } else if (dir1 && !dir2) {
+                dir2 = [-dir1[0], -dir1[1]];
+            } else if (!dir1 && dir2) {
+                if (dir2[0] === 0 && Math.abs(dx) > Math.abs(dy) * 0.4) {
+                    dir1 = [dx >= 0 ? 1 : -1, 0];
+                } else if (dir2[1] === 0 && Math.abs(dy) > Math.abs(dx) * 0.4) {
+                    dir1 = [0, dy >= 0 ? 1 : -1];
+                } else {
+                    dir1 = [-dir2[0], -dir2[1]];
+                }
             }
+
             const ox = Array.isArray(el.curveOffset) ? el.curveOffset[0] : 0;
             const oy = Array.isArray(el.curveOffset) ? el.curveOffset[1] : 0;
-            let elbowPoints;
-            let handleX;
-            let handleY;
-            if (orient === 'horizontal') {
-                if (Math.abs(dy) < 8 && Math.abs(oy) >= 8) {
-                    const bridgeY = y1 + oy;
-                    elbowPoints = [[x1, y1], [x1, bridgeY], [x2, bridgeY], [x2, y2]];
-                    handleX = midX;
-                    handleY = bridgeY;
-                } else {
-                    const bridgeX = midX + ox;
-                    elbowPoints = [[x1, y1], [bridgeX, y1], [bridgeX, y2], [x2, y2]];
+            const hasOffset = Math.hypot(ox, oy) >= 1;
+
+            let rawPts;
+            let handleX = midX;
+            let handleY = midY;
+            let baseHandleX = midX;
+            let baseHandleY = midY;
+
+            if (dir1[0] === dir2[0] && dir1[1] === dir2[1]) {
+                // Case A: Same-direction ports (e.g. right -> right, top -> top)
+                if (dir1[0] !== 0) {
+                    const sx = dir1[0];
+                    const baseX = sx > 0
+                        ? Math.max(x1, x2, startRect ? startRect.x + startRect.width : -Infinity, endRect ? endRect.x + endRect.width : -Infinity) + PAD
+                        : Math.min(x1, x2, startRect ? startRect.x : Infinity, endRect ? endRect.x : Infinity) - PAD;
+                    const bridgeX = baseX + ox;
+                    rawPts = [[x1, y1], [bridgeX, y1], [bridgeX, y2], [x2, y2]];
                     handleX = bridgeX;
                     handleY = midY;
+                    baseHandleX = baseX;
+                    baseHandleY = midY;
+                } else {
+                    const sy = dir1[1];
+                    const baseY = sy > 0
+                        ? Math.max(y1, y2, startRect ? startRect.y + startRect.height : -Infinity, endRect ? endRect.y + endRect.height : -Infinity) + PAD
+                        : Math.min(y1, y2, startRect ? startRect.y : Infinity, endRect ? endRect.y : Infinity) - PAD;
+                    const bridgeY = baseY + oy;
+                    rawPts = [[x1, y1], [x1, bridgeY], [x2, bridgeY], [x2, y2]];
+                    handleX = midX;
+                    handleY = bridgeY;
+                    baseHandleX = midX;
+                    baseHandleY = baseY;
+                }
+            } else if (dir1[0] === -dir2[0] && dir1[1] === -dir2[1]) {
+                // Case B: Opposite-direction ports (e.g. right -> left, bottom -> top)
+                if (dir1[0] !== 0) {
+                    const sx = dir1[0];
+                    if ((x2 - x1) * sx >= PAD) {
+                        if (Math.abs(dy) < 8 && Math.abs(oy) >= 8) {
+                            const bridgeY = y1 + oy;
+                            if (!startShape && !endShape) {
+                                rawPts = [[x1, y1], [x1, bridgeY], [x2, bridgeY], [x2, y2]];
+                            } else {
+                                const s1x = x1 + sx * (PAD * 0.6);
+                                const s2x = x2 - sx * (PAD * 0.6);
+                                rawPts = [[x1, y1], [s1x, y1], [s1x, bridgeY], [s2x, bridgeY], [s2x, y2], [x2, y2]];
+                            }
+                            handleX = midX;
+                            handleY = bridgeY;
+                            baseHandleX = midX;
+                            baseHandleY = y1;
+                        } else {
+                            const bridgeX = midX + ox;
+                            rawPts = [[x1, y1], [bridgeX, y1], [bridgeX, y2], [x2, y2]];
+                            handleX = bridgeX;
+                            handleY = midY;
+                            baseHandleX = midX;
+                            baseHandleY = midY;
+                        }
+                    } else {
+                        const s1x = x1 + sx * PAD;
+                        const s2x = x2 - sx * PAD;
+                        let baseY;
+                        if (startRect && endRect) {
+                            if (startRect.y + startRect.height + PAD <= endRect.y) {
+                                baseY = (startRect.y + startRect.height + endRect.y) / 2;
+                            } else if (endRect.y + endRect.height + PAD <= startRect.y) {
+                                baseY = (endRect.y + endRect.height + startRect.y) / 2;
+                            } else {
+                                const topClear = Math.min(startRect.y, endRect.y) - PAD;
+                                const botClear = Math.max(startRect.y + startRect.height, endRect.y + endRect.height) + PAD;
+                                baseY = Math.abs(midY - topClear) <= Math.abs(botClear - midY) ? topClear : botClear;
+                            }
+                        } else {
+                            baseY = Math.min(y1, y2) - PAD;
+                        }
+                        const bridgeY = baseY + oy;
+                        rawPts = [[x1, y1], [s1x, y1], [s1x, bridgeY], [s2x, bridgeY], [s2x, y2], [x2, y2]];
+                        handleX = (s1x + s2x) / 2;
+                        handleY = bridgeY;
+                        baseHandleX = handleX;
+                        baseHandleY = baseY;
+                    }
+                } else {
+                    const sy = dir1[1];
+                    if ((y2 - y1) * sy >= PAD) {
+                        if (Math.abs(dx) < 8 && Math.abs(ox) >= 8) {
+                            const bridgeX = x1 + ox;
+                            if (!startShape && !endShape) {
+                                rawPts = [[x1, y1], [bridgeX, y1], [bridgeX, y2], [x2, y2]];
+                            } else {
+                                const s1y = y1 + sy * (PAD * 0.6);
+                                const s2y = y2 - sy * (PAD * 0.6);
+                                rawPts = [[x1, y1], [x1, s1y], [bridgeX, s1y], [bridgeX, s2y], [x2, s2y], [x2, y2]];
+                            }
+                            handleX = bridgeX;
+                            handleY = midY;
+                            baseHandleX = x1;
+                            baseHandleY = midY;
+                        } else {
+                            const bridgeY = midY + oy;
+                            rawPts = [[x1, y1], [x1, bridgeY], [x2, bridgeY], [x2, y2]];
+                            handleX = midX;
+                            handleY = bridgeY;
+                            baseHandleX = midX;
+                            baseHandleY = midY;
+                        }
+                    } else {
+                        const s1y = y1 + sy * PAD;
+                        const s2y = y2 - sy * PAD;
+                        let baseX;
+                        if (startRect && endRect) {
+                            if (startRect.x + startRect.width + PAD <= endRect.x) {
+                                baseX = (startRect.x + startRect.width + endRect.x) / 2;
+                            } else if (endRect.x + endRect.width + PAD <= startRect.x) {
+                                baseX = (endRect.x + endRect.width + startRect.x) / 2;
+                            } else {
+                                const leftClear = Math.min(startRect.x, endRect.x) - PAD;
+                                const rightClear = Math.max(startRect.x + startRect.width, endRect.x + endRect.width) + PAD;
+                                baseX = Math.abs(midX - leftClear) <= Math.abs(rightClear - midX) ? leftClear : rightClear;
+                            }
+                        } else {
+                            baseX = Math.min(x1, x2) - PAD;
+                        }
+                        const bridgeX = baseX + ox;
+                        rawPts = [[x1, y1], [x1, s1y], [bridgeX, s1y], [bridgeX, s2y], [x2, s2y], [x2, y2]];
+                        handleX = bridgeX;
+                        handleY = (s1y + s2y) / 2;
+                        baseHandleX = baseX;
+                        baseHandleY = handleY;
+                    }
+                }
+            } else if (dir1[0] !== 0 && dir2[1] !== 0) {
+                // Case C (Horizontal exit -> Vertical entry, e.g. right -> top)
+                const sx = dir1[0];
+                const ey = dir2[1];
+                const aheadX = (x2 - x1) * sx >= PAD * 0.5;
+                const outsideY = (y1 - y2) * ey >= PAD * 0.5;
+                if (aheadX && outsideY) {
+                    baseHandleX = x2;
+                    baseHandleY = y1;
+                    if (!hasOffset || Math.hypot(ox, oy) < 10) {
+                        rawPts = [[x1, y1], [x2, y1], [x2, y2]];
+                        handleX = x2;
+                        handleY = y1;
+                    } else {
+                        const hx = x2 + ox;
+                        const hy = y1 + oy;
+                        const entryY = (hy - y2) * ey >= PAD * 0.5 ? hy : y2 + ey * PAD;
+                        rawPts = [[x1, y1], [hx, y1], [hx, entryY], [x2, entryY], [x2, y2]];
+                        handleX = hx;
+                        handleY = entryY;
+                    }
+                } else if (aheadX && !outsideY) {
+                    const s2y = y2 + ey * PAD;
+                    const endEdge = endRect ? (sx > 0 ? endRect.x : endRect.x + endRect.width) : x2;
+                    let baseX;
+                    if (endRect && (endEdge - x1) * sx >= PAD) {
+                        baseX = (x1 + endEdge) / 2;
+                    } else {
+                        baseX = x1 + sx * PAD;
+                        if (endRect && baseX >= endRect.x - 4 && baseX <= endRect.x + endRect.width + 4) {
+                            baseX = sx > 0 ? endRect.x + endRect.width + PAD : endRect.x - PAD;
+                        }
+                    }
+                    const bridgeX = baseX + ox;
+                    rawPts = [[x1, y1], [bridgeX, y1], [bridgeX, s2y], [x2, s2y], [x2, y2]];
+                    handleX = bridgeX;
+                    handleY = (y1 + s2y) / 2;
+                    baseHandleX = baseX;
+                    baseHandleY = handleY;
+                } else if (!aheadX && outsideY) {
+                    const s1x = x1 + sx * PAD;
+                    const startEdge = startRect ? (ey > 0 ? startRect.y : startRect.y + startRect.height) : y1;
+                    let baseY;
+                    if (startRect && (startEdge - y2) * ey >= PAD) {
+                        baseY = (startEdge + y2) / 2;
+                    } else {
+                        baseY = y2 + ey * PAD;
+                    }
+                    const bridgeY = baseY + oy;
+                    rawPts = [[x1, y1], [s1x, y1], [s1x, bridgeY], [x2, bridgeY], [x2, y2]];
+                    handleX = (s1x + x2) / 2;
+                    handleY = bridgeY;
+                    baseHandleX = handleX;
+                    baseHandleY = baseY;
+                } else {
+                    const s1x = x1 + sx * PAD;
+                    const baseY = ey < 0
+                        ? Math.min(y2, startRect ? startRect.y : y1) - PAD
+                        : Math.max(y2, startRect ? startRect.y + startRect.height : y1) + PAD;
+                    const bridgeY = baseY + oy;
+                    rawPts = [[x1, y1], [s1x, y1], [s1x, bridgeY], [x2, bridgeY], [x2, y2]];
+                    handleX = (s1x + x2) / 2;
+                    handleY = bridgeY;
+                    baseHandleX = handleX;
+                    baseHandleY = baseY;
                 }
             } else {
-                if (Math.abs(dx) < 8 && Math.abs(ox) >= 8) {
-                    const bridgeX = x1 + ox;
-                    elbowPoints = [[x1, y1], [bridgeX, y1], [bridgeX, y2], [x2, y2]];
-                    handleX = bridgeX;
-                    handleY = midY;
-                } else {
-                    const bridgeY = midY + oy;
-                    elbowPoints = [[x1, y1], [x1, bridgeY], [x2, bridgeY], [x2, y2]];
-                    handleX = midX;
+                // Case C symmetric (Vertical exit -> Horizontal entry, e.g. bottom -> left)
+                const sy = dir1[1];
+                const ex = dir2[0];
+                const aheadY = (y2 - y1) * sy >= PAD * 0.5;
+                const outsideX = (x1 - x2) * ex >= PAD * 0.5;
+                if (aheadY && outsideX) {
+                    baseHandleX = x1;
+                    baseHandleY = y2;
+                    if (!hasOffset || Math.hypot(ox, oy) < 10) {
+                        rawPts = [[x1, y1], [x1, y2], [x2, y2]];
+                        handleX = x1;
+                        handleY = y2;
+                    } else {
+                        const hx = x1 + ox;
+                        const hy = y2 + oy;
+                        const entryX = (hx - x2) * ex >= PAD * 0.5 ? hx : x2 + ex * PAD;
+                        rawPts = [[x1, y1], [x1, hy], [entryX, hy], [entryX, y2], [x2, y2]];
+                        handleX = entryX;
+                        handleY = hy;
+                    }
+                } else if (aheadY && !outsideX) {
+                    const s2x = x2 + ex * PAD;
+                    const endEdge = endRect ? (sy > 0 ? endRect.y : endRect.y + endRect.height) : y2;
+                    let baseY;
+                    if (endRect && (endEdge - y1) * sy >= PAD) {
+                        baseY = (y1 + endEdge) / 2;
+                    } else {
+                        baseY = y1 + sy * PAD;
+                        if (endRect && baseY >= endRect.y - 4 && baseY <= endRect.y + endRect.height + 4) {
+                            baseY = sy > 0 ? endRect.y + endRect.height + PAD : endRect.y - PAD;
+                        }
+                    }
+                    const bridgeY = baseY + oy;
+                    rawPts = [[x1, y1], [x1, bridgeY], [s2x, bridgeY], [s2x, y2], [x2, y2]];
+                    handleX = (x1 + s2x) / 2;
                     handleY = bridgeY;
+                    baseHandleX = handleX;
+                    baseHandleY = baseY;
+                } else if (!aheadY && outsideX) {
+                    const s1y = y1 + sy * PAD;
+                    const startEdge = startRect ? (ex > 0 ? startRect.x : startRect.x + startRect.width) : x1;
+                    let baseX;
+                    if (startRect && (startEdge - x2) * ex >= PAD) {
+                        baseX = (startEdge + x2) / 2;
+                    } else {
+                        baseX = x2 + ex * PAD;
+                    }
+                    const bridgeX = baseX + ox;
+                    rawPts = [[x1, y1], [x1, s1y], [bridgeX, s1y], [bridgeX, y2], [x2, y2]];
+                    handleX = bridgeX;
+                    handleY = (s1y + y2) / 2;
+                    baseHandleX = baseX;
+                    baseHandleY = handleY;
+                } else {
+                    const s1y = y1 + sy * PAD;
+                    const baseX = ex < 0
+                        ? Math.min(x2, startRect ? startRect.x : x1) - PAD
+                        : Math.max(x2, startRect ? startRect.x + startRect.width : x1) + PAD;
+                    const bridgeX = baseX + ox;
+                    rawPts = [[x1, y1], [x1, s1y], [bridgeX, s1y], [bridgeX, y2], [x2, y2]];
+                    handleX = bridgeX;
+                    handleY = (s1y + y2) / 2;
+                    baseHandleX = baseX;
+                    baseHandleY = handleY;
                 }
             }
+
+            const elbowPoints = pruneOrthogonalPoints(rawPts);
             let endAngle = Math.atan2(dy, dx);
             for (let i = elbowPoints.length - 1; i >= 1; i--) {
                 const pA = elbowPoints[i - 1];
@@ -469,6 +766,8 @@
                 elbowPoints,
                 handleX,
                 handleY,
+                baseHandleX,
+                baseHandleY,
                 endAngle,
                 samplePoints: elbowPoints
             };
@@ -489,7 +788,7 @@
         };
     }
 
-    function getElementBounds(el) {
+    function getElementBounds(el, byId) {
         if (el.type === 'pen' || el.type === 'highlighter') {
             let minX = Infinity;
             let minY = Infinity;
@@ -514,7 +813,7 @@
             };
         }
         if (el.type === 'line' || el.type === 'arrow') {
-            const pts = getConnectorGeometry(el).samplePoints;
+            const pts = getConnectorGeometry(el, byId).samplePoints;
             let minX = Infinity;
             let minY = Infinity;
             let maxX = -Infinity;
@@ -571,12 +870,13 @@
         return Math.hypot(px - (x1 + u * dx), py - (y1 + u * dy));
     }
 
-    function hitTestElement(el, wx, wy, tolerance) {
+    function hitTestElement(el, wx, wy, tolerance, byId) {
         const tol = Math.max(6, tolerance || 8);
         if (el.type === 'pen' || el.type === 'highlighter') {
             const pts = el.points;
+            const effWidth = getEffectiveStrokeWidth(el);
             if (pts.length === 1) {
-                return Math.hypot(wx - (el.x + pts[0][0]), wy - (el.y + pts[0][1])) <= tol + el.strokeWidth;
+                return Math.hypot(wx - (el.x + pts[0][0]), wy - (el.y + pts[0][1])) <= tol + effWidth * 0.55;
             }
             for (let i = 1; i < pts.length; i++) {
                 const d = pointToSegmentDist(
@@ -584,14 +884,14 @@
                     el.x + pts[i - 1][0], el.y + pts[i - 1][1],
                     el.x + pts[i][0], el.y + pts[i][1]
                 );
-                if (d <= tol + el.strokeWidth * 0.6) {
+                if (d <= tol + effWidth * 0.6) {
                     return true;
                 }
             }
             return false;
         }
         if (el.type === 'line' || el.type === 'arrow') {
-            const pts = getConnectorGeometry(el).samplePoints;
+            const pts = getConnectorGeometry(el, byId).samplePoints;
             for (let i = 1; i < pts.length; i++) {
                 const d = pointToSegmentDist(wx, wy, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
                 if (d <= tol + el.strokeWidth * 0.6) {
@@ -625,6 +925,17 @@
             return nx * nx + ny * ny <= 1.12;
         }
         return true;
+    }
+
+    function getEffectiveStrokeWidth(el) {
+        const sw = Number(el && el.strokeWidth) || 2;
+        if (el && el.type === 'highlighter') {
+            if (sw <= 3) { return 12; }
+            if (sw <= 5) { return 22; }
+            if (sw <= 9) { return 36; }
+            return sw;
+        }
+        return sw;
     }
 
     function applyStrokeDash(ctx, dashStyle, strokeWidth) {
@@ -852,8 +1163,6 @@
             this.undoStacks = new Map();
             this.redoStacks = new Map();
             this.imageCache = new Map();
-            this.laserPoints = [];
-            this.laserAnimId = null;
 
             this.interaction = null;
             this.spacePressed = false;
@@ -1089,7 +1398,7 @@
                 strokeColor: defs.strokeColor,
                 fillColor: spec.type === 'sticky' && defs.fillColor === 'transparent' ? '#fef08a' : defs.fillColor,
                 fillStyle: spec.type === 'sticky' ? 'solid' : defs.fillStyle,
-                strokeWidth: spec.type === 'highlighter' ? 14 : defs.strokeWidth,
+                strokeWidth: defs.strokeWidth,
                 renderStyle: defs.renderStyle,
                 strokeDash: defs.strokeDash,
                 lineRouting: defs.lineRouting,
@@ -1138,6 +1447,11 @@
                     el.points = [[0, 0], [absPts[1][0] - absPts[0][0], absPts[1][1] - absPts[0][1]]];
                 }
             }
+        }
+
+        getElementMap(page) {
+            const target = page || this.getActivePage();
+            return new Map(target.elements.map(item => [item.id, item]));
         }
 
         findNearestBinding(wx, wy, ignoreId) {
@@ -1428,16 +1742,17 @@
             this.requestRender();
         }
 
-        getContentBounds(elements) {
+        getContentBounds(elements, byId) {
             if (!elements || elements.length === 0) {
                 return { x: 0, y: 0, width: 800, height: 500 };
             }
+            const map = byId || this.getElementMap();
             let minX = Infinity;
             let minY = Infinity;
             let maxX = -Infinity;
             let maxY = -Infinity;
             for (const el of elements) {
-                const b = getElementBounds(el);
+                const b = getElementBounds(el, map);
                 if (b.x < minX) { minX = b.x; }
                 if (b.y < minY) { minY = b.y; }
                 if (b.x + b.width > maxX) { maxX = b.x + b.width; }
@@ -1489,6 +1804,7 @@
             const vh = Math.ceil(bbox.height + pad * 2);
             const bgColor = dark ? '#0f172a' : '#fcfcfd';
 
+            const byId = this.getElementMap(page);
             const parts = [
                 '<?xml version="1.0" encoding="UTF-8"?>',
                 `<svg xmlns="http://www.w3.org/2000/svg" width="${vw}" height="${vh}" viewBox="${vx} ${vy} ${vw} ${vh}">`,
@@ -1527,7 +1843,7 @@
                         parts.push(this.renderSvgText(el, dark));
                     }
                 } else if (el.type === 'line' || el.type === 'arrow') {
-                    const geom = getConnectorGeometry(el);
+                    const geom = getConnectorGeometry(el, byId);
                     if (geom.routing === 'curved') {
                         const d = `M ${geom.x1.toFixed(1)} ${geom.y1.toFixed(1)} Q ${geom.ctrlX.toFixed(1)} ${geom.ctrlY.toFixed(1)} ${geom.x2.toFixed(1)} ${geom.y2.toFixed(1)}`;
                         parts.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round"${dashAttr}/>`);
@@ -1549,7 +1865,8 @@
                 } else if (el.type === 'pen' || el.type === 'highlighter') {
                     const d = el.points.map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${(el.x + pt[0]).toFixed(1)} ${(el.y + pt[1]).toFixed(1)}`).join(' ');
                     const op = el.type === 'highlighter' ? ' stroke-opacity="0.36"' : '';
-                    parts.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"${op}/>`);
+                    const effWidth = getEffectiveStrokeWidth(el);
+                    parts.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${effWidth}" stroke-linecap="round" stroke-linejoin="round"${op}/>`);
                 } else if (el.type === 'text') {
                     parts.push(this.renderSvgText(el, dark));
                 } else if (el.type === 'image') {
@@ -1592,10 +1909,11 @@
             octx.scale(scale, scale);
             octx.fillStyle = dark ? '#0f172a' : '#fcfcfd';
             octx.fillRect(0, 0, w, h);
+            const byId = this.getElementMap(page);
             octx.save();
             octx.translate(-bbox.x + pad, -bbox.y + pad);
             for (const el of page.elements) {
-                this.drawElement(octx, el, dark);
+                this.drawElement(octx, el, dark, byId);
             }
             octx.restore();
             return off;
@@ -1699,12 +2017,13 @@
             ctx.translate(page.panX, page.panY);
             ctx.scale(page.zoom, page.zoom);
 
+            const byId = this.getElementMap(page);
             for (const el of page.elements) {
-                this.drawElement(ctx, el, dark);
+                this.drawElement(ctx, el, dark, byId);
             }
 
             if (this.selectedIds.size > 0 && this.activeTool === 'select') {
-                this.drawSelectionOverlay(ctx, page);
+                this.drawSelectionOverlay(ctx, page, byId);
             }
 
             if (this.marqueeRect) {
@@ -1716,10 +2035,6 @@
                 ctx.fillRect(this.marqueeRect.x, this.marqueeRect.y, this.marqueeRect.width, this.marqueeRect.height);
                 ctx.strokeRect(this.marqueeRect.x, this.marqueeRect.y, this.marqueeRect.width, this.marqueeRect.height);
                 ctx.restore();
-            }
-
-            if (this.laserPoints.length > 0) {
-                this.drawLaserTrail(ctx, page.zoom);
             }
 
             ctx.restore();
@@ -1803,25 +2118,30 @@
             ctx.restore();
         }
 
-        drawElement(ctx, el, dark) {
+        drawElement(ctx, el, dark, byId) {
             if (el.type === 'pen' || el.type === 'highlighter') {
+                const effWidth = getEffectiveStrokeWidth(el);
                 ctx.save();
                 ctx.translate(el.x, el.y);
                 const stroke = resolveRenderColor(el.strokeColor, dark);
                 ctx.strokeStyle = stroke;
                 ctx.fillStyle = stroke;
-                ctx.lineWidth = el.strokeWidth;
+                ctx.lineWidth = effWidth;
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
                 ctx.globalAlpha = el.type === 'highlighter' ? 0.36 : 1;
-                applyStrokeDash(ctx, el.strokeDash, el.strokeWidth);
+                if (el.type === 'highlighter') {
+                    ctx.setLineDash([]);
+                } else {
+                    applyStrokeDash(ctx, el.strokeDash, effWidth);
+                }
                 drawFreehandPoints(ctx, el.points);
                 ctx.restore();
                 return;
             }
 
             if (el.type === 'line' || el.type === 'arrow') {
-                const geom = getConnectorGeometry(el);
+                const geom = getConnectorGeometry(el, byId || this.getElementMap());
                 const stroke = resolveRenderColor(el.strokeColor, dark);
                 ctx.save();
                 ctx.strokeStyle = stroke;
@@ -2016,7 +2336,8 @@
             return img;
         }
 
-        drawSelectionOverlay(ctx, page) {
+        drawSelectionOverlay(ctx, page, byId) {
+            const map = byId || this.getElementMap(page);
             const selected = this.getSelectedElements();
             if (selected.length === 0) {
                 return;
@@ -2040,7 +2361,7 @@
                         ctx.stroke();
                     }
                     if (!el.locked) {
-                        const geom = getConnectorGeometry(el);
+                        const geom = getConnectorGeometry(el, map);
                         if (geom.routing === 'curved' || geom.routing === 'elbow') {
                             const r = handleSize * 0.72;
                             ctx.fillStyle = '#2563eb';
@@ -2107,57 +2428,13 @@
                 }
             }
 
-            const b = this.getContentBounds(selected);
+            const b = this.getContentBounds(selected, map);
             ctx.save();
             ctx.strokeStyle = '#2563eb';
             ctx.lineWidth = 1.5 / z;
             ctx.setLineDash([5 / z, 4 / z]);
             ctx.strokeRect(b.x - 6 / z, b.y - 6 / z, b.width + 12 / z, b.height + 12 / z);
             ctx.restore();
-        }
-
-        drawLaserTrail(ctx, zoom) {
-            const now = performance.now();
-            const ttl = 1100;
-            this.laserPoints = this.laserPoints.filter(p => now - p.t < ttl);
-            if (this.laserPoints.length === 0) {
-                return;
-            }
-            ctx.save();
-            ctx.lineCap = 'round';
-            for (let i = 1; i < this.laserPoints.length; i++) {
-                const a = this.laserPoints[i - 1];
-                const b = this.laserPoints[i];
-                const life = 1 - (now - b.t) / ttl;
-                ctx.strokeStyle = `rgba(239, 68, 68, ${(life * 0.85).toFixed(2)})`;
-                ctx.lineWidth = (2 + life * 6) / zoom;
-                ctx.beginPath();
-                ctx.moveTo(a.x, a.y);
-                ctx.lineTo(b.x, b.y);
-                ctx.stroke();
-            }
-            const head = this.laserPoints[this.laserPoints.length - 1];
-            const headLife = 1 - (now - head.t) / ttl;
-            ctx.fillStyle = `rgba(239, 68, 68, ${Math.min(1, headLife + 0.2).toFixed(2)})`;
-            ctx.beginPath();
-            ctx.arc(head.x, head.y, 6 / zoom, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-
-            if (!this.laserAnimId && this.laserPoints.length > 0) {
-                const tick = () => {
-                    this.laserAnimId = null;
-                    if (this.laserPoints.length > 0) {
-                        this.render();
-                        if (this.laserPoints.length > 0 && typeof window.requestAnimationFrame === 'function') {
-                            this.laserAnimId = window.requestAnimationFrame(tick);
-                        }
-                    }
-                };
-                if (typeof window.requestAnimationFrame === 'function') {
-                    this.laserAnimId = window.requestAnimationFrame(tick);
-                }
-            }
         }
 
         hitTestResizeHandle(el, wx, wy) {
@@ -2174,7 +2451,7 @@
                         return i === 0 ? 'endpoint-0' : 'endpoint-1';
                     }
                 }
-                const geom = getConnectorGeometry(el);
+                const geom = getConnectorGeometry(el, this.getElementMap(page));
                 if (Math.hypot(wx - geom.handleX, wy - geom.handleY) <= tol) {
                     return 'midpoint';
                 }
@@ -2314,13 +2591,6 @@
                     origPanY: page.panY
                 };
                 this.updateCursor(true);
-                return;
-            }
-
-            if (this.activeTool === 'laser') {
-                this.laserPoints.push({ x: wPt.x, y: wPt.y, t: performance.now() });
-                this.interaction = { mode: 'laser' };
-                this.requestRender();
                 return;
             }
 
@@ -2514,11 +2784,6 @@
                 this.requestRender();
                 return;
             }
-            if (it.mode === 'laser') {
-                this.laserPoints.push({ x: wPt.x, y: wPt.y, t: performance.now() });
-                this.requestRender();
-                return;
-            }
             if (it.mode === 'erase') {
                 this.eraseAt(wPt.x, wPt.y, it);
                 return;
@@ -2621,7 +2886,11 @@
                 const ox = wPt.x - midX;
                 const oy = wPt.y - midY;
                 if (el.lineRouting === 'elbow') {
-                    el.curveOffset = [ox, oy];
+                    const baseGeom = getConnectorGeometry(
+                        { ...el, curveOffset: null },
+                        this.getElementMap(page)
+                    );
+                    el.curveOffset = [wPt.x - baseGeom.baseHandleX, wPt.y - baseGeom.baseHandleY];
                 } else {
                     if (el.lineRouting !== 'curved' && Math.hypot(ox, oy) >= 6 / page.zoom) {
                         el.lineRouting = 'curved';
@@ -2700,8 +2969,9 @@
             if (it.mode === 'marquee' && this.marqueeRect) {
                 const m = this.marqueeRect;
                 this.marqueeRect = null;
+                const byId = this.getElementMap(page);
                 for (const el of page.elements) {
-                    const b = getElementBounds(el);
+                    const b = getElementBounds(el, byId);
                     const overlap = !(b.x + b.width < m.x || b.x > m.x + m.width || b.y + b.height < m.y || b.y > m.y + m.height);
                     if (overlap) {
                         this.selectedIds.add(el.id);
@@ -2740,11 +3010,15 @@
                 }
             } else if (it.mode === 'midpoint') {
                 const el = page.elements.find(item => item.id === it.elId);
-                if (el && el.lineRouting === 'curved' && Array.isArray(el.curveOffset)
-                    && Math.hypot(el.curveOffset[0], el.curveOffset[1]) < 6 / page.zoom) {
-                    el.lineRouting = 'straight';
-                    el.curveOffset = null;
-                    this.syncInspectorUi();
+                if (el && Array.isArray(el.curveOffset)) {
+                    const threshold = (el.lineRouting === 'elbow' ? 8 : 6) / page.zoom;
+                    if (Math.hypot(el.curveOffset[0], el.curveOffset[1]) < threshold) {
+                        if (el.lineRouting === 'curved') {
+                            el.lineRouting = 'straight';
+                            this.syncInspectorUi();
+                        }
+                        el.curveOffset = null;
+                    }
                 }
             }
 
@@ -2776,8 +3050,9 @@
         findTopElementAt(wx, wy, tolerance) {
             const page = this.getActivePage();
             const tol = tolerance || (8 / page.zoom);
+            const byId = this.getElementMap(page);
             for (let i = page.elements.length - 1; i >= 0; i--) {
-                if (hitTestElement(page.elements[i], wx, wy, tol)) {
+                if (hitTestElement(page.elements[i], wx, wy, tol, byId)) {
                     return page.elements[i];
                 }
             }
@@ -2795,7 +3070,7 @@
                 ? selected[0]
                 : (hit && (hit.type === 'line' || hit.type === 'arrow') ? hit : null);
             if (connectorTarget) {
-                const geom = getConnectorGeometry(connectorTarget);
+                const geom = getConnectorGeometry(connectorTarget, this.getElementMap(page));
                 if (Math.hypot(wPt.x - geom.handleX, wPt.y - geom.handleY) <= 14 / page.zoom) {
                     if (!connectorTarget.locked && (connectorTarget.lineRouting !== 'straight' || connectorTarget.curveOffset)) {
                         this.pushHistory();
@@ -2906,8 +3181,6 @@
                 this.canvas.setAttribute('data-cursor', 'grab');
             } else if (this.activeTool === 'text') {
                 this.canvas.setAttribute('data-cursor', 'text');
-            } else if (this.activeTool === 'laser') {
-                this.canvas.setAttribute('data-cursor', 'laser');
             } else if (this.activeTool === 'select') {
                 this.canvas.removeAttribute('data-cursor');
             } else {
@@ -3430,8 +3703,7 @@
                     'm': 'highlighter', '8': 'highlighter',
                     't': 'text', '9': 'text',
                     'n': 'sticky',
-                    'e': 'eraser', '0': 'eraser',
-                    'k': 'laser'
+                    'e': 'eraser', '0': 'eraser'
                 };
                 const lower = e.key.toLowerCase();
                 if (lower === 'q') {
