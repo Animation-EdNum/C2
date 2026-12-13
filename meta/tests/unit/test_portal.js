@@ -388,6 +388,14 @@ test('loadRegistry', async (t) => {
             assert.strictEqual(item.isAlpha, true, `${hId} should have isAlpha: true for alpha search reveal`);
             assert.strictEqual(item.isHidden, true, `${hId} should have isHidden: true`);
         }
+
+        const tableauBlanc = registry.find(a => a.id === 'tool-tableau-blanc');
+        assert.ok(tableauBlanc, 'tool-tableau-blanc should exist in registry');
+        assert.strictEqual(tableauBlanc.isAlpha, true, 'tool-tableau-blanc should be marked isAlpha');
+        assert.strictEqual(tableauBlanc.isTeacher, true, 'tool-tableau-blanc should be marked isTeacher');
+        const tableauBlancSerialized = JSON.stringify(tableauBlanc);
+        assert.strictEqual(tableauBlancSerialized.includes('ß'), false, 'tool-tableau-blanc must strictly use ss and no ß');
+        assert.strictEqual(/laser|pointeur/i.test(tableauBlancSerialized), false, 'tool-tableau-blanc description must not mention removed laser pointer');
     });
 
     await t.test('students_activities are ordered strictly by pedagogical grade progression (1H to 10CO)', () => {

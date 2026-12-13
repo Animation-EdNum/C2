@@ -1,6 +1,6 @@
 # 🛠️ Mode d'emploi : Outils Enseignants & Inclusion
 
-Portail des utilitaires pratiques pour les enseignant·e·s de la **Suite EdNum** : barème de notes, tirage au sort équitable, et simulateur de troubles d'apprentissage.
+Portail des utilitaires pratiques pour les enseignant·e·s de la **Suite EdNum** : minuteur visuel, barème de notes, tirage au sort équitable, roue de la chance, créateur de QR codes, adaptateur & simulateur DYS et anonymiseur de textes.
 
 Tous ces outils fonctionnent **100% hors-ligne**, sans publicité, sans inscription, sans collecte de données personnelles sur serveur (stockage exclusivement local sous responsabilité pédagogique de l'enseignant·e, conformité LIPDA / LPD / RGPD), et sont distribués sous licence libre **AGPL-3.0**.
 
@@ -17,6 +17,17 @@ Tous ces outils fonctionnent **100% hors-ligne**, sans publicité, sans inscript
 | 📱 **Créateur de QR Codes** | Générateur rapide de QR codes (liens, textes, Wi-Fi, planches imprimables, TBI) | [Ouvrir le guide](MODE_EMPLOI_QRCODE.md) |
 | 👓 **Adaptateur & Simulateur DYS** | Aménagements de texte (Zorzi, CERAS, sons, lettres muettes grisées, polices locales), édition directe, profils élèves, export Word (.docx) et sensibilisation | [Ouvrir le guide](MODE_EMPLOI_SIMULATEUR_DYSLEXIE.md) |
 | 🛡️ **Anonymiseur de textes** | Anonymisation et pseudonymisation 100% locale avant partage ou usage d'IA, import ENT en mémoire vive (RAM), 10 filtres, exclusions en 1 clic et réinjection inverse | [Ouvrir le guide](MODE_EMPLOI_ANONYMISEUR.md) |
+
+---
+
+### ⏱️ Minuteur visuel (Time-Timer)
+
+*Gérez visuellement le temps d'activité en classe avec un disque décroissant lisible de loin.*
+
+- Compte à rebours jusqu'à 60 minutes réglable par saisie ou glisser-déposer direct sur le cadran, avec préréglages d'activités.
+- Disque coloré personnalisable (dont thème arc-en-ciel) et mesure de compensation (tiers-temps / MCD) avec notification non bloquante pendant le temps adapté.
+- Carillons synthétiques Web Audio API ou sonnerie personnalisée locale (MP3/WAV stockée via IndexedDB) et mode projection TBI.
+- 👉 [Lire le mode d'emploi complet](MODE_EMPLOI_TIME_TIMER.md)
 
 ---
 

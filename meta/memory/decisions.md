@@ -11,7 +11,7 @@ This document records the architectural choices, library selections, and the rat
 
 ## 2. PWA & Offline Strategy
 - **Stale-While-Revalidate Service Worker (`sw.js`):** Core shared assets and production webapps load instantaneously from the pre-cache while `alpha/`, `assets/img/crediter/`, and heavy teacher-only vendor bundles (`assets/js/vendor/xlsx.full.min.js`) are excluded from initial pre-caching and cached on demand at first use. Immediate updates notify the user via a lightweight toast (`skipWaiting`).
-- **Crawler SW Registration Bypass:** Search engine crawlers and headless bots (`Googlebot`, `bingbot`, `HeadlessChrome`, etc.) are detected via regex in `pwa.js` and bypassed from Service Worker registration. This saves significant bandwidth by preventing the pre-caching of ~1.5 MiB gzip / 82 pre-cached entries per crawl.
+- **Crawler SW Registration Bypass:** Search engine crawlers and headless bots (`Googlebot`, `bingbot`, `HeadlessChrome`, etc.) are detected via regex in `pwa.js` and bypassed from Service Worker registration. This saves significant bandwidth by preventing the pre-caching of ~1.5 MiB gzip / 88 pre-cached entries per crawl.
 - **Deterministic Cache Manifest Hashing:** `meta/scripts/generate-sw-manifest.js` normalizes line endings (CRLF/LF) across all hashed files before generating checksums, preventing cross-platform Git cache mismatches.
 - **LocalStorage for Synchronous Persistence:** Chosen over IndexedDB for zero-latency synchronous reading during page boot, simplicity, and low cognitive overhead (with a single `IndexedDB` exception in `webapps/teacher/time_timer.html` for storing user-uploaded custom local ringtone audio files).
 

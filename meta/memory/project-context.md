@@ -23,7 +23,7 @@
 ## 3. Core Architectural Constraints
 - **100% Offline-First (PWA):** Zero external CDN dependencies. All assets (fonts, icons, audio, scripts) are locally hosted under `assets/`.
 - **Vanilla Stack:** Pure HTML5, JavaScript (ES6+), and CSS. No UI frameworks (React, Vue, Tailwind) allowed.
-- **Internationalization (i18n):** Zero-CORS, synchronous runtime translation engine (`assets/js/i18n.js` + `assets/js/i18n/de.js`) covering 35/35 bilingual webapps (and both portals). Supports French and Swiss Standard German (de-CH: strict `ss`, no `ß`, Swiss pedagogical terms). Runs locally from `file://`.
+- **Internationalization (i18n):** Zero-CORS, synchronous runtime translation engine (`assets/js/i18n.js` + `assets/js/i18n/de.js`) covering 36/36 bilingual webapps (and both portals). Supports French and Swiss Standard German (de-CH: strict `ss`, no `ß`, Swiss pedagogical terms). Runs locally from `file://`.
 - **Service Worker (`sw.js`):** Caches the application for complete offline usage. Automatically generated via `meta/scripts/generate-sw-manifest.js` (or `npm run build:sw`) and verified via `npm run check:sw`.
 - **Persistence:** Synchronous client-side `localStorage` exclusively across the suite, with a single `IndexedDB` exception in `webapps/teacher/time_timer.html` for storing custom local ringtone audio files.
 - **Attribution & Licensing:** AGPL-3.0. Every app features the standardized attribution footer linking to AP EdNum, HEP-VS and `merci.html`.

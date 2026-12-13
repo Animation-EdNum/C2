@@ -378,6 +378,10 @@ async function captureSimDyslexie(browser, port) {
   });
 }
 
+async function captureAnonymiseur(browser, port) {
+  await captureAutoApp(browser, port, 'webapps/teacher/anonymiseur.html', 'anonymiseur.png');
+}
+
 async function main() {
   const onlyMissing = process.argv.includes('--missing');
   const onlyArg = process.argv.find((a) => a.startsWith('--only='));
@@ -408,7 +412,8 @@ async function main() {
     { name: 'roue_de_la_chance.png', fn: () => captureRoueDeLaChance(browser, port) },
     { name: 'qrcode.png', fn: () => captureQrcode(browser, port) },
     { name: 'time_timer.png', fn: () => captureTimeTimer(browser, port) },
-    { name: 'sim_dyslexie.png', fn: () => captureSimDyslexie(browser, port) }
+    { name: 'sim_dyslexie.png', fn: () => captureSimDyslexie(browser, port) },
+    { name: 'anonymiseur.png', fn: () => captureAnonymiseur(browser, port) }
   ];
 
   let count = 0;

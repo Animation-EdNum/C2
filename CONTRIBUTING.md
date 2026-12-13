@@ -86,6 +86,7 @@ C2/
 │   ├── apprendre_pseudocode.html
 │   └── portes_logiques.html
 │
+├── alpha/assets/           # Stylesheets et scripts dédiés aux applications alpha
 ├── alpha/webapps/teacher/  # Outils enseignant·e·s alpha (+ redirection legacy anonymiseur.html)
 │   ├── createur_groupes.html
 │   └── tableau_blanc.html
@@ -95,6 +96,7 @@ C2/
 │   ├── base.css            # Reset, typographie et glassmorphism
 │   ├── components.css      # Composants partagés (boutons, onglets, cartes, modales)
 │   ├── utilities.css       # Classes utilitaires légères
+│   ├── teacher.css         # Thème Bleu Nuit Académique et mise en page des outils enseignant·e·s
 │   └── *.css               # Feuilles de style dédiées par application
 │
 ├── assets/js/              # Modules JavaScript autonomes
@@ -133,6 +135,7 @@ C2/
 | `assets/css/base.css` | Réinitialisation standard, polices auto-hébergées et conteneurs |
 | `assets/css/components.css` | Composants UI partagés : boutons, onglets, tiroirs latéraux, cartes d'exercices |
 | `assets/css/utilities.css` | Classes utilitaires d'espacement, d'alignement et d'affichage |
+| `assets/css/teacher.css` | Thème *Bleu Nuit Académique*, mode projection TBI et mise en page externe des outils enseignant·e·s |
 | `assets/js/pwa.js` | Enregistrement du Service Worker `sw.js`, contournement des bots, notifications de mise à jour PWA |
 | `assets/js/theme.js` | Gestion du thème clair/sombre/contraste élevé, réinitialisation `#reset-cache-btn`, callback `__onThemeChange` |
 | `assets/js/i18n.js` | Moteur d'internationalisation synchrone `fr` / `de-CH` compatible `file://` (avec `assets/js/i18n/de.js`) |

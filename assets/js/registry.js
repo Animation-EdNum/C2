@@ -1316,7 +1316,7 @@ window.REGISTRY = [
     "dataLevel": null,
     "icon": "chalkboard-user",
     "title": "Tableau blanc",
-    "desc": "Dessinez, schématisez et annotez vos cours sur un canevas infini ultra-sobre (style croquis ou net, fonds scolaires, multi-pages et pointeur laser TBI).",
+    "desc": "Dessinez, schématisez et annotez vos cours sur un canevas infini sobre et hors-ligne (style croquis ou net, flèches courbes et coudées, fonds scolaires, post-it, multi-pages et mode TBI).",
     "tags": [
       "#Outil",
       "#TBI",
@@ -1328,7 +1328,7 @@ window.REGISTRY = [
     "i18n": {
       "de": {
         "title": "Whiteboard",
-        "desc": "Zeichnen, skizzieren und kommentieren Sie Ihren Unterricht auf einer schlichten unendlichen Arbeitsfläche (Skizzen- oder klarer Stil, Schulhintergründe, Mehrseitenmodus und Laserpointer).",
+        "desc": "Zeichnen, skizzieren und kommentieren Sie Ihren Unterricht auf einer schlichten unendlichen Arbeitsfläche offline (Skizzen- oder klarer Stil, gebogene und gewinkelte Pfeile, Schulhintergründe, Haftnotizen, Mehrseitenmodus und TBI-Modus).",
         "tags": [
           "#Werkzeug",
           "#Whiteboard",
