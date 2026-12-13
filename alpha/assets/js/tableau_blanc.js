@@ -1,0 +1,3204 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
+
+(function () {
+    'use strict';
+
+    const STORAGE_KEY = 'c2_tableau_blanc_v1';
+    const FONT_MAP = {
+        school: '"Didact Gothic", "Outfit", sans-serif',
+        modern: '"Outfit", sans-serif',
+        code: '"JetBrains Mono", monospace',
+        dys: '"OpenDyslexic", "Didact Gothic", sans-serif'
+    };
+
+    const STROKE_PALETTE = [
+        '#1e293b', '#dc2626', '#0f766e', '#2563eb', '#d97706', '#7c3aed', '#ffffff'
+    ];
+    const FILL_PALETTE = [
+        'transparent', '#fef08a', '#fed7aa', '#bbf7d0', '#bfdbfe', '#fbcfe8', '#e2e8f0'
+    ];
+
+    const VALID_TYPES = new Set([
+        'rect', 'diamond', 'ellipse', 'sticky', 'line', 'arrow', 'pen', 'highlighter', 'text', 'image'
+    ]);
+    const VALID_BACKGROUNDS = new Set(['plain', 'dots', 'grid', 'lined']);
+    const VALID_FILL_STYLES = new Set(['none', 'hachure', 'semi', 'solid']);
+    const VALID_RENDER_STYLES = new Set(['sketch', 'clean']);
+    const VALID_DASH_STYLES = new Set(['solid', 'dashed', 'dotted']);
+    const VALID_FONTS = new Set(['school', 'modern', 'code', 'dys']);
+
+    const ONE_SHOT_TOOLS = new Set(['rect', 'diamond', 'ellipse', 'arrow', 'line', 'text', 'sticky']);
+    const CREATION_INSPECTOR_TOOLS = new Set([
+        'rect', 'diamond', 'ellipse', 'arrow', 'line', 'pen', 'highlighter', 'text', 'sticky'
+    ]);
+
+    function t(key, fallback, vars) {
+        if (typeof window !== 'undefined' && window.I18N && typeof window.I18N.t === 'function') {
+            return window.I18N.t(key, fallback, vars);
+        }
+        if (vars && typeof fallback === 'string') {
+            let out = fallback;
+            for (const k of Object.keys(vars)) {
+                out = out.replace('{' + k + '}', String(vars[k]));
+            }
+            return out;
+        }
+        return fallback;
+    }
+
+    function notify(msg, type) {
+        if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
+            window.showToast(msg, type || 'info');
+        }
+    }
+
+    function announce(msg) {
+        const el = document.getElementById('wbLiveAnnounce');
+        if (el) {
+            el.textContent = msg;
+        }
+    }
+
+    function playUiSound(name) {
+        if (typeof window !== 'undefined' && typeof window.playSound === 'function') {
+            window.playSound(name);
+        }
+    }
+
+    function makeId() {
+        return 'el_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function mulberry32(seed) {
+        let a = (seed >>> 0) || 1;
+        return function () {
+            a = (a + 0x6D2B79F5) | 0;
+            let z = Math.imul(a ^ (a >>> 15), 1 | a);
+            z = (z + Math.imul(z ^ (z >>> 7), 61 | z)) ^ z;
+            return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+    }
+
+    function cloneValue(obj) {
+        return JSON.parse(JSON.stringify(obj));
+    }
+
+    function escapeXml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function defaultSettings() {
+        return {
+            strokeColor: '#1e293b',
+            fillColor: '#fef08a',
+            fillStyle: 'hachure',
+            strokeWidth: 2,
+            renderStyle: 'sketch',
+            strokeDash: 'solid',
+            fontFamily: 'school',
+            fontSize: 26
+        };
+    }
+
+    function createBlankPage(index, background) {
+        return {
+            id: 'page_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+            name: 'Page ' + (index + 1),
+            background: VALID_BACKGROUNDS.has(background) ? background : 'dots',
+            panX: 0,
+            panY: 0,
+            zoom: 1,
+            elements: []
+        };
+    }
+
+    function createDefaultBoardState() {
+        return {
+            type: 'ednum-whiteboard',
+            version: 1,
+            activePageIndex: 0,
+            toolLock: false,
+            defaults: defaultSettings(),
+            pages: [createBlankPage(0, 'dots')]
+        };
+    }
+
+    function sanitizeElement(raw) {
+        if (!raw || typeof raw !== 'object' || !VALID_TYPES.has(raw.type)) {
+            return null;
+        }
+        const type = raw.type;
+        const x = Number.isFinite(Number(raw.x)) ? Number(raw.x) : 0;
+        const y = Number.isFinite(Number(raw.y)) ? Number(raw.y) : 0;
+        const seed = Number.isFinite(Number(raw.seed)) ? (Number(raw.seed) >>> 0) : Math.floor(Math.random() * 1e9);
+
+        const base = {
+            id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 64) : makeId(),
+            type,
+            x,
+            y,
+            angle: Number.isFinite(Number(raw.angle)) ? Number(raw.angle) : 0,
+            strokeColor: typeof raw.strokeColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(raw.strokeColor) ? raw.strokeColor : '#1e293b',
+            strokeWidth: clamp(Number(raw.strokeWidth) || 2, 1, 28),
+            renderStyle: VALID_RENDER_STYLES.has(raw.renderStyle) ? raw.renderStyle : 'sketch',
+            strokeDash: VALID_DASH_STYLES.has(raw.strokeDash) ? raw.strokeDash : 'solid',
+            locked: Boolean(raw.locked),
+            seed
+        };
+
+        if (type === 'pen' || type === 'highlighter') {
+            if (!Array.isArray(raw.points) || raw.points.length === 0) {
+                return null;
+            }
+            base.points = raw.points
+                .filter(pt => Array.isArray(pt) && pt.length >= 2 && Number.isFinite(Number(pt[0])) && Number.isFinite(Number(pt[1])))
+                .slice(0, 8000)
+                .map(pt => [Number(pt[0]), Number(pt[1])]);
+            if (base.points.length === 0) {
+                return null;
+            }
+            base.opacity = type === 'highlighter' ? 0.36 : 1;
+            return base;
+        }
+
+        if (type === 'line' || type === 'arrow') {
+            if (!Array.isArray(raw.points) || raw.points.length < 2) {
+                return null;
+            }
+            base.points = raw.points
+                .slice(0, 2)
+                .map(pt => [Number(pt[0]) || 0, Number(pt[1]) || 0]);
+            if (raw.startBinding && typeof raw.startBinding.elementId === 'string') {
+                base.startBinding = {
+                    elementId: raw.startBinding.elementId.slice(0, 64),
+                    side: typeof raw.startBinding.side === 'string' ? raw.startBinding.side : 'center'
+                };
+            } else {
+                base.startBinding = null;
+            }
+            if (raw.endBinding && typeof raw.endBinding.elementId === 'string') {
+                base.endBinding = {
+                    elementId: raw.endBinding.elementId.slice(0, 64),
+                    side: typeof raw.endBinding.side === 'string' ? raw.endBinding.side : 'center'
+                };
+            } else {
+                base.endBinding = null;
+            }
+            return base;
+        }
+
+        base.width = clamp(Number(raw.width) || 120, 8, 8000);
+        base.height = clamp(Number(raw.height) || 80, 8, 8000);
+
+        if (type === 'image') {
+            if (typeof raw.dataUrl !== 'string' || !/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(raw.dataUrl)) {
+                return null;
+            }
+            base.dataUrl = raw.dataUrl;
+            base.naturalWidth = Number(raw.naturalWidth) || base.width;
+            base.naturalHeight = Number(raw.naturalHeight) || base.height;
+            return base;
+        }
+
+        base.fontFamily = VALID_FONTS.has(raw.fontFamily) ? raw.fontFamily : 'school';
+        base.fontSize = clamp(Number(raw.fontSize) || 26, 10, 120);
+        base.text = typeof raw.text === 'string' ? raw.text.slice(0, 5000) : '';
+
+        if (type === 'text') {
+            return base;
+        }
+
+        base.fillColor = (raw.fillColor === 'transparent' || (typeof raw.fillColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(raw.fillColor)))
+            ? raw.fillColor
+            : (type === 'sticky' ? '#fef08a' : 'transparent');
+        base.fillStyle = VALID_FILL_STYLES.has(raw.fillStyle) ? raw.fillStyle : (type === 'sticky' ? 'solid' : 'hachure');
+        return base;
+    }
+
+    function sanitizeBoardData(raw) {
+        if (!raw || typeof raw !== 'object' || !Array.isArray(raw.pages) || raw.pages.length === 0) {
+            return null;
+        }
+        const defs = defaultSettings();
+        if (raw.defaults && typeof raw.defaults === 'object') {
+            if (typeof raw.defaults.strokeColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(raw.defaults.strokeColor)) {
+                defs.strokeColor = raw.defaults.strokeColor;
+            }
+            if (raw.defaults.fillColor === 'transparent' || (typeof raw.defaults.fillColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(raw.defaults.fillColor))) {
+                defs.fillColor = raw.defaults.fillColor;
+            }
+            if (VALID_FILL_STYLES.has(raw.defaults.fillStyle)) {
+                defs.fillStyle = raw.defaults.fillStyle;
+            }
+            if (Number.isFinite(Number(raw.defaults.strokeWidth))) {
+                defs.strokeWidth = clamp(Number(raw.defaults.strokeWidth), 1, 20);
+            }
+            if (VALID_RENDER_STYLES.has(raw.defaults.renderStyle)) {
+                defs.renderStyle = raw.defaults.renderStyle;
+            }
+            if (VALID_DASH_STYLES.has(raw.defaults.strokeDash)) {
+                defs.strokeDash = raw.defaults.strokeDash;
+            }
+            if (VALID_FONTS.has(raw.defaults.fontFamily)) {
+                defs.fontFamily = raw.defaults.fontFamily;
+            }
+            if (Number.isFinite(Number(raw.defaults.fontSize))) {
+                defs.fontSize = clamp(Number(raw.defaults.fontSize), 12, 96);
+            }
+        }
+
+        const pages = [];
+        for (let i = 0; i < raw.pages.length && i < 60; i++) {
+            const rp = raw.pages[i];
+            if (!rp || typeof rp !== 'object') {
+                continue;
+            }
+            const page = createBlankPage(i, rp.background);
+            if (typeof rp.id === 'string' && rp.id) {
+                page.id = rp.id.slice(0, 64);
+            }
+            if (typeof rp.name === 'string' && rp.name.trim()) {
+                page.name = rp.name.trim().slice(0, 64);
+            }
+            page.panX = Number.isFinite(Number(rp.panX)) ? Number(rp.panX) : 0;
+            page.panY = Number.isFinite(Number(rp.panY)) ? Number(rp.panY) : 0;
+            page.zoom = Number.isFinite(Number(rp.zoom)) ? clamp(Number(rp.zoom), 0.1, 5) : 1;
+            if (Array.isArray(rp.elements)) {
+                for (const rawEl of rp.elements) {
+                    const clean = sanitizeElement(rawEl);
+                    if (clean) {
+                        page.elements.push(clean);
+                    }
+                }
+            }
+            pages.push(page);
+        }
+        if (pages.length === 0) {
+            return null;
+        }
+        const activeIdx = clamp(Number(raw.activePageIndex) || 0, 0, pages.length - 1);
+        return {
+            type: 'ednum-whiteboard',
+            version: 1,
+            activePageIndex: activeIdx,
+            toolLock: Boolean(raw.toolLock),
+            defaults: defs,
+            pages
+        };
+    }
+
+    function isDarkTheme() {
+        return typeof document !== 'undefined' && document.body.classList.contains('dark');
+    }
+
+    function resolveRenderColor(hexColor, darkTheme) {
+        if (!hexColor || hexColor === 'transparent') {
+            return 'transparent';
+        }
+        const low = hexColor.toLowerCase();
+        if (darkTheme && (low === '#1e293b' || low === '#000000' || low === '#0f172a')) {
+            return '#f8fafc';
+        }
+        if (!darkTheme && low === '#ffffff') {
+            return '#ffffff';
+        }
+        return hexColor;
+    }
+
+    function isBindableShape(el) {
+        return el && (el.type === 'rect' || el.type === 'diamond' || el.type === 'ellipse' || el.type === 'sticky');
+    }
+
+    function getAnchorPointOnShape(shape, side) {
+        const cx = shape.x + shape.width / 2;
+        const cy = shape.y + shape.height / 2;
+        let lx = 0;
+        let ly = 0;
+        if (side === 'top') {
+            ly = -shape.height / 2;
+        } else if (side === 'bottom') {
+            ly = shape.height / 2;
+        } else if (side === 'left') {
+            lx = -shape.width / 2;
+        } else if (side === 'right') {
+            lx = shape.width / 2;
+        }
+        const angle = shape.angle || 0;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        return {
+            x: cx + lx * cos - ly * sin,
+            y: cy + lx * sin + ly * cos
+        };
+    }
+
+    function getElementBounds(el) {
+        if (el.type === 'pen' || el.type === 'highlighter') {
+            let minX = Infinity;
+            let minY = Infinity;
+            let maxX = -Infinity;
+            let maxY = -Infinity;
+            for (const pt of el.points) {
+                const px = el.x + pt[0];
+                const py = el.y + pt[1];
+                if (px < minX) { minX = px; }
+                if (py < minY) { minY = py; }
+                if (px > maxX) { maxX = px; }
+                if (py > maxY) { maxY = py; }
+            }
+            if (!Number.isFinite(minX)) {
+                return { x: el.x, y: el.y, width: 1, height: 1 };
+            }
+            return {
+                x: minX,
+                y: minY,
+                width: Math.max(4, maxX - minX),
+                height: Math.max(4, maxY - minY)
+            };
+        }
+        if (el.type === 'line' || el.type === 'arrow') {
+            const p0x = el.x + el.points[0][0];
+            const p0y = el.y + el.points[0][1];
+            const p1x = el.x + el.points[1][0];
+            const p1y = el.y + el.points[1][1];
+            const minX = Math.min(p0x, p1x);
+            const minY = Math.min(p0y, p1y);
+            return {
+                x: minX,
+                y: minY,
+                width: Math.max(4, Math.abs(p1x - p0x)),
+                height: Math.max(4, Math.abs(p1y - p0y))
+            };
+        }
+        if (!el.angle) {
+            return { x: el.x, y: el.y, width: el.width, height: el.height };
+        }
+        const cx = el.x + el.width / 2;
+        const cy = el.y + el.height / 2;
+        const cos = Math.cos(el.angle);
+        const sin = Math.sin(el.angle);
+        const corners = [
+            [-el.width / 2, -el.height / 2],
+            [el.width / 2, -el.height / 2],
+            [el.width / 2, el.height / 2],
+            [-el.width / 2, el.height / 2]
+        ];
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const [lx, ly] of corners) {
+            const wx = cx + lx * cos - ly * sin;
+            const wy = cy + lx * sin + ly * cos;
+            if (wx < minX) { minX = wx; }
+            if (wy < minY) { minY = wy; }
+            if (wx > maxX) { maxX = wx; }
+            if (wy > maxY) { maxY = wy; }
+        }
+        return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+    }
+
+    function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq === 0) {
+            return Math.hypot(px - x1, py - y1);
+        }
+        const u = clamp(((px - x1) * dx + (py - y1) * dy) / lenSq, 0, 1);
+        return Math.hypot(px - (x1 + u * dx), py - (y1 + u * dy));
+    }
+
+    function hitTestElement(el, wx, wy, tolerance) {
+        const tol = Math.max(6, tolerance || 8);
+        if (el.type === 'pen' || el.type === 'highlighter') {
+            const pts = el.points;
+            if (pts.length === 1) {
+                return Math.hypot(wx - (el.x + pts[0][0]), wy - (el.y + pts[0][1])) <= tol + el.strokeWidth;
+            }
+            for (let i = 1; i < pts.length; i++) {
+                const d = pointToSegmentDist(
+                    wx, wy,
+                    el.x + pts[i - 1][0], el.y + pts[i - 1][1],
+                    el.x + pts[i][0], el.y + pts[i][1]
+                );
+                if (d <= tol + el.strokeWidth * 0.6) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (el.type === 'line' || el.type === 'arrow') {
+            const d = pointToSegmentDist(
+                wx, wy,
+                el.x + el.points[0][0], el.y + el.points[0][1],
+                el.x + el.points[1][0], el.y + el.points[1][1]
+            );
+            return d <= tol + el.strokeWidth * 0.6;
+        }
+
+        const cx = el.x + el.width / 2;
+        const cy = el.y + el.height / 2;
+        const angle = el.angle || 0;
+        const cos = Math.cos(-angle);
+        const sin = Math.sin(-angle);
+        const dx = wx - cx;
+        const dy = wy - cy;
+        const lx = dx * cos - dy * sin + el.width / 2;
+        const ly = dx * sin + dy * cos + el.height / 2;
+
+        if (lx < -tol || lx > el.width + tol || ly < -tol || ly > el.height + tol) {
+            return false;
+        }
+        if (el.type === 'diamond') {
+            const nx = Math.abs(lx - el.width / 2) / Math.max(1, el.width / 2);
+            const ny = Math.abs(ly - el.height / 2) / Math.max(1, el.height / 2);
+            return nx + ny <= 1.08;
+        }
+        if (el.type === 'ellipse') {
+            const nx = (lx - el.width / 2) / Math.max(1, el.width / 2);
+            const ny = (ly - el.height / 2) / Math.max(1, el.height / 2);
+            return nx * nx + ny * ny <= 1.12;
+        }
+        return true;
+    }
+
+    function applyStrokeDash(ctx, dashStyle, strokeWidth) {
+        if (dashStyle === 'dashed') {
+            ctx.setLineDash([Math.max(8, strokeWidth * 3.5), Math.max(6, strokeWidth * 2.5)]);
+        } else if (dashStyle === 'dotted') {
+            ctx.setLineDash([strokeWidth * 1.1, Math.max(5, strokeWidth * 2.4)]);
+        } else {
+            ctx.setLineDash([]);
+        }
+    }
+
+    function sketchLinePath(ctx, x1, y1, x2, y2, rng, roughness) {
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        const amp = Math.min(roughness, len * 0.045);
+        const offset1 = (rng() - 0.5) * 2 * amp;
+        const offset2 = (rng() - 0.5) * 2 * amp;
+        const t1 = 0.3 + rng() * 0.15;
+        const t2 = 0.65 + rng() * 0.15;
+        const mx1 = x1 + (x2 - x1) * t1 + offset1;
+        const my1 = y1 + (y2 - y1) * t1 + offset2;
+        const mx2 = x1 + (x2 - x1) * t2 + (rng() - 0.5) * 2 * amp;
+        const my2 = y1 + (y2 - y1) * t2 + (rng() - 0.5) * 2 * amp;
+        ctx.moveTo(x1 + (rng() - 0.5) * amp * 0.4, y1 + (rng() - 0.5) * amp * 0.4);
+        ctx.bezierCurveTo(mx1, my1, mx2, my2, x2 + (rng() - 0.5) * amp * 0.4, y2 + (rng() - 0.5) * amp * 0.4);
+    }
+
+    function drawSketchLine(ctx, x1, y1, x2, y2, seed, roughness) {
+        const rng = mulberry32(seed);
+        ctx.beginPath();
+        sketchLinePath(ctx, x1, y1, x2, y2, rng, roughness);
+        ctx.stroke();
+        ctx.beginPath();
+        sketchLinePath(ctx, x1, y1, x2, y2, rng, roughness * 0.75);
+        ctx.stroke();
+    }
+
+    function traceCleanShape(ctx, type, w, h) {
+        ctx.beginPath();
+        if (type === 'rect') {
+            const r = Math.min(10, Math.min(w, h) * 0.14);
+            if (typeof ctx.roundRect === 'function') {
+                ctx.roundRect(0, 0, w, h, r);
+            } else {
+                ctx.rect(0, 0, w, h);
+            }
+        } else if (type === 'diamond') {
+            ctx.moveTo(w / 2, 0);
+            ctx.lineTo(w, h / 2);
+            ctx.lineTo(w / 2, h);
+            ctx.lineTo(0, h / 2);
+            ctx.closePath();
+        } else if (type === 'ellipse') {
+            ctx.ellipse(w / 2, h / 2, Math.max(1, w / 2), Math.max(1, h / 2), 0, 0, Math.PI * 2);
+        } else if (type === 'sticky') {
+            const fold = Math.min(22, Math.min(w, h) * 0.2);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(w, 0);
+            ctx.lineTo(w, h - fold);
+            ctx.lineTo(w - fold, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+        }
+    }
+
+    function traceRoughEllipse(ctx, w, h, rng, roughness) {
+        const steps = 16;
+        const rx = w / 2;
+        const ry = h / 2;
+        const pts = [];
+        for (let i = 0; i < steps; i++) {
+            const ang = (i / steps) * Math.PI * 2;
+            const jitterX = (rng() - 0.5) * roughness * 1.4;
+            const jitterY = (rng() - 0.5) * roughness * 1.4;
+            pts.push([rx + Math.cos(ang) * rx + jitterX, ry + Math.sin(ang) * ry + jitterY]);
+        }
+        ctx.beginPath();
+        const firstMidX = (pts[steps - 1][0] + pts[0][0]) / 2;
+        const firstMidY = (pts[steps - 1][1] + pts[0][1]) / 2;
+        ctx.moveTo(firstMidX, firstMidY);
+        for (let i = 0; i < steps; i++) {
+            const next = pts[(i + 1) % steps];
+            const mx = (pts[i][0] + next[0]) / 2;
+            const my = (pts[i][1] + next[1]) / 2;
+            ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+        }
+        ctx.closePath();
+    }
+
+    function drawHachureFill(ctx, el, fillColor, seed) {
+        const w = el.width;
+        const h = el.height;
+        const rng = mulberry32(seed + 17);
+        ctx.save();
+        traceCleanShape(ctx, el.type, w, h);
+        ctx.clip();
+        ctx.strokeStyle = fillColor;
+        ctx.lineWidth = Math.max(1.2, el.strokeWidth * 0.65);
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.58;
+        const gap = Math.max(8, el.strokeWidth * 3.5);
+        const span = w + h;
+        for (let d = -h; d <= span; d += gap) {
+            const jitter = el.renderStyle === 'sketch' ? (rng() - 0.5) * 2.2 : 0;
+            ctx.beginPath();
+            ctx.moveTo(d + jitter, 0);
+            ctx.lineTo(d - h + jitter, h);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function drawWrappedText(ctx, text, boxW, boxH, fontCss, fontSize, color) {
+        if (!text || !text.trim()) {
+            return;
+        }
+        ctx.save();
+        ctx.font = fontSize + 'px ' + fontCss;
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const lineHeight = fontSize * 1.25;
+        const maxWidth = Math.max(24, boxW - 20);
+        const paragraphs = text.split('\n');
+        const lines = [];
+        for (const para of paragraphs) {
+            const words = para.split(' ');
+            let current = '';
+            for (const word of words) {
+                const candidate = current ? current + ' ' + word : word;
+                if (ctx.measureText(candidate).width <= maxWidth || !current) {
+                    current = candidate;
+                } else {
+                    lines.push(current);
+                    current = word;
+                }
+            }
+            lines.push(current);
+        }
+        const totalH = lines.length * lineHeight;
+        let y = boxH / 2 - totalH / 2 + lineHeight / 2;
+        for (const line of lines) {
+            ctx.fillText(line, boxW / 2, y);
+            y += lineHeight;
+        }
+        ctx.restore();
+    }
+
+    function drawFreehandPoints(ctx, pts) {
+        if (pts.length === 1) {
+            ctx.beginPath();
+            ctx.arc(pts[0][0], pts[0][1], Math.max(1, ctx.lineWidth / 2), 0, Math.PI * 2);
+            ctx.fill();
+            return;
+        }
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        if (pts.length === 2) {
+            ctx.lineTo(pts[1][0], pts[1][1]);
+            ctx.stroke();
+            return;
+        }
+        for (let i = 1; i < pts.length - 1; i++) {
+            const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+            const my = (pts[i][1] + pts[i + 1][1]) / 2;
+            ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+        }
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last[0], last[1]);
+        ctx.stroke();
+    }
+
+    class WhiteboardController {
+        constructor() {
+            this.canvas = document.getElementById('wbCanvas');
+            this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+            this.workspace = document.getElementById('main-content');
+            this.textEditor = document.getElementById('wbTextEditor');
+
+            this.state = this.loadState();
+            this.activeTool = 'select';
+            this.selectedIds = new Set();
+            this.undoStacks = new Map();
+            this.redoStacks = new Map();
+            this.imageCache = new Map();
+            this.laserPoints = [];
+            this.laserAnimId = null;
+
+            this.interaction = null;
+            this.spacePressed = false;
+            this.marqueeRect = null;
+            this.clipboardElements = [];
+            this.editingElementId = null;
+            this.renderQueued = false;
+            this.saveTimer = null;
+            this.activePointers = new Map();
+            this.pinchState = null;
+
+            this.prefersReducedMotion = typeof window !== 'undefined' &&
+                window.matchMedia &&
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            this.initPalettes();
+            this.bindEvents();
+            this.syncAllUi();
+            this.resize();
+            this.requestRender();
+        }
+
+        loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const clean = sanitizeBoardData(parsed);
+                    if (clean) {
+                        return clean;
+                    }
+                }
+            } catch (_err) {
+                // Ignore corrupted storage and start clean
+            }
+            return createDefaultBoardState();
+        }
+
+        saveStateSoon() {
+            if (this.saveTimer) {
+                clearTimeout(this.saveTimer);
+            }
+            this.saveTimer = setTimeout(() => {
+                this.saveNow();
+            }, 180);
+        }
+
+        saveNow() {
+            if (this.saveTimer) {
+                clearTimeout(this.saveTimer);
+                this.saveTimer = null;
+            }
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+            } catch (_err) {
+                // Storage quota exceeded on large images
+            }
+        }
+
+        getActivePage() {
+            return this.state.pages[this.state.activePageIndex];
+        }
+
+        getUndoStack(pageId) {
+            if (!this.undoStacks.has(pageId)) {
+                this.undoStacks.set(pageId, []);
+            }
+            return this.undoStacks.get(pageId);
+        }
+
+        getRedoStack(pageId) {
+            if (!this.redoStacks.has(pageId)) {
+                this.redoStacks.set(pageId, []);
+            }
+            return this.redoStacks.get(pageId);
+        }
+
+        pushHistory() {
+            const page = this.getActivePage();
+            this.pushHistorySnapshot(cloneValue(page.elements));
+        }
+
+        pushHistorySnapshot(snapshot) {
+            const page = this.getActivePage();
+            const stack = this.getUndoStack(page.id);
+            stack.push(snapshot);
+            if (stack.length > 60) {
+                stack.shift();
+            }
+            this.redoStacks.set(page.id, []);
+            this.updateHistoryButtons();
+        }
+
+        undo() {
+            const page = this.getActivePage();
+            const uStack = this.getUndoStack(page.id);
+            if (uStack.length === 0) {
+                return false;
+            }
+            const rStack = this.getRedoStack(page.id);
+            rStack.push(cloneValue(page.elements));
+            page.elements = uStack.pop();
+            this.selectedIds.clear();
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+            return true;
+        }
+
+        redo() {
+            const page = this.getActivePage();
+            const rStack = this.getRedoStack(page.id);
+            if (rStack.length === 0) {
+                return false;
+            }
+            const uStack = this.getUndoStack(page.id);
+            uStack.push(cloneValue(page.elements));
+            page.elements = rStack.pop();
+            this.selectedIds.clear();
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+            return true;
+        }
+
+        getSelectedElements() {
+            const page = this.getActivePage();
+            return page.elements.filter(el => this.selectedIds.has(el.id));
+        }
+
+        setTool(tool) {
+            this.commitTextEditor();
+            this.activeTool = tool;
+            if (tool !== 'select') {
+                this.selectedIds.clear();
+            }
+            this.syncToolbarUi();
+            this.syncInspectorUi();
+            this.updateCursor();
+            this.requestRender();
+        }
+
+        toggleToolLock() {
+            this.state.toolLock = !this.state.toolLock;
+            this.saveStateSoon();
+            this.syncToolbarUi();
+        }
+
+        setRenderStyle(style) {
+            if (!VALID_RENDER_STYLES.has(style)) {
+                return;
+            }
+            this.applyProperty('renderStyle', style);
+        }
+
+        setBackground(bg) {
+            if (!VALID_BACKGROUNDS.has(bg)) {
+                return;
+            }
+            const page = this.getActivePage();
+            page.background = bg;
+            this.saveNow();
+            this.syncBackgroundUi();
+            this.requestRender();
+        }
+
+        applyProperty(prop, rawValue) {
+            let value = rawValue;
+            if (prop === 'strokeWidth' || prop === 'fontSize') {
+                value = Number(rawValue);
+            }
+            const selected = this.getSelectedElements();
+            if (selected.length > 0) {
+                this.pushHistory();
+                for (const el of selected) {
+                    if (prop === 'fillColor' && value !== 'transparent' && el.fillStyle === 'none') {
+                        el.fillStyle = 'hachure';
+                    }
+                    el[prop] = value;
+                    if (prop === 'fontSize' && el.type === 'text') {
+                        this.recomputeTextBounds(el);
+                    }
+                }
+                this.saveNow();
+                this.syncInspectorUi();
+                this.requestRender();
+                return;
+            }
+            this.state.defaults[prop] = value;
+            if (prop === 'fillColor' && value !== 'transparent' && this.state.defaults.fillStyle === 'none') {
+                this.state.defaults.fillStyle = 'hachure';
+            }
+            this.saveStateSoon();
+            this.syncInspectorUi();
+        }
+
+        recomputeTextBounds(el) {
+            if (!this.ctx) {
+                return;
+            }
+            const fontCss = FONT_MAP[el.fontFamily] || FONT_MAP.school;
+            this.ctx.save();
+            this.ctx.font = el.fontSize + 'px ' + fontCss;
+            const lines = (el.text || 'Texte').split('\n');
+            let maxW = 60;
+            for (const line of lines) {
+                const w = this.ctx.measureText(line || ' ').width;
+                if (w > maxW) {
+                    maxW = w;
+                }
+            }
+            this.ctx.restore();
+            el.width = Math.max(80, Math.ceil(maxW + 24));
+            el.height = Math.max(36, Math.ceil(lines.length * el.fontSize * 1.3 + 12));
+        }
+
+        addElement(spec) {
+            const defs = this.state.defaults;
+            const el = sanitizeElement({
+                seed: Math.floor(Math.random() * 1e9),
+                strokeColor: defs.strokeColor,
+                fillColor: spec.type === 'sticky' && defs.fillColor === 'transparent' ? '#fef08a' : defs.fillColor,
+                fillStyle: spec.type === 'sticky' ? 'solid' : defs.fillStyle,
+                strokeWidth: spec.type === 'highlighter' ? 14 : defs.strokeWidth,
+                renderStyle: defs.renderStyle,
+                strokeDash: defs.strokeDash,
+                fontFamily: defs.fontFamily,
+                fontSize: defs.fontSize,
+                ...spec
+            });
+            if (!el) {
+                return null;
+            }
+            const page = this.getActivePage();
+            this.pushHistory();
+            page.elements.push(el);
+            this.updateBoundConnectors();
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+            return el;
+        }
+
+        updateBoundConnectors() {
+            const page = this.getActivePage();
+            const byId = new Map(page.elements.map(el => [el.id, el]));
+            for (const el of page.elements) {
+                if (el.type !== 'arrow' && el.type !== 'line') {
+                    continue;
+                }
+                const absPts = [
+                    [el.x + el.points[0][0], el.y + el.points[0][1]],
+                    [el.x + el.points[1][0], el.y + el.points[1][1]]
+                ];
+                let changed = false;
+                if (el.startBinding && byId.has(el.startBinding.elementId)) {
+                    const anchor = getAnchorPointOnShape(byId.get(el.startBinding.elementId), el.startBinding.side);
+                    absPts[0] = [anchor.x, anchor.y];
+                    changed = true;
+                }
+                if (el.endBinding && byId.has(el.endBinding.elementId)) {
+                    const anchor = getAnchorPointOnShape(byId.get(el.endBinding.elementId), el.endBinding.side);
+                    absPts[1] = [anchor.x, anchor.y];
+                    changed = true;
+                }
+                if (changed) {
+                    el.x = absPts[0][0];
+                    el.y = absPts[0][1];
+                    el.points = [[0, 0], [absPts[1][0] - absPts[0][0], absPts[1][1] - absPts[0][1]]];
+                }
+            }
+        }
+
+        findNearestBinding(wx, wy, ignoreId) {
+            const page = this.getActivePage();
+            const sides = ['top', 'right', 'bottom', 'left'];
+            const threshold = 24 / page.zoom;
+            let best = null;
+            let bestDist = threshold;
+            for (let i = page.elements.length - 1; i >= 0; i--) {
+                const el = page.elements[i];
+                if (el.id === ignoreId || !isBindableShape(el)) {
+                    continue;
+                }
+                for (const side of sides) {
+                    const pt = getAnchorPointOnShape(el, side);
+                    const d = Math.hypot(wx - pt.x, wy - pt.y);
+                    if (d <= bestDist) {
+                        bestDist = d;
+                        best = { elementId: el.id, side, point: pt };
+                    }
+                }
+            }
+            return best;
+        }
+
+        addPage() {
+            const curBg = this.getActivePage().background;
+            const newPage = createBlankPage(this.state.pages.length, curBg);
+            this.state.pages.push(newPage);
+            this.state.activePageIndex = this.state.pages.length - 1;
+            this.selectedIds.clear();
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+            announce(t('tableau_blanc.announce_page_added', 'Page ajoutée ({current}/{total})', {
+                current: this.state.activePageIndex + 1,
+                total: this.state.pages.length
+            }));
+            playUiSound('click');
+            return newPage;
+        }
+
+        duplicatePage() {
+            const current = this.getActivePage();
+            const copy = cloneValue(current);
+            copy.id = createBlankPage(this.state.pages.length, current.background).id;
+            copy.name = current.name + ' (2)';
+            const idMap = new Map();
+            for (const el of copy.elements) {
+                const nextId = makeId();
+                idMap.set(el.id, nextId);
+                el.id = nextId;
+            }
+            for (const el of copy.elements) {
+                if (el.startBinding && idMap.has(el.startBinding.elementId)) {
+                    el.startBinding.elementId = idMap.get(el.startBinding.elementId);
+                }
+                if (el.endBinding && idMap.has(el.endBinding.elementId)) {
+                    el.endBinding.elementId = idMap.get(el.endBinding.elementId);
+                }
+            }
+            this.state.pages.splice(this.state.activePageIndex + 1, 0, copy);
+            this.state.activePageIndex += 1;
+            this.selectedIds.clear();
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+            playUiSound('click');
+            return copy;
+        }
+
+        switchPage(index) {
+            if (index < 0 || index >= this.state.pages.length) {
+                return false;
+            }
+            this.commitTextEditor();
+            this.state.activePageIndex = index;
+            this.selectedIds.clear();
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+            announce(t('tableau_blanc.announce_page_switch', 'Page {current} sur {total}', {
+                current: this.state.activePageIndex + 1,
+                total: this.state.pages.length
+            }));
+            return true;
+        }
+
+        deletePage() {
+            if (this.state.pages.length <= 1) {
+                return false;
+            }
+            const removed = this.state.pages.splice(this.state.activePageIndex, 1)[0];
+            this.undoStacks.delete(removed.id);
+            this.redoStacks.delete(removed.id);
+            if (this.state.activePageIndex >= this.state.pages.length) {
+                this.state.activePageIndex = this.state.pages.length - 1;
+            }
+            this.selectedIds.clear();
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+            playUiSound('click');
+            return true;
+        }
+
+        clearPage() {
+            const page = this.getActivePage();
+            if (page.elements.length === 0) {
+                return false;
+            }
+            this.pushHistory();
+            page.elements = [];
+            this.selectedIds.clear();
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+            notify(t('tableau_blanc.toast_page_cleared', 'Page effacée'), 'info');
+            return true;
+        }
+
+        deleteSelection() {
+            const selected = this.getSelectedElements().filter(el => !el.locked);
+            if (selected.length === 0) {
+                return false;
+            }
+            const delIds = new Set(selected.map(el => el.id));
+            const page = this.getActivePage();
+            this.pushHistory();
+            page.elements = page.elements.filter(el => !delIds.has(el.id));
+            for (const el of page.elements) {
+                if (el.startBinding && delIds.has(el.startBinding.elementId)) {
+                    el.startBinding = null;
+                }
+                if (el.endBinding && delIds.has(el.endBinding.elementId)) {
+                    el.endBinding = null;
+                }
+            }
+            this.selectedIds.clear();
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+            return true;
+        }
+
+        duplicateSelection() {
+            const selected = this.getSelectedElements();
+            if (selected.length === 0) {
+                return [];
+            }
+            const page = this.getActivePage();
+            this.pushHistory();
+            const created = [];
+            this.selectedIds.clear();
+            for (const el of selected) {
+                const copy = cloneValue(el);
+                copy.id = makeId();
+                copy.seed = Math.floor(Math.random() * 1e9);
+                copy.x += 24;
+                copy.y += 24;
+                copy.locked = false;
+                if (copy.startBinding) { copy.startBinding = null; }
+                if (copy.endBinding) { copy.endBinding = null; }
+                page.elements.push(copy);
+                this.selectedIds.add(copy.id);
+                created.push(copy);
+            }
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+            return created;
+        }
+
+        bringSelectionToFront() {
+            if (this.selectedIds.size === 0) {
+                return;
+            }
+            const page = this.getActivePage();
+            this.pushHistory();
+            const stay = page.elements.filter(el => !this.selectedIds.has(el.id));
+            const move = page.elements.filter(el => this.selectedIds.has(el.id));
+            page.elements = stay.concat(move);
+            this.saveNow();
+            this.requestRender();
+        }
+
+        sendSelectionToBack() {
+            if (this.selectedIds.size === 0) {
+                return;
+            }
+            const page = this.getActivePage();
+            this.pushHistory();
+            const stay = page.elements.filter(el => !this.selectedIds.has(el.id));
+            const move = page.elements.filter(el => this.selectedIds.has(el.id));
+            page.elements = move.concat(stay);
+            this.saveNow();
+            this.requestRender();
+        }
+
+        toggleLockSelection() {
+            const selected = this.getSelectedElements();
+            if (selected.length === 0) {
+                return;
+            }
+            this.pushHistory();
+            const anyUnlocked = selected.some(el => !el.locked);
+            for (const el of selected) {
+                el.locked = anyUnlocked;
+            }
+            this.saveNow();
+            this.syncInspectorUi();
+            this.requestRender();
+        }
+
+        screenToWorld(sx, sy) {
+            const page = this.getActivePage();
+            return {
+                x: (sx - page.panX) / page.zoom,
+                y: (sy - page.panY) / page.zoom
+            };
+        }
+
+        worldToScreen(wx, wy) {
+            const page = this.getActivePage();
+            return {
+                x: wx * page.zoom + page.panX,
+                y: wy * page.zoom + page.panY
+            };
+        }
+
+        zoomAt(factor, clientCenterX, clientCenterY) {
+            const page = this.getActivePage();
+            const prevZoom = page.zoom;
+            const nextZoom = clamp(prevZoom * factor, 0.1, 5.0);
+            if (nextZoom === prevZoom) {
+                return;
+            }
+            const rect = this.canvas ? this.canvas.getBoundingClientRect() : { left: 0, top: 0, width: 800, height: 600 };
+            const cx = clientCenterX !== undefined ? clientCenterX - rect.left : rect.width / 2;
+            const cy = clientCenterY !== undefined ? clientCenterY - rect.top : rect.height / 2;
+            const wx = (cx - page.panX) / prevZoom;
+            const wy = (cy - page.panY) / prevZoom;
+            page.zoom = nextZoom;
+            page.panX = cx - wx * nextZoom;
+            page.panY = cy - wy * nextZoom;
+            this.saveStateSoon();
+            this.syncZoomUi();
+            this.requestRender();
+        }
+
+        resetZoom() {
+            const page = this.getActivePage();
+            const rect = this.canvas ? this.canvas.getBoundingClientRect() : { width: 800, height: 600 };
+            const cx = rect.width / 2;
+            const cy = rect.height / 2;
+            const wx = (cx - page.panX) / page.zoom;
+            const wy = (cy - page.panY) / page.zoom;
+            page.zoom = 1;
+            page.panX = cx - wx;
+            page.panY = cy - wy;
+            this.saveStateSoon();
+            this.syncZoomUi();
+            this.requestRender();
+        }
+
+        fitToContent() {
+            const page = this.getActivePage();
+            if (page.elements.length === 0) {
+                page.zoom = 1;
+                page.panX = 0;
+                page.panY = 0;
+                this.saveStateSoon();
+                this.syncZoomUi();
+                this.requestRender();
+                return;
+            }
+            const bbox = this.getContentBounds(page.elements);
+            const rect = this.canvas ? this.canvas.getBoundingClientRect() : { width: 900, height: 600 };
+            const pad = 80;
+            const availW = Math.max(120, rect.width - pad * 2);
+            const availH = Math.max(120, rect.height - pad * 2);
+            const zoom = clamp(Math.min(availW / bbox.width, availH / bbox.height), 0.15, 2.0);
+            page.zoom = zoom;
+            page.panX = rect.width / 2 - (bbox.x + bbox.width / 2) * zoom;
+            page.panY = rect.height / 2 - (bbox.y + bbox.height / 2) * zoom;
+            this.saveStateSoon();
+            this.syncZoomUi();
+            this.requestRender();
+        }
+
+        getContentBounds(elements) {
+            if (!elements || elements.length === 0) {
+                return { x: 0, y: 0, width: 800, height: 500 };
+            }
+            let minX = Infinity;
+            let minY = Infinity;
+            let maxX = -Infinity;
+            let maxY = -Infinity;
+            for (const el of elements) {
+                const b = getElementBounds(el);
+                if (b.x < minX) { minX = b.x; }
+                if (b.y < minY) { minY = b.y; }
+                if (b.x + b.width > maxX) { maxX = b.x + b.width; }
+                if (b.y + b.height > maxY) { maxY = b.y + b.height; }
+            }
+            return {
+                x: minX,
+                y: minY,
+                width: Math.max(16, maxX - minX),
+                height: Math.max(16, maxY - minY)
+            };
+        }
+
+        exportJSON() {
+            return JSON.stringify(this.state, null, 2);
+        }
+
+        importJSON(jsonStr) {
+            try {
+                const parsed = JSON.parse(jsonStr);
+                const clean = sanitizeBoardData(parsed);
+                if (!clean) {
+                    notify(t('tableau_blanc.toast_invalid_file', 'Fichier de tableau invalide'), 'error');
+                    return false;
+                }
+                this.state = clean;
+                this.selectedIds.clear();
+                this.undoStacks.clear();
+                this.redoStacks.clear();
+                this.saveNow();
+                this.syncAllUi();
+                this.requestRender();
+                notify(t('tableau_blanc.toast_loaded', 'Tableau importé avec succès'), 'success');
+                return true;
+            } catch (_err) {
+                notify(t('tableau_blanc.toast_invalid_file', 'Fichier de tableau invalide'), 'error');
+                return false;
+            }
+        }
+
+        exportSVG() {
+            const page = this.getActivePage();
+            const dark = isDarkTheme();
+            const pad = 32;
+            const bbox = this.getContentBounds(page.elements);
+            const vx = bbox.x - pad;
+            const vy = bbox.y - pad;
+            const vw = Math.ceil(bbox.width + pad * 2);
+            const vh = Math.ceil(bbox.height + pad * 2);
+            const bgColor = dark ? '#0f172a' : '#fcfcfd';
+
+            const parts = [
+                '<?xml version="1.0" encoding="UTF-8"?>',
+                `<svg xmlns="http://www.w3.org/2000/svg" width="${vw}" height="${vh}" viewBox="${vx} ${vy} ${vw} ${vh}">`,
+                `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="${bgColor}"/>`
+            ];
+
+            for (const el of page.elements) {
+                const stroke = resolveRenderColor(el.strokeColor, dark);
+                const fillRaw = el.fillColor === 'transparent' ? 'none' : resolveRenderColor(el.fillColor, dark);
+                const dashAttr = el.strokeDash === 'dashed' ? ' stroke-dasharray="10 7"' : (el.strokeDash === 'dotted' ? ' stroke-dasharray="2 6"' : '');
+                const cx = el.x + (el.width || 0) / 2;
+                const cy = el.y + (el.height || 0) / 2;
+                const rotAttr = el.angle ? ` transform="rotate(${(el.angle * 180 / Math.PI).toFixed(2)} ${cx} ${cy})"` : '';
+
+                if (el.type === 'rect' || el.type === 'sticky') {
+                    const fillAttr = el.type === 'sticky' ? fillRaw : (el.fillStyle === 'none' ? 'none' : fillRaw);
+                    const fillOpacity = el.fillStyle === 'semi' ? ' fill-opacity="0.32"' : (el.fillStyle === 'hachure' ? ' fill-opacity="0.24"' : '');
+                    const rx = el.type === 'rect' ? 8 : 2;
+                    parts.push(`<rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" rx="${rx}" fill="${fillAttr}"${fillOpacity} stroke="${stroke}" stroke-width="${el.strokeWidth}"${dashAttr}${rotAttr}/>`);
+                    if (el.text) {
+                        parts.push(this.renderSvgText(el, dark));
+                    }
+                } else if (el.type === 'diamond') {
+                    const pts = `${cx},${el.y} ${el.x + el.width},${cy} ${cx},${el.y + el.height} ${el.x},${cy}`;
+                    const fillAttr = el.fillStyle === 'none' ? 'none' : fillRaw;
+                    const fillOpacity = el.fillStyle === 'semi' ? ' fill-opacity="0.32"' : (el.fillStyle === 'hachure' ? ' fill-opacity="0.24"' : '');
+                    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${fillOpacity} stroke="${stroke}" stroke-width="${el.strokeWidth}"${dashAttr}${rotAttr}/>`);
+                    if (el.text) {
+                        parts.push(this.renderSvgText(el, dark));
+                    }
+                } else if (el.type === 'ellipse') {
+                    const fillAttr = el.fillStyle === 'none' ? 'none' : fillRaw;
+                    const fillOpacity = el.fillStyle === 'semi' ? ' fill-opacity="0.32"' : (el.fillStyle === 'hachure' ? ' fill-opacity="0.24"' : '');
+                    parts.push(`<ellipse cx="${cx}" cy="${cy}" rx="${el.width / 2}" ry="${el.height / 2}" fill="${fillAttr}"${fillOpacity} stroke="${stroke}" stroke-width="${el.strokeWidth}"${dashAttr}${rotAttr}/>`);
+                    if (el.text) {
+                        parts.push(this.renderSvgText(el, dark));
+                    }
+                } else if (el.type === 'line' || el.type === 'arrow') {
+                    const x1 = el.x + el.points[0][0];
+                    const y1 = el.y + el.points[0][1];
+                    const x2 = el.x + el.points[1][0];
+                    const y2 = el.y + el.points[1][1];
+                    parts.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round"${dashAttr}/>`);
+                    if (el.type === 'arrow') {
+                        const ang = Math.atan2(y2 - y1, x2 - x1);
+                        const head = 12 + el.strokeWidth * 1.4;
+                        const a1x = x2 - head * Math.cos(ang - Math.PI / 6);
+                        const a1y = y2 - head * Math.sin(ang - Math.PI / 6);
+                        const a2x = x2 - head * Math.cos(ang + Math.PI / 6);
+                        const a2y = y2 - head * Math.sin(ang + Math.PI / 6);
+                        parts.push(`<polyline points="${a1x},${a1y} ${x2},${y2} ${a2x},${a2y}" fill="none" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`);
+                    }
+                } else if (el.type === 'pen' || el.type === 'highlighter') {
+                    const d = el.points.map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${(el.x + pt[0]).toFixed(1)} ${(el.y + pt[1]).toFixed(1)}`).join(' ');
+                    const op = el.type === 'highlighter' ? ' stroke-opacity="0.36"' : '';
+                    parts.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"${op}/>`);
+                } else if (el.type === 'text') {
+                    parts.push(this.renderSvgText(el, dark));
+                } else if (el.type === 'image') {
+                    parts.push(`<image x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" href="${escapeXml(el.dataUrl)}"${rotAttr}/>`);
+                }
+            }
+            parts.push('</svg>');
+            return parts.join('\n');
+        }
+
+        renderSvgText(el, dark) {
+            const stroke = resolveRenderColor(el.strokeColor, dark);
+            const fontCss = escapeXml(FONT_MAP[el.fontFamily] || FONT_MAP.school);
+            const lines = (el.text || '').split('\n');
+            const cx = el.x + el.width / 2;
+            const cy = el.y + el.height / 2;
+            const rotAttr = el.angle ? ` transform="rotate(${(el.angle * 180 / Math.PI).toFixed(2)} ${cx} ${cy})"` : '';
+            const lineH = el.fontSize * 1.25;
+            const startY = cy - (lines.length * lineH) / 2 + el.fontSize * 0.65;
+            return lines.map((line, i) =>
+                `<text x="${cx}" y="${(startY + i * lineH).toFixed(1)}" text-anchor="middle" fill="${stroke}" font-family="${fontCss}" font-size="${el.fontSize}"${rotAttr}>${escapeXml(line)}</text>`
+            ).join('\n');
+        }
+
+        renderToExportCanvas() {
+            const page = this.getActivePage();
+            const dark = isDarkTheme();
+            const pad = 32;
+            const scale = 2;
+            const bbox = this.getContentBounds(page.elements);
+            const w = Math.ceil(bbox.width + pad * 2);
+            const h = Math.ceil(bbox.height + pad * 2);
+            const off = document.createElement('canvas');
+            off.width = w * scale;
+            off.height = h * scale;
+            const octx = off.getContext('2d');
+            if (!octx) {
+                return null;
+            }
+            octx.scale(scale, scale);
+            octx.fillStyle = dark ? '#0f172a' : '#fcfcfd';
+            octx.fillRect(0, 0, w, h);
+            octx.save();
+            octx.translate(-bbox.x + pad, -bbox.y + pad);
+            for (const el of page.elements) {
+                this.drawElement(octx, el, dark);
+            }
+            octx.restore();
+            return off;
+        }
+
+        exportPNG() {
+            const off = this.renderToExportCanvas();
+            if (!off) {
+                return;
+            }
+            off.toBlob((blob) => {
+                if (!blob) {
+                    return;
+                }
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `tableau-blanc-page-${this.state.activePageIndex + 1}.png`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                notify(t('tableau_blanc.toast_exported_png', 'Image PNG exportée'), 'success');
+            }, 'image/png');
+        }
+
+        copyPNG() {
+            const off = this.renderToExportCanvas();
+            if (!off || !navigator.clipboard || typeof window.ClipboardItem === 'undefined') {
+                notify(t('tableau_blanc.toast_copy_unsupported', 'Copie directe indisponible sur ce navigateur'), 'warning');
+                return;
+            }
+            off.toBlob(async (blob) => {
+                if (!blob) {
+                    return;
+                }
+                try {
+                    await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+                    notify(t('tableau_blanc.toast_copied_png', 'Image copiée dans le presse-papiers'), 'success');
+                } catch (_err) {
+                    notify(t('tableau_blanc.toast_copy_unsupported', 'Copie directe indisponible sur ce navigateur'), 'warning');
+                }
+            }, 'image/png');
+        }
+
+        downloadFile(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        resize() {
+            if (!this.canvas || !this.workspace) {
+                return;
+            }
+            const rect = this.workspace.getBoundingClientRect();
+            const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
+            this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+            this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+            this.requestRender();
+        }
+
+        requestRender() {
+            if (this.renderQueued) {
+                return;
+            }
+            this.renderQueued = true;
+            const raf = typeof window !== 'undefined' && window.requestAnimationFrame
+                ? window.requestAnimationFrame.bind(window)
+                : (cb) => setTimeout(cb, 0);
+            raf(() => {
+                this.renderQueued = false;
+                this.render();
+            });
+        }
+
+        render() {
+            if (!this.ctx || !this.canvas) {
+                return;
+            }
+            const ctx = this.ctx;
+            const page = this.getActivePage();
+            const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
+            const viewW = this.canvas.width / dpr;
+            const viewH = this.canvas.height / dpr;
+            const dark = isDarkTheme();
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.fillStyle = dark ? '#0f172a' : (document.body.classList.contains('high-contrast') ? '#ffffff' : '#fcfcfd');
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            this.drawBackground(ctx, page, viewW, viewH, dark);
+
+            ctx.save();
+            ctx.translate(page.panX, page.panY);
+            ctx.scale(page.zoom, page.zoom);
+
+            for (const el of page.elements) {
+                this.drawElement(ctx, el, dark);
+            }
+
+            if (this.selectedIds.size > 0 && this.activeTool === 'select') {
+                this.drawSelectionOverlay(ctx, page);
+            }
+
+            if (this.marqueeRect) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(15, 118, 110, 0.10)';
+                ctx.strokeStyle = '#0f766e';
+                ctx.lineWidth = 1.2 / page.zoom;
+                ctx.setLineDash([6 / page.zoom, 4 / page.zoom]);
+                ctx.fillRect(this.marqueeRect.x, this.marqueeRect.y, this.marqueeRect.width, this.marqueeRect.height);
+                ctx.strokeRect(this.marqueeRect.x, this.marqueeRect.y, this.marqueeRect.width, this.marqueeRect.height);
+                ctx.restore();
+            }
+
+            if (this.laserPoints.length > 0) {
+                this.drawLaserTrail(ctx, page.zoom);
+            }
+
+            ctx.restore();
+
+            const emptyHint = document.getElementById('wbEmptyHint');
+            if (emptyHint) {
+                emptyHint.hidden = page.elements.length > 0;
+            }
+        }
+
+        drawBackground(ctx, page, viewW, viewH, dark) {
+            const bg = page.background;
+            if (bg === 'plain') {
+                return;
+            }
+            const zoom = page.zoom;
+            const gridColor = dark ? 'rgba(248, 250, 252, 0.13)' : 'rgba(15, 23, 42, 0.11)';
+            const majorColor = dark ? 'rgba(248, 250, 252, 0.22)' : 'rgba(15, 23, 42, 0.19)';
+
+            const left = -page.panX / zoom;
+            const top = -page.panY / zoom;
+            const right = (viewW - page.panX) / zoom;
+            const bottom = (viewH - page.panY) / zoom;
+
+            ctx.save();
+            ctx.translate(page.panX, page.panY);
+            ctx.scale(zoom, zoom);
+
+            if (bg === 'dots') {
+                let step = 24;
+                if (zoom < 0.45) { step = 48; }
+                if (zoom < 0.22) { step = 96; }
+                const startX = Math.floor(left / step) * step;
+                const startY = Math.floor(top / step) * step;
+                const radius = Math.max(1.1, 1.35 / Math.sqrt(zoom));
+                ctx.fillStyle = gridColor;
+                for (let gx = startX; gx <= right; gx += step) {
+                    for (let gy = startY; gy <= bottom; gy += step) {
+                        ctx.fillRect(gx - radius * 0.5, gy - radius * 0.5, radius, radius);
+                    }
+                }
+            } else if (bg === 'grid') {
+                let step = 24;
+                if (zoom < 0.4) { step = 48; }
+                const major = step * 5;
+                const startX = Math.floor(left / step) * step;
+                const startY = Math.floor(top / step) * step;
+                ctx.lineWidth = 1 / zoom;
+                for (let gx = startX; gx <= right; gx += step) {
+                    ctx.strokeStyle = (Math.round(gx) % major === 0) ? majorColor : gridColor;
+                    ctx.beginPath();
+                    ctx.moveTo(gx, top);
+                    ctx.lineTo(gx, bottom);
+                    ctx.stroke();
+                }
+                for (let gy = startY; gy <= bottom; gy += step) {
+                    ctx.strokeStyle = (Math.round(gy) % major === 0) ? majorColor : gridColor;
+                    ctx.beginPath();
+                    ctx.moveTo(left, gy);
+                    ctx.lineTo(right, gy);
+                    ctx.stroke();
+                }
+            } else if (bg === 'lined') {
+                const step = 36;
+                const startY = Math.floor(top / step) * step;
+                ctx.lineWidth = 1 / zoom;
+                ctx.strokeStyle = gridColor;
+                for (let gy = startY; gy <= bottom; gy += step) {
+                    ctx.beginPath();
+                    ctx.moveTo(left, gy);
+                    ctx.lineTo(right, gy);
+                    ctx.stroke();
+                }
+                ctx.strokeStyle = dark ? 'rgba(251, 113, 133, 0.25)' : 'rgba(225, 29, 72, 0.22)';
+                ctx.lineWidth = 1.5 / zoom;
+                ctx.beginPath();
+                ctx.moveTo(-260, top);
+                ctx.lineTo(-260, bottom);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        drawElement(ctx, el, dark) {
+            if (el.type === 'pen' || el.type === 'highlighter') {
+                ctx.save();
+                ctx.translate(el.x, el.y);
+                const stroke = resolveRenderColor(el.strokeColor, dark);
+                ctx.strokeStyle = stroke;
+                ctx.fillStyle = stroke;
+                ctx.lineWidth = el.strokeWidth;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.globalAlpha = el.type === 'highlighter' ? 0.36 : 1;
+                applyStrokeDash(ctx, el.strokeDash, el.strokeWidth);
+                drawFreehandPoints(ctx, el.points);
+                ctx.restore();
+                return;
+            }
+
+            if (el.type === 'line' || el.type === 'arrow') {
+                const x1 = el.x + el.points[0][0];
+                const y1 = el.y + el.points[0][1];
+                const x2 = el.x + el.points[1][0];
+                const y2 = el.y + el.points[1][1];
+                const stroke = resolveRenderColor(el.strokeColor, dark);
+                ctx.save();
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = el.strokeWidth;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                applyStrokeDash(ctx, el.strokeDash, el.strokeWidth);
+                if (el.renderStyle === 'sketch') {
+                    drawSketchLine(ctx, x1, y1, x2, y2, el.seed, 2.2);
+                } else {
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.stroke();
+                }
+                if (el.type === 'arrow') {
+                    const ang = Math.atan2(y2 - y1, x2 - x1);
+                    const head = 11 + el.strokeWidth * 1.5;
+                    const p1x = x2 - head * Math.cos(ang - Math.PI / 6);
+                    const p1y = y2 - head * Math.sin(ang - Math.PI / 6);
+                    const p2x = x2 - head * Math.cos(ang + Math.PI / 6);
+                    const p2y = y2 - head * Math.sin(ang + Math.PI / 6);
+                    ctx.setLineDash([]);
+                    ctx.beginPath();
+                    ctx.moveTo(p1x, p1y);
+                    ctx.lineTo(x2, y2);
+                    ctx.lineTo(p2x, p2y);
+                    ctx.stroke();
+                }
+                ctx.restore();
+                return;
+            }
+
+            const cx = el.x + el.width / 2;
+            const cy = el.y + el.height / 2;
+            const stroke = resolveRenderColor(el.strokeColor, dark);
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            if (el.angle) {
+                ctx.rotate(el.angle);
+            }
+            ctx.translate(-el.width / 2, -el.height / 2);
+
+            if (el.type === 'image') {
+                const img = this.getOrLoadImage(el);
+                if (img && img.complete && img.naturalWidth > 0) {
+                    ctx.drawImage(img, 0, 0, el.width, el.height);
+                } else {
+                    ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+                    ctx.fillRect(0, 0, el.width, el.height);
+                    ctx.strokeStyle = '#64748b';
+                    ctx.strokeRect(0, 0, el.width, el.height);
+                }
+                ctx.restore();
+                return;
+            }
+
+            if (el.type === 'text') {
+                const fontCss = FONT_MAP[el.fontFamily] || FONT_MAP.school;
+                if (this.editingElementId !== el.id) {
+                    drawWrappedText(ctx, el.text, el.width, el.height, fontCss, el.fontSize, stroke);
+                }
+                ctx.restore();
+                return;
+            }
+
+            if (el.type === 'sticky') {
+                const fill = el.fillColor === 'transparent' ? '#fef08a' : el.fillColor;
+                const fold = Math.min(22, Math.min(el.width, el.height) * 0.2);
+                ctx.save();
+                ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+                ctx.shadowBlur = 14;
+                ctx.shadowOffsetY = 5;
+                traceCleanShape(ctx, 'sticky', el.width, el.height);
+                ctx.fillStyle = fill;
+                ctx.fill();
+                ctx.restore();
+
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
+                ctx.lineWidth = 1.2;
+                traceCleanShape(ctx, 'sticky', el.width, el.height);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(el.width - fold, el.height);
+                ctx.lineTo(el.width - fold, el.height - fold);
+                ctx.lineTo(el.width, el.height - fold);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
+                ctx.fill();
+
+                if (this.editingElementId !== el.id) {
+                    const inkColor = (el.strokeColor && el.strokeColor !== '#1e293b' && el.strokeColor !== '#ffffff')
+                        ? el.strokeColor
+                        : '#1e293b';
+                    drawWrappedText(ctx, el.text, el.width, el.height, FONT_MAP[el.fontFamily] || FONT_MAP.school, el.fontSize, inkColor);
+                }
+                ctx.restore();
+                return;
+            }
+
+            const fillColor = el.fillColor === 'transparent' ? 'transparent' : resolveRenderColor(el.fillColor, dark);
+            if (fillColor !== 'transparent' && el.fillStyle !== 'none') {
+                if (el.fillStyle === 'solid') {
+                    ctx.save();
+                    traceCleanShape(ctx, el.type, el.width, el.height);
+                    ctx.fillStyle = fillColor;
+                    ctx.fill();
+                    ctx.restore();
+                } else if (el.fillStyle === 'semi') {
+                    ctx.save();
+                    traceCleanShape(ctx, el.type, el.width, el.height);
+                    ctx.fillStyle = fillColor;
+                    ctx.globalAlpha = 0.28;
+                    ctx.fill();
+                    ctx.restore();
+                } else if (el.fillStyle === 'hachure') {
+                    drawHachureFill(ctx, el, fillColor, el.seed);
+                }
+            }
+
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = el.strokeWidth;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            applyStrokeDash(ctx, el.strokeDash, el.strokeWidth);
+
+            if (el.renderStyle === 'sketch') {
+                const rng = mulberry32(el.seed);
+                if (el.type === 'rect') {
+                    drawSketchLine(ctx, 0, 0, el.width, 0, el.seed + 1, 2.2);
+                    drawSketchLine(ctx, el.width, 0, el.width, el.height, el.seed + 2, 2.2);
+                    drawSketchLine(ctx, el.width, el.height, 0, el.height, el.seed + 3, 2.2);
+                    drawSketchLine(ctx, 0, el.height, 0, 0, el.seed + 4, 2.2);
+                } else if (el.type === 'diamond') {
+                    const hw = el.width / 2;
+                    const hh = el.height / 2;
+                    drawSketchLine(ctx, hw, 0, el.width, hh, el.seed + 1, 2.2);
+                    drawSketchLine(ctx, el.width, hh, hw, el.height, el.seed + 2, 2.2);
+                    drawSketchLine(ctx, hw, el.height, 0, hh, el.seed + 3, 2.2);
+                    drawSketchLine(ctx, 0, hh, hw, 0, el.seed + 4, 2.2);
+                } else if (el.type === 'ellipse') {
+                    traceRoughEllipse(ctx, el.width, el.height, rng, 2.1);
+                    ctx.stroke();
+                    traceRoughEllipse(ctx, el.width, el.height, rng, 1.5);
+                    ctx.stroke();
+                }
+            } else {
+                traceCleanShape(ctx, el.type, el.width, el.height);
+                ctx.stroke();
+            }
+
+            if (el.text && this.editingElementId !== el.id) {
+                drawWrappedText(ctx, el.text, el.width, el.height, FONT_MAP[el.fontFamily] || FONT_MAP.school, el.fontSize, stroke);
+            }
+            ctx.restore();
+        }
+
+        getOrLoadImage(el) {
+            if (this.imageCache.has(el.id)) {
+                return this.imageCache.get(el.id);
+            }
+            if (typeof Image === 'undefined') {
+                return null;
+            }
+            const img = new Image();
+            img.onload = () => this.requestRender();
+            img.src = el.dataUrl;
+            this.imageCache.set(el.id, img);
+            return img;
+        }
+
+        drawSelectionOverlay(ctx, page) {
+            const selected = this.getSelectedElements();
+            if (selected.length === 0) {
+                return;
+            }
+            const z = page.zoom;
+            const handleSize = 8 / z;
+
+            if (selected.length === 1) {
+                const el = selected[0];
+                if (el.type === 'line' || el.type === 'arrow') {
+                    ctx.save();
+                    ctx.strokeStyle = '#0f766e';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.lineWidth = 1.8 / z;
+                    for (const pt of el.points) {
+                        const px = el.x + pt[0];
+                        const py = el.y + pt[1];
+                        ctx.beginPath();
+                        ctx.arc(px, py, handleSize * 0.7, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                    return;
+                }
+                if (el.type !== 'pen' && el.type !== 'highlighter') {
+                    const cx = el.x + el.width / 2;
+                    const cy = el.y + el.height / 2;
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    if (el.angle) { ctx.rotate(el.angle); }
+                    ctx.translate(-el.width / 2, -el.height / 2);
+
+                    ctx.strokeStyle = el.locked ? '#f59e0b' : '#0f766e';
+                    ctx.lineWidth = 1.5 / z;
+                    ctx.setLineDash(el.locked ? [5 / z, 4 / z] : []);
+                    ctx.strokeRect(-4 / z, -4 / z, el.width + 8 / z, el.height + 8 / z);
+
+                    if (!el.locked) {
+                        ctx.setLineDash([]);
+                        const handles = [
+                            [-4 / z, -4 / z], [el.width / 2, -4 / z], [el.width + 4 / z, -4 / z],
+                            [el.width + 4 / z, el.height / 2], [el.width + 4 / z, el.height + 4 / z],
+                            [el.width / 2, el.height + 4 / z], [-4 / z, el.height + 4 / z], [-4 / z, el.height / 2]
+                        ];
+                        ctx.fillStyle = '#ffffff';
+                        for (const [hx, hy] of handles) {
+                            ctx.fillRect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
+                            ctx.strokeRect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
+                        }
+                        const rotY = -24 / z;
+                        ctx.beginPath();
+                        ctx.moveTo(el.width / 2, -4 / z);
+                        ctx.lineTo(el.width / 2, rotY);
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.arc(el.width / 2, rotY, handleSize * 0.65, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                    return;
+                }
+            }
+
+            const b = this.getContentBounds(selected);
+            ctx.save();
+            ctx.strokeStyle = '#0f766e';
+            ctx.lineWidth = 1.5 / z;
+            ctx.setLineDash([5 / z, 4 / z]);
+            ctx.strokeRect(b.x - 6 / z, b.y - 6 / z, b.width + 12 / z, b.height + 12 / z);
+            ctx.restore();
+        }
+
+        drawLaserTrail(ctx, zoom) {
+            const now = performance.now();
+            const ttl = 1100;
+            this.laserPoints = this.laserPoints.filter(p => now - p.t < ttl);
+            if (this.laserPoints.length === 0) {
+                return;
+            }
+            ctx.save();
+            ctx.lineCap = 'round';
+            for (let i = 1; i < this.laserPoints.length; i++) {
+                const a = this.laserPoints[i - 1];
+                const b = this.laserPoints[i];
+                const life = 1 - (now - b.t) / ttl;
+                ctx.strokeStyle = `rgba(239, 68, 68, ${(life * 0.85).toFixed(2)})`;
+                ctx.lineWidth = (2 + life * 6) / zoom;
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+            }
+            const head = this.laserPoints[this.laserPoints.length - 1];
+            const headLife = 1 - (now - head.t) / ttl;
+            ctx.fillStyle = `rgba(239, 68, 68, ${Math.min(1, headLife + 0.2).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(head.x, head.y, 6 / zoom, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            if (!this.laserAnimId && this.laserPoints.length > 0) {
+                const tick = () => {
+                    this.laserAnimId = null;
+                    if (this.laserPoints.length > 0) {
+                        this.render();
+                        if (this.laserPoints.length > 0 && typeof window.requestAnimationFrame === 'function') {
+                            this.laserAnimId = window.requestAnimationFrame(tick);
+                        }
+                    }
+                };
+                if (typeof window.requestAnimationFrame === 'function') {
+                    this.laserAnimId = window.requestAnimationFrame(tick);
+                }
+            }
+        }
+
+        hitTestResizeHandle(el, wx, wy) {
+            if (el.locked) {
+                return null;
+            }
+            const page = this.getActivePage();
+            const tol = 11 / page.zoom;
+            if (el.type === 'line' || el.type === 'arrow') {
+                for (let i = 0; i < 2; i++) {
+                    const px = el.x + el.points[i][0];
+                    const py = el.y + el.points[i][1];
+                    if (Math.hypot(wx - px, wy - py) <= tol) {
+                        return i === 0 ? 'endpoint-0' : 'endpoint-1';
+                    }
+                }
+                return null;
+            }
+            if (el.type === 'pen' || el.type === 'highlighter') {
+                return null;
+            }
+            const cx = el.x + el.width / 2;
+            const cy = el.y + el.height / 2;
+            const ang = -(el.angle || 0);
+            const dx = wx - cx;
+            const dy = wy - cy;
+            const lx = dx * Math.cos(ang) - dy * Math.sin(ang) + el.width / 2;
+            const ly = dx * Math.sin(ang) + dy * Math.cos(ang) + el.height / 2;
+
+            if (Math.hypot(lx - el.width / 2, ly - (-24 / page.zoom)) <= tol) {
+                return 'rotate';
+            }
+            const pad = 4 / page.zoom;
+            const pts = [
+                ['nw', -pad, -pad],
+                ['n', el.width / 2, -pad],
+                ['ne', el.width + pad, -pad],
+                ['e', el.width + pad, el.height / 2],
+                ['se', el.width + pad, el.height + pad],
+                ['s', el.width / 2, el.height + pad],
+                ['sw', -pad, el.height + pad],
+                ['w', -pad, el.height / 2]
+            ];
+            for (const [name, hx, hy] of pts) {
+                if (Math.hypot(lx - hx, ly - hy) <= tol) {
+                    return name;
+                }
+            }
+            return null;
+        }
+
+        openTextEditor(el) {
+            if (!this.textEditor || !el || el.locked) {
+                return;
+            }
+            this.editingElementId = el.id;
+            const page = this.getActivePage();
+            const pos = this.worldToScreen(el.x, el.y);
+            const scaledFont = Math.max(16, Math.round((el.fontSize || 24) * page.zoom));
+            this.textEditor.hidden = false;
+            this.textEditor.style.left = pos.x + 'px';
+            this.textEditor.style.top = pos.y + 'px';
+            this.textEditor.style.width = Math.max(120, Math.round(el.width * page.zoom)) + 'px';
+            this.textEditor.style.height = Math.max(44, Math.round(el.height * page.zoom)) + 'px';
+            this.textEditor.style.fontFamily = FONT_MAP[el.fontFamily] || FONT_MAP.school;
+            this.textEditor.style.fontSize = scaledFont + 'px';
+            this.textEditor.style.color = el.type === 'sticky'
+                ? '#1e293b'
+                : resolveRenderColor(el.strokeColor, isDarkTheme());
+            this.textEditor.style.textAlign = 'center';
+            this.textEditor.value = el.text || '';
+            this.textEditor.focus();
+            this.textEditor.select();
+            this.requestRender();
+        }
+
+        commitTextEditor() {
+            if (!this.editingElementId || !this.textEditor) {
+                return;
+            }
+            const page = this.getActivePage();
+            const el = page.elements.find(item => item.id === this.editingElementId);
+            const newText = this.textEditor.value;
+            this.editingElementId = null;
+            this.textEditor.hidden = true;
+            if (!el) {
+                return;
+            }
+            if (el.type === 'text' && !newText.trim()) {
+                this.pushHistory();
+                page.elements = page.elements.filter(item => item.id !== el.id);
+                this.selectedIds.delete(el.id);
+            } else if (newText !== el.text) {
+                this.pushHistory();
+                el.text = newText;
+                if (el.type === 'text') {
+                    this.recomputeTextBounds(el);
+                }
+            }
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+        }
+
+        handlePointerDown(e) {
+            if (e.button === 2) {
+                return;
+            }
+            this.closePopovers();
+            this.commitTextEditor();
+
+            if (e.pointerType === 'touch') {
+                this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (this.activePointers.size === 2) {
+                    const pts = Array.from(this.activePointers.values());
+                    const page = this.getActivePage();
+                    this.interaction = null;
+                    this.pinchState = {
+                        dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+                        midX: (pts[0].x + pts[1].x) / 2,
+                        midY: (pts[0].y + pts[1].y) / 2,
+                        panX: page.panX,
+                        panY: page.panY,
+                        zoom: page.zoom
+                    };
+                    return;
+                }
+            }
+
+            if (this.canvas && this.canvas.setPointerCapture) {
+                try {
+                    this.canvas.setPointerCapture(e.pointerId);
+                } catch (_err) {
+                    // Ignore in JSDOM
+                }
+            }
+
+            const rect = this.canvas.getBoundingClientRect();
+            const sx = e.clientX - rect.left;
+            const sy = e.clientY - rect.top;
+            const wPt = this.screenToWorld(sx, sy);
+            const page = this.getActivePage();
+
+            if (e.button === 1 || this.spacePressed || this.activeTool === 'hand') {
+                this.interaction = {
+                    mode: 'pan',
+                    startClientX: e.clientX,
+                    startClientY: e.clientY,
+                    origPanX: page.panX,
+                    origPanY: page.panY
+                };
+                this.updateCursor(true);
+                return;
+            }
+
+            if (this.activeTool === 'laser') {
+                this.laserPoints.push({ x: wPt.x, y: wPt.y, t: performance.now() });
+                this.interaction = { mode: 'laser' };
+                this.requestRender();
+                return;
+            }
+
+            if (this.activeTool === 'eraser') {
+                const erased = this.eraseAt(wPt.x, wPt.y);
+                this.interaction = { mode: 'erase', erasedAny: erased, snapshotPushed: false };
+                return;
+            }
+
+            if (this.activeTool === 'text') {
+                const el = this.addElement({
+                    type: 'text',
+                    x: wPt.x - 40,
+                    y: wPt.y - 18,
+                    width: 180,
+                    height: 44,
+                    text: ''
+                });
+                if (el) {
+                    this.selectedIds = new Set([el.id]);
+                    if (!this.state.toolLock) {
+                        this.setTool('select');
+                        this.selectedIds = new Set([el.id]);
+                    }
+                    this.openTextEditor(el);
+                }
+                return;
+            }
+
+            if (this.activeTool === 'sticky') {
+                const el = this.addElement({
+                    type: 'sticky',
+                    x: wPt.x - 105,
+                    y: wPt.y - 90,
+                    width: 210,
+                    height: 180,
+                    fillColor: this.state.defaults.fillColor === 'transparent' ? '#fef08a' : this.state.defaults.fillColor,
+                    fillStyle: 'solid',
+                    text: ''
+                });
+                if (el) {
+                    this.selectedIds = new Set([el.id]);
+                    if (!this.state.toolLock) {
+                        this.setTool('select');
+                        this.selectedIds = new Set([el.id]);
+                    }
+                    this.openTextEditor(el);
+                }
+                return;
+            }
+
+            if (this.activeTool === 'select') {
+                const selected = this.getSelectedElements();
+                if (selected.length === 1) {
+                    const handle = this.hitTestResizeHandle(selected[0], wPt.x, wPt.y);
+                    if (handle) {
+                        this.interaction = {
+                            mode: handle === 'rotate' ? 'rotate' : (handle.startsWith('endpoint-') ? 'endpoint' : 'resize'),
+                            handle,
+                            elId: selected[0].id,
+                            origEl: cloneValue(selected[0]),
+                            startWx: wPt.x,
+                            startWy: wPt.y,
+                            historyPushed: false,
+                            preSnapshot: cloneValue(page.elements)
+                        };
+                        return;
+                    }
+                }
+
+                const hit = this.findTopElementAt(wPt.x, wPt.y);
+                if (hit) {
+                    if (e.shiftKey) {
+                        if (this.selectedIds.has(hit.id)) {
+                            this.selectedIds.delete(hit.id);
+                        } else {
+                            this.selectedIds.add(hit.id);
+                        }
+                        this.syncInspectorUi();
+                        this.requestRender();
+                        return;
+                    }
+                    if (!this.selectedIds.has(hit.id)) {
+                        this.selectedIds = new Set([hit.id]);
+                    }
+                    const movable = this.getSelectedElements().filter(el => !el.locked);
+                    if (movable.length > 0) {
+                        this.interaction = {
+                            mode: 'move',
+                            startWx: wPt.x,
+                            startWy: wPt.y,
+                            origins: movable.map(el => ({ id: el.id, x: el.x, y: el.y })),
+                            historyPushed: false,
+                            preSnapshot: cloneValue(page.elements)
+                        };
+                    }
+                    this.syncInspectorUi();
+                    this.requestRender();
+                    return;
+                }
+
+                if (!e.shiftKey) {
+                    this.selectedIds.clear();
+                }
+                this.marqueeRect = { x: wPt.x, y: wPt.y, width: 0, height: 0 };
+                this.interaction = { mode: 'marquee', startWx: wPt.x, startWy: wPt.y };
+                this.syncInspectorUi();
+                this.requestRender();
+                return;
+            }
+
+            if (this.activeTool === 'pen' || this.activeTool === 'highlighter') {
+                const el = this.addElement({
+                    type: this.activeTool,
+                    x: wPt.x,
+                    y: wPt.y,
+                    points: [[0, 0]]
+                });
+                if (el) {
+                    this.interaction = { mode: 'draw-freehand', elId: el.id, originX: wPt.x, originY: wPt.y };
+                }
+                return;
+            }
+
+            if (this.activeTool === 'line' || this.activeTool === 'arrow') {
+                const startBind = this.findNearestBinding(wPt.x, wPt.y, null);
+                const sxW = startBind ? startBind.point.x : wPt.x;
+                const syW = startBind ? startBind.point.y : wPt.y;
+                const el = this.addElement({
+                    type: this.activeTool,
+                    x: sxW,
+                    y: syW,
+                    points: [[0, 0], [0, 0]],
+                    startBinding: startBind ? { elementId: startBind.elementId, side: startBind.side } : null,
+                    endBinding: null
+                });
+                if (el) {
+                    this.interaction = { mode: 'draw-line', elId: el.id, startWx: sxW, startWy: syW };
+                }
+                return;
+            }
+
+            if (this.activeTool === 'rect' || this.activeTool === 'diamond' || this.activeTool === 'ellipse') {
+                const el = this.addElement({
+                    type: this.activeTool,
+                    x: wPt.x,
+                    y: wPt.y,
+                    width: 8,
+                    height: 8
+                });
+                if (el) {
+                    this.interaction = { mode: 'draw-box', elId: el.id, startWx: wPt.x, startWy: wPt.y };
+                }
+            }
+        }
+
+        handlePointerMove(e) {
+            if (e.pointerType === 'touch' && this.activePointers.has(e.pointerId)) {
+                this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (this.activePointers.size === 2 && this.pinchState) {
+                    const pts = Array.from(this.activePointers.values());
+                    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                    const midX = (pts[0].x + pts[1].x) / 2;
+                    const midY = (pts[0].y + pts[1].y) / 2;
+                    const rect = this.canvas.getBoundingClientRect();
+                    const page = this.getActivePage();
+                    const ratio = dist / Math.max(10, this.pinchState.dist);
+                    const nextZoom = clamp(this.pinchState.zoom * ratio, 0.1, 5.0);
+                    const wx = (this.pinchState.midX - rect.left - this.pinchState.panX) / this.pinchState.zoom;
+                    const wy = (this.pinchState.midY - rect.top - this.pinchState.panY) / this.pinchState.zoom;
+                    page.zoom = nextZoom;
+                    page.panX = (midX - rect.left) - wx * nextZoom;
+                    page.panY = (midY - rect.top) - wy * nextZoom;
+                    this.syncZoomUi();
+                    this.requestRender();
+                    return;
+                }
+            }
+
+            if (!this.interaction) {
+                return;
+            }
+            const page = this.getActivePage();
+            const rect = this.canvas.getBoundingClientRect();
+            const wPt = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+            const it = this.interaction;
+
+            if (it.mode === 'pan') {
+                page.panX = it.origPanX + (e.clientX - it.startClientX);
+                page.panY = it.origPanY + (e.clientY - it.startClientY);
+                this.requestRender();
+                return;
+            }
+            if (it.mode === 'laser') {
+                this.laserPoints.push({ x: wPt.x, y: wPt.y, t: performance.now() });
+                this.requestRender();
+                return;
+            }
+            if (it.mode === 'erase') {
+                this.eraseAt(wPt.x, wPt.y, it);
+                return;
+            }
+            if (it.mode === 'move') {
+                const dx = wPt.x - it.startWx;
+                const dy = wPt.y - it.startWy;
+                if (!it.historyPushed && Math.hypot(dx, dy) < 1) {
+                    return;
+                }
+                if (!it.historyPushed) {
+                    this.pushHistorySnapshot(it.preSnapshot);
+                    it.historyPushed = true;
+                }
+                for (const o of it.origins) {
+                    const target = page.elements.find(el => el.id === o.id);
+                    if (target) {
+                        target.x = o.x + dx;
+                        target.y = o.y + dy;
+                    }
+                }
+                this.updateBoundConnectors();
+                this.requestRender();
+                return;
+            }
+            if (it.mode === 'marquee') {
+                const minX = Math.min(it.startWx, wPt.x);
+                const minY = Math.min(it.startWy, wPt.y);
+                this.marqueeRect = {
+                    x: minX,
+                    y: minY,
+                    width: Math.abs(wPt.x - it.startWx),
+                    height: Math.abs(wPt.y - it.startWy)
+                };
+                this.requestRender();
+                return;
+            }
+
+            const el = page.elements.find(item => item.id === it.elId);
+            if (!el) {
+                return;
+            }
+
+            if (it.mode === 'draw-box') {
+                let dx = wPt.x - it.startWx;
+                let dy = wPt.y - it.startWy;
+                if (e.shiftKey) {
+                    const side = Math.max(Math.abs(dx), Math.abs(dy));
+                    dx = dx < 0 ? -side : side;
+                    dy = dy < 0 ? -side : side;
+                }
+                el.x = dx < 0 ? it.startWx + dx : it.startWx;
+                el.y = dy < 0 ? it.startWy + dy : it.startWy;
+                el.width = Math.max(8, Math.abs(dx));
+                el.height = Math.max(8, Math.abs(dy));
+                this.requestRender();
+            } else if (it.mode === 'draw-line') {
+                const endBind = this.findNearestBinding(wPt.x, wPt.y, el.id);
+                const ex = endBind ? endBind.point.x : wPt.x;
+                const ey = endBind ? endBind.point.y : wPt.y;
+                el.points = [[0, 0], [ex - el.x, ey - el.y]];
+                el.endBinding = endBind ? { elementId: endBind.elementId, side: endBind.side } : null;
+                this.requestRender();
+            } else if (it.mode === 'draw-freehand') {
+                const lx = wPt.x - it.originX;
+                const ly = wPt.y - it.originY;
+                const prev = el.points[el.points.length - 1];
+                if (Math.hypot(lx - prev[0], ly - prev[1]) >= 2.2) {
+                    el.points.push([lx, ly]);
+                    this.requestRender();
+                }
+            } else if (it.mode === 'endpoint') {
+                if (!it.historyPushed) {
+                    this.pushHistorySnapshot(it.preSnapshot);
+                    it.historyPushed = true;
+                }
+                const idx = it.handle === 'endpoint-0' ? 0 : 1;
+                const bind = this.findNearestBinding(wPt.x, wPt.y, el.id);
+                const nx = bind ? bind.point.x : wPt.x;
+                const ny = bind ? bind.point.y : wPt.y;
+                if (idx === 0) {
+                    const endAbsX = el.x + el.points[1][0];
+                    const endAbsY = el.y + el.points[1][1];
+                    el.x = nx;
+                    el.y = ny;
+                    el.points = [[0, 0], [endAbsX - nx, endAbsY - ny]];
+                    el.startBinding = bind ? { elementId: bind.elementId, side: bind.side } : null;
+                } else {
+                    el.points[1] = [nx - el.x, ny - el.y];
+                    el.endBinding = bind ? { elementId: bind.elementId, side: bind.side } : null;
+                }
+                this.requestRender();
+            } else if (it.mode === 'rotate') {
+                if (!it.historyPushed) {
+                    this.pushHistorySnapshot(it.preSnapshot);
+                    it.historyPushed = true;
+                }
+                const cx = el.x + el.width / 2;
+                const cy = el.y + el.height / 2;
+                let ang = Math.atan2(wPt.y - cy, wPt.x - cx) + Math.PI / 2;
+                if (e.shiftKey) {
+                    const step = Math.PI / 12;
+                    ang = Math.round(ang / step) * step;
+                }
+                el.angle = ang;
+                this.updateBoundConnectors();
+                this.requestRender();
+            } else if (it.mode === 'resize') {
+                if (!it.historyPushed) {
+                    this.pushHistorySnapshot(it.preSnapshot);
+                    it.historyPushed = true;
+                }
+                const orig = it.origEl;
+                const dx = wPt.x - it.startWx;
+                const dy = wPt.y - it.startWy;
+                let nx = orig.x;
+                let ny = orig.y;
+                let nw = orig.width;
+                let nh = orig.height;
+                if (it.handle.includes('e')) { nw = Math.max(16, orig.width + dx); }
+                if (it.handle.includes('s')) { nh = Math.max(16, orig.height + dy); }
+                if (it.handle.includes('w')) {
+                    nw = Math.max(16, orig.width - dx);
+                    nx = orig.x + (orig.width - nw);
+                }
+                if (it.handle.includes('n')) {
+                    nh = Math.max(16, orig.height - dy);
+                    ny = orig.y + (orig.height - nh);
+                }
+                if (e.shiftKey && orig.height > 0) {
+                    const ratio = orig.width / orig.height;
+                    nh = nw / ratio;
+                }
+                el.x = nx;
+                el.y = ny;
+                el.width = nw;
+                el.height = nh;
+                this.updateBoundConnectors();
+                this.requestRender();
+            }
+        }
+
+        handlePointerUp(e) {
+            if (e.pointerType === 'touch') {
+                this.activePointers.delete(e.pointerId);
+                if (this.activePointers.size < 2) {
+                    this.pinchState = null;
+                }
+            }
+            if (!this.interaction) {
+                return;
+            }
+            const it = this.interaction;
+            this.interaction = null;
+            this.updateCursor(false);
+
+            const page = this.getActivePage();
+            if (it.mode === 'marquee' && this.marqueeRect) {
+                const m = this.marqueeRect;
+                this.marqueeRect = null;
+                for (const el of page.elements) {
+                    const b = getElementBounds(el);
+                    const overlap = !(b.x + b.width < m.x || b.x > m.x + m.width || b.y + b.height < m.y || b.y > m.y + m.height);
+                    if (overlap) {
+                        this.selectedIds.add(el.id);
+                    }
+                }
+                this.syncInspectorUi();
+                this.requestRender();
+                return;
+            }
+
+            if (it.mode === 'draw-box') {
+                const el = page.elements.find(item => item.id === it.elId);
+                if (el && el.width < 12 && el.height < 12) {
+                    el.width = 120;
+                    el.height = 80;
+                }
+                if (el && ONE_SHOT_TOOLS.has(el.type) && !this.state.toolLock) {
+                    this.selectedIds = new Set([el.id]);
+                    this.setTool('select');
+                    this.selectedIds = new Set([el.id]);
+                    this.syncInspectorUi();
+                }
+            } else if (it.mode === 'draw-line') {
+                const el = page.elements.find(item => item.id === it.elId);
+                if (el) {
+                    const len = Math.hypot(el.points[1][0], el.points[1][1]);
+                    if (len < 10) {
+                        el.points[1] = [100, 0];
+                    }
+                    if (!this.state.toolLock) {
+                        this.selectedIds = new Set([el.id]);
+                        this.setTool('select');
+                        this.selectedIds = new Set([el.id]);
+                        this.syncInspectorUi();
+                    }
+                }
+            }
+
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+        }
+
+        eraseAt(wx, wy, interaction) {
+            const page = this.getActivePage();
+            const tol = 10 / page.zoom;
+            const victim = this.findTopElementAt(wx, wy, tol);
+            if (!victim || victim.locked) {
+                return false;
+            }
+            if (interaction && !interaction.snapshotPushed) {
+                this.pushHistory();
+                interaction.snapshotPushed = true;
+            } else if (!interaction) {
+                this.pushHistory();
+            }
+            page.elements = page.elements.filter(el => el.id !== victim.id);
+            this.selectedIds.delete(victim.id);
+            this.saveStateSoon();
+            this.requestRender();
+            return true;
+        }
+
+        findTopElementAt(wx, wy, tolerance) {
+            const page = this.getActivePage();
+            const tol = tolerance || (8 / page.zoom);
+            for (let i = page.elements.length - 1; i >= 0; i--) {
+                if (hitTestElement(page.elements[i], wx, wy, tol)) {
+                    return page.elements[i];
+                }
+            }
+            return null;
+        }
+
+        handleDoubleClick(e) {
+            const rect = this.canvas.getBoundingClientRect();
+            const wPt = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+            const hit = this.findTopElementAt(wPt.x, wPt.y);
+            if (hit && (hit.type === 'text' || hit.type === 'sticky' || hit.type === 'rect' || hit.type === 'diamond' || hit.type === 'ellipse')) {
+                this.selectedIds = new Set([hit.id]);
+                this.openTextEditor(hit);
+                return;
+            }
+            if (!hit) {
+                const el = this.addElement({
+                    type: 'text',
+                    x: wPt.x - 40,
+                    y: wPt.y - 18,
+                    width: 180,
+                    height: 44,
+                    text: ''
+                });
+                if (el) {
+                    this.selectedIds = new Set([el.id]);
+                    this.setTool('select');
+                    this.selectedIds = new Set([el.id]);
+                    this.openTextEditor(el);
+                }
+            }
+        }
+
+        importImageFile(file) {
+            if (!file || !file.type.startsWith('image/')) {
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                const rawUrl = String(reader.result || '');
+                if (!rawUrl.startsWith('data:image/')) {
+                    return;
+                }
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.naturalWidth || 320;
+                    let h = img.naturalHeight || 240;
+                    let finalUrl = rawUrl;
+                    const maxDim = 1280;
+                    if (Math.max(w, h) > maxDim && typeof document !== 'undefined') {
+                        const scale = maxDim / Math.max(w, h);
+                        const tw = Math.round(w * scale);
+                        const th = Math.round(h * scale);
+                        const c = document.createElement('canvas');
+                        c.width = tw;
+                        c.height = th;
+                        const cctx = c.getContext('2d');
+                        if (cctx) {
+                            cctx.drawImage(img, 0, 0, tw, th);
+                            finalUrl = c.toDataURL('image/png');
+                            w = tw;
+                            h = th;
+                        }
+                    }
+                    const dispScale = Math.min(1, 420 / Math.max(w, h));
+                    const dw = Math.round(w * dispScale);
+                    const dh = Math.round(h * dispScale);
+                    const rect = this.canvas.getBoundingClientRect();
+                    const center = this.screenToWorld(rect.width / 2, rect.height / 2);
+                    const created = this.addElement({
+                        type: 'image',
+                        x: center.x - dw / 2,
+                        y: center.y - dh / 2,
+                        width: dw,
+                        height: dh,
+                        naturalWidth: w,
+                        naturalHeight: h,
+                        dataUrl: finalUrl
+                    });
+                    if (created) {
+                        this.selectedIds = new Set([created.id]);
+                        this.setTool('select');
+                        this.selectedIds = new Set([created.id]);
+                        this.syncInspectorUi();
+                    }
+                };
+                img.src = rawUrl;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        updateCursor(isPanning) {
+            if (!this.canvas) {
+                return;
+            }
+            if (isPanning) {
+                this.canvas.setAttribute('data-cursor', 'grabbing');
+                return;
+            }
+            if (this.activeTool === 'hand' || this.spacePressed) {
+                this.canvas.setAttribute('data-cursor', 'grab');
+            } else if (this.activeTool === 'text') {
+                this.canvas.setAttribute('data-cursor', 'text');
+            } else if (this.activeTool === 'laser') {
+                this.canvas.setAttribute('data-cursor', 'laser');
+            } else if (this.activeTool === 'select') {
+                this.canvas.removeAttribute('data-cursor');
+            } else {
+                this.canvas.setAttribute('data-cursor', 'crosshair');
+            }
+        }
+
+        initPalettes() {
+            const strokeWrap = document.getElementById('wbStrokeSwatches');
+            const fillWrap = document.getElementById('wbFillSwatches');
+            if (strokeWrap) {
+                strokeWrap.replaceChildren();
+                for (const color of STROKE_PALETTE) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'wb-swatch';
+                    btn.dataset.prop = 'strokeColor';
+                    btn.dataset.val = color;
+                    btn.style.backgroundColor = color;
+                    btn.setAttribute('aria-label', color);
+                    strokeWrap.appendChild(btn);
+                }
+            }
+            if (fillWrap) {
+                fillWrap.replaceChildren();
+                for (const color of FILL_PALETTE) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'wb-swatch' + (color === 'transparent' ? ' wb-swatch-transparent' : '');
+                    btn.dataset.prop = 'fillColor';
+                    btn.dataset.val = color;
+                    if (color !== 'transparent') {
+                        btn.style.backgroundColor = color;
+                    }
+                    btn.setAttribute('aria-label', color);
+                    fillWrap.appendChild(btn);
+                }
+            }
+        }
+
+        syncAllUi() {
+            this.syncToolbarUi();
+            this.syncInspectorUi();
+            this.syncZoomUi();
+            this.syncPagesUi();
+            this.syncBackgroundUi();
+            this.updateHistoryButtons();
+        }
+
+        syncToolbarUi() {
+            const toolBtns = document.querySelectorAll('.wb-tool-btn[data-tool]');
+            for (const btn of toolBtns) {
+                const active = btn.dataset.tool === this.activeTool;
+                btn.classList.toggle('active', active);
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            }
+            const lockBtn = document.getElementById('wbLockToolBtn');
+            const openIcon = document.getElementById('wbLockOpenIcon');
+            const closedIcon = document.getElementById('wbLockClosedIcon');
+            if (lockBtn) {
+                lockBtn.classList.toggle('active-lock', this.state.toolLock);
+                lockBtn.setAttribute('aria-pressed', this.state.toolLock ? 'true' : 'false');
+            }
+            if (openIcon) { openIcon.style.display = this.state.toolLock ? 'none' : 'block'; }
+            if (closedIcon) { closedIcon.style.display = this.state.toolLock ? 'block' : 'none'; }
+        }
+
+        syncInspectorUi() {
+            const inspector = document.getElementById('wbInspector');
+            if (!inspector) {
+                return;
+            }
+            const selected = this.getSelectedElements();
+            const show = selected.length > 0 || CREATION_INSPECTOR_TOOLS.has(this.activeTool);
+            inspector.hidden = !show;
+            if (!show) {
+                return;
+            }
+
+            const sample = selected.length > 0 ? selected[0] : this.state.defaults;
+            const targetTypes = selected.length > 0 ? new Set(selected.map(el => el.type)) : new Set([this.activeTool]);
+            const hasClosedShape = ['rect', 'diamond', 'ellipse', 'sticky'].some(tp => targetTypes.has(tp));
+            const hasNonStickyShape = ['rect', 'diamond', 'ellipse'].some(tp => targetTypes.has(tp));
+            const hasTextLike = ['text', 'sticky', 'rect', 'diamond', 'ellipse'].some(tp => targetTypes.has(tp));
+            const hasLineStyle = ['rect', 'diamond', 'ellipse', 'line', 'arrow'].some(tp => targetTypes.has(tp));
+
+            const toggleGroup = (id, visible) => {
+                const g = document.getElementById(id);
+                if (g) { g.hidden = !visible; }
+            };
+            toggleGroup('wbPropStrokeColor', !(targetTypes.size === 1 && targetTypes.has('image')));
+            toggleGroup('wbPropFillColor', hasClosedShape);
+            toggleGroup('wbPropFillStyle', hasNonStickyShape);
+            toggleGroup('wbPropStrokeWidth', !(targetTypes.size === 1 && (targetTypes.has('text') || targetTypes.has('image') || targetTypes.has('sticky'))));
+            toggleGroup('wbPropRenderStyle', hasLineStyle);
+            toggleGroup('wbPropStrokeDash', hasLineStyle);
+            toggleGroup('wbPropFontFamily', hasTextLike);
+            toggleGroup('wbPropFontSize', hasTextLike);
+            toggleGroup('wbPropActions', selected.length > 0);
+
+            for (const sw of inspector.querySelectorAll('.wb-swatch')) {
+                const val = sample[sw.dataset.prop];
+                sw.classList.toggle('active', String(val).toLowerCase() === String(sw.dataset.val).toLowerCase());
+            }
+            for (const segRow of inspector.querySelectorAll('.wb-seg-row')) {
+                const prop = segRow.dataset.prop;
+                const val = sample[prop];
+                for (const b of segRow.querySelectorAll('.wb-seg-btn')) {
+                    b.classList.toggle('active', String(val) === String(b.dataset.val));
+                }
+            }
+
+            const lockBtn = document.getElementById('wbLockElementBtn');
+            if (lockBtn) {
+                const anyLocked = selected.some(el => el.locked);
+                lockBtn.classList.toggle('active', anyLocked);
+            }
+        }
+
+        syncZoomUi() {
+            const readout = document.getElementById('wbZoomResetBtn');
+            if (readout) {
+                readout.textContent = Math.round(this.getActivePage().zoom * 100) + '%';
+            }
+        }
+
+        syncPagesUi() {
+            const total = this.state.pages.length;
+            const idx = this.state.activePageIndex;
+            const label = document.getElementById('wbPageIndicator');
+            if (label) {
+                label.textContent = t('tableau_blanc.page_indicator', 'Page {current} / {total}', {
+                    current: idx + 1,
+                    total
+                });
+            }
+            const prevBtn = document.getElementById('wbPrevPageBtn');
+            const nextBtn = document.getElementById('wbNextPageBtn');
+            const delBtn = document.getElementById('wbDelPageBtn');
+            if (prevBtn) { prevBtn.disabled = idx <= 0; }
+            if (nextBtn) { nextBtn.disabled = idx >= total - 1; }
+            if (delBtn) { delBtn.disabled = total <= 1; }
+        }
+
+        syncBackgroundUi() {
+            const bg = this.getActivePage().background;
+            const labelEl = document.getElementById('wbBgLabel');
+            const labels = {
+                plain: ['tableau_blanc.bg_plain', 'Uni'],
+                dots: ['tableau_blanc.bg_dots', 'Points'],
+                grid: ['tableau_blanc.bg_grid', 'Quadrillé'],
+                lined: ['tableau_blanc.bg_lined', 'Ligné']
+            };
+            const pair = labels[bg] || labels.dots;
+            if (labelEl) {
+                labelEl.setAttribute('data-i18n', pair[0]);
+                labelEl.textContent = t(pair[0], pair[1]);
+            }
+            for (const item of document.querySelectorAll('#wbBgPopover .wb-menu-item')) {
+                item.classList.toggle('active', item.dataset.bg === bg);
+            }
+        }
+
+        updateHistoryButtons() {
+            const page = this.getActivePage();
+            const uBtn = document.getElementById('wbUndoBtn');
+            const rBtn = document.getElementById('wbRedoBtn');
+            if (uBtn) { uBtn.disabled = this.getUndoStack(page.id).length === 0; }
+            if (rBtn) { rBtn.disabled = this.getRedoStack(page.id).length === 0; }
+        }
+
+        closePopovers() {
+            const bgPop = document.getElementById('wbBgPopover');
+            const menuPop = document.getElementById('wbMenuPopover');
+            const bgBtn = document.getElementById('wbBgBtn');
+            const menuBtn = document.getElementById('wbMenuBtn');
+            if (bgPop) { bgPop.hidden = true; }
+            if (menuPop) { menuPop.hidden = true; }
+            if (bgBtn) { bgBtn.setAttribute('aria-expanded', 'false'); }
+            if (menuBtn) { menuBtn.setAttribute('aria-expanded', 'false'); }
+        }
+
+        toggleShortcutsModal(forceOpen) {
+            const modal = document.getElementById('wbShortcutsModal');
+            if (!modal) {
+                return;
+            }
+            const nextOpen = forceOpen !== undefined ? forceOpen : modal.hidden;
+            modal.hidden = !nextOpen;
+        }
+
+        bindEvents() {
+            if (!this.canvas) {
+                return;
+            }
+            window.addEventListener('resize', () => this.resize());
+
+            this.canvas.addEventListener('pointerdown', (e) => this.handlePointerDown(e));
+            window.addEventListener('pointermove', (e) => this.handlePointerMove(e));
+            window.addEventListener('pointerup', (e) => this.handlePointerUp(e));
+            window.addEventListener('pointercancel', (e) => this.handlePointerUp(e));
+            this.canvas.addEventListener('dblclick', (e) => this.handleDoubleClick(e));
+
+            this.canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                if (e.ctrlKey || !e.shiftKey) {
+                    const factor = e.deltaY < 0 ? 1.09 : 0.91;
+                    this.zoomAt(factor, e.clientX, e.clientY);
+                } else {
+                    const page = this.getActivePage();
+                    page.panX -= e.deltaX;
+                    page.panY -= e.deltaY;
+                    this.requestRender();
+                }
+            }, { passive: false });
+
+            if (this.workspace) {
+                this.workspace.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    this.workspace.classList.add('is-dragover');
+                });
+                this.workspace.addEventListener('dragleave', () => {
+                    this.workspace.classList.remove('is-dragover');
+                });
+                this.workspace.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    this.workspace.classList.remove('is-dragover');
+                    const files = e.dataTransfer ? e.dataTransfer.files : null;
+                    if (!files || files.length === 0) {
+                        return;
+                    }
+                    const file = files[0];
+                    if (file.type.startsWith('image/')) {
+                        this.importImageFile(file);
+                    } else if (file.name.toLowerCase().endsWith('.json')) {
+                        file.text().then(txt => this.importJSON(txt));
+                    }
+                });
+            }
+
+            document.addEventListener('paste', (e) => {
+                const tag = document.activeElement ? document.activeElement.tagName : '';
+                if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
+                    return;
+                }
+                const items = e.clipboardData ? e.clipboardData.items : [];
+                for (const item of items) {
+                    if (item.type && item.type.startsWith('image/')) {
+                        const file = item.getAsFile();
+                        if (file) {
+                            this.importImageFile(file);
+                            e.preventDefault();
+                            return;
+                        }
+                    }
+                }
+            });
+
+            if (this.textEditor) {
+                this.textEditor.addEventListener('keydown', (e) => {
+                    if ((e.ctrlKey && e.key === 'Enter') || e.key === 'Escape') {
+                        e.preventDefault();
+                        this.commitTextEditor();
+                    }
+                });
+                this.textEditor.addEventListener('blur', () => this.commitTextEditor());
+            }
+
+            // Toolbar click delegation
+            const toolbar = document.querySelector('.wb-toolbar');
+            if (toolbar) {
+                toolbar.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button');
+                    if (!btn) {
+                        return;
+                    }
+                    if (btn.dataset.tool) {
+                        this.setTool(btn.dataset.tool);
+                    } else if (btn.dataset.action === 'lock-tool') {
+                        this.toggleToolLock();
+                    } else if (btn.dataset.action === 'insert-image') {
+                        const imgInput = document.getElementById('wbImageInput');
+                        if (imgInput) { imgInput.click(); }
+                    }
+                });
+            }
+
+            // Inspector click delegation
+            const inspector = document.getElementById('wbInspector');
+            if (inspector) {
+                inspector.addEventListener('click', (e) => {
+                    const sw = e.target.closest('.wb-swatch');
+                    if (sw) {
+                        this.applyProperty(sw.dataset.prop, sw.dataset.val);
+                        return;
+                    }
+                    const seg = e.target.closest('.wb-seg-btn');
+                    if (seg) {
+                        const row = seg.closest('.wb-seg-row');
+                        if (row && row.dataset.prop) {
+                            this.applyProperty(row.dataset.prop, seg.dataset.val);
+                        }
+                    }
+                });
+            }
+
+            const bindBtn = (id, fn) => {
+                const el = document.getElementById(id);
+                if (el) { el.addEventListener('click', fn); }
+            };
+
+            bindBtn('wbBringFrontBtn', () => this.bringSelectionToFront());
+            bindBtn('wbSendBackBtn', () => this.sendSelectionToBack());
+            bindBtn('wbDuplicateSelBtn', () => this.duplicateSelection());
+            bindBtn('wbLockElementBtn', () => this.toggleLockSelection());
+            bindBtn('wbDeleteSelBtn', () => this.deleteSelection());
+
+            bindBtn('wbZoomOutBtn', () => this.zoomAt(0.85));
+            bindBtn('wbZoomResetBtn', () => this.resetZoom());
+            bindBtn('wbZoomInBtn', () => this.zoomAt(1.18));
+            bindBtn('wbZoomFitBtn', () => this.fitToContent());
+            bindBtn('wbUndoBtn', () => this.undo());
+            bindBtn('wbRedoBtn', () => this.redo());
+
+            bindBtn('wbPrevPageBtn', () => this.switchPage(this.state.activePageIndex - 1));
+            bindBtn('wbNextPageBtn', () => this.switchPage(this.state.activePageIndex + 1));
+            bindBtn('wbAddPageBtn', () => this.addPage());
+            bindBtn('wbDupPageBtn', () => this.duplicatePage());
+            bindBtn('wbDelPageBtn', () => this.deletePage());
+
+            bindBtn('wbMobileInspectorBtn', () => {
+                if (inspector) {
+                    const open = inspector.classList.toggle('mobile-open');
+                    if (open) { inspector.hidden = false; }
+                    const mb = document.getElementById('wbMobileInspectorBtn');
+                    if (mb) { mb.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+                }
+            });
+
+            bindBtn('wbExitProjectionBtn', () => {
+                if (typeof window.setProjectionMode === 'function') {
+                    window.setProjectionMode(false);
+                }
+            });
+
+            bindBtn('wbBgBtn', (e) => {
+                e.stopPropagation();
+                const pop = document.getElementById('wbBgPopover');
+                const menuPop = document.getElementById('wbMenuPopover');
+                if (menuPop) { menuPop.hidden = true; }
+                if (pop) {
+                    pop.hidden = !pop.hidden;
+                    e.currentTarget.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
+                }
+            });
+
+            bindBtn('wbMenuBtn', (e) => {
+                e.stopPropagation();
+                const pop = document.getElementById('wbMenuPopover');
+                const bgPop = document.getElementById('wbBgPopover');
+                if (bgPop) { bgPop.hidden = true; }
+                if (pop) {
+                    pop.hidden = !pop.hidden;
+                    e.currentTarget.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
+                }
+            });
+
+            const bgPopover = document.getElementById('wbBgPopover');
+            if (bgPopover) {
+                bgPopover.addEventListener('click', (e) => {
+                    const item = e.target.closest('[data-bg]');
+                    if (item) {
+                        this.setBackground(item.dataset.bg);
+                        this.closePopovers();
+                    }
+                });
+            }
+
+            bindBtn('wbExportPngBtn', () => { this.closePopovers(); this.exportPNG(); });
+            bindBtn('wbExportSvgBtn', () => {
+                this.closePopovers();
+                this.downloadFile(`tableau-blanc-page-${this.state.activePageIndex + 1}.svg`, this.exportSVG(), 'image/svg+xml');
+                notify(t('tableau_blanc.toast_exported_svg', 'SVG exporté'), 'success');
+            });
+            bindBtn('wbCopyPngBtn', () => { this.closePopovers(); this.copyPNG(); });
+            bindBtn('wbSaveJsonBtn', () => {
+                this.closePopovers();
+                this.downloadFile('tableau-blanc.ednum.json', this.exportJSON(), 'application/json');
+                notify(t('tableau_blanc.toast_saved_json', 'Fichier enregistré'), 'success');
+            });
+            bindBtn('wbOpenJsonBtn', () => {
+                this.closePopovers();
+                const jsonIn = document.getElementById('wbJsonInput');
+                if (jsonIn) { jsonIn.click(); }
+            });
+            bindBtn('wbClearPageBtn', () => {
+                this.closePopovers();
+                this.clearPage();
+            });
+
+            bindBtn('wbHelpBtn', () => this.toggleShortcutsModal(true));
+            bindBtn('wbCloseShortcutsBtn', () => this.toggleShortcutsModal(false));
+
+            const modal = document.getElementById('wbShortcutsModal');
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        this.toggleShortcutsModal(false);
+                    }
+                });
+            }
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.wb-popover') && !e.target.closest('.wb-top-right')) {
+                    this.closePopovers();
+                }
+            });
+
+            const imgInput = document.getElementById('wbImageInput');
+            if (imgInput) {
+                imgInput.addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (file) { this.importImageFile(file); }
+                    imgInput.value = '';
+                });
+            }
+
+            const jsonInput = document.getElementById('wbJsonInput');
+            if (jsonInput) {
+                jsonInput.addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (file) {
+                        file.text().then(txt => this.importJSON(txt));
+                    }
+                    jsonInput.value = '';
+                });
+            }
+
+            document.addEventListener('keydown', (e) => {
+                if (e.repeat) {
+                    return;
+                }
+                const tag = document.activeElement ? document.activeElement.tagName : '';
+                if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
+                    return;
+                }
+
+                if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+                    const k = e.key.toLowerCase();
+                    if (k === 'z' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.undo();
+                    } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
+                        e.preventDefault();
+                        this.redo();
+                    } else if (k === 'd') {
+                        e.preventDefault();
+                        this.duplicateSelection();
+                    } else if (k === 'a') {
+                        e.preventDefault();
+                        this.selectedIds = new Set(this.getActivePage().elements.map(el => el.id));
+                        this.setTool('select');
+                        this.selectedIds = new Set(this.getActivePage().elements.map(el => el.id));
+                        this.syncInspectorUi();
+                        this.requestRender();
+                    } else if (k === '0') {
+                        e.preventDefault();
+                        this.resetZoom();
+                    }
+                    return;
+                }
+
+                if (e.altKey) {
+                    return;
+                }
+                if (e.target && e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) {
+                    return;
+                }
+
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    this.spacePressed = true;
+                    this.updateCursor(false);
+                    return;
+                }
+
+                if (e.key === 'Escape') {
+                    this.closePopovers();
+                    this.toggleShortcutsModal(false);
+                    if (document.body.classList.contains('projection') && typeof window.setProjectionMode === 'function') {
+                        window.setProjectionMode(false);
+                    } else if (this.selectedIds.size > 0) {
+                        this.selectedIds.clear();
+                        this.syncInspectorUi();
+                        this.requestRender();
+                    }
+                    return;
+                }
+
+                if (e.key === 'Delete' || e.key === 'Backspace') {
+                    e.preventDefault();
+                    this.deleteSelection();
+                    return;
+                }
+
+                const keyMap = {
+                    'v': 'select', '1': 'select',
+                    'h': 'hand',
+                    'r': 'rect', '2': 'rect',
+                    'd': 'diamond', '3': 'diamond',
+                    'o': 'ellipse', '4': 'ellipse',
+                    'a': 'arrow', '5': 'arrow',
+                    'l': 'line', '6': 'line',
+                    'p': 'pen', '7': 'pen',
+                    'm': 'highlighter', '8': 'highlighter',
+                    't': 'text', '9': 'text',
+                    'n': 'sticky',
+                    'e': 'eraser', '0': 'eraser',
+                    'k': 'laser'
+                };
+                const lower = e.key.toLowerCase();
+                if (lower === 'q') {
+                    this.toggleToolLock();
+                } else if (lower === 'i') {
+                    const imgIn = document.getElementById('wbImageInput');
+                    if (imgIn) { imgIn.click(); }
+                } else if (e.key === '?') {
+                    this.toggleShortcutsModal();
+                } else if (keyMap[lower]) {
+                    this.setTool(keyMap[lower]);
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                if (e.key === ' ') {
+                    this.spacePressed = false;
+                    this.updateCursor(false);
+                }
+            });
+        }
+    }
+
+    function initWhiteboard() {
+        const controller = new WhiteboardController();
+        window.WhiteboardEngine = controller;
+
+        window.__onThemeChange = function () {
+            controller.requestRender();
+        };
+        window.__onProjectionChange = function (isProj) {
+            if (isProj && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+                try {
+                    const p = document.documentElement.requestFullscreen();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => { });
+                    }
+                } catch (_err) {
+                    // Ignore fullscreen denial in non-gesture / sandboxed contexts
+                }
+            } else if (!isProj && document.fullscreenElement && document.exitFullscreen) {
+                try {
+                    const p = document.exitFullscreen();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => { });
+                    }
+                } catch (_err) {
+                    // Ignore fullscreen exit errors
+                }
+            }
+            controller.resize();
+            controller.requestRender();
+            setTimeout(() => {
+                controller.resize();
+                controller.requestRender();
+            }, 40);
+        };
+
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement && document.body.classList.contains('projection') && typeof window.setProjectionMode === 'function') {
+                window.setProjectionMode(false);
+            }
+            controller.resize();
+            controller.requestRender();
+        });
+        window.__onResetApp = function () {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (_err) {
+                // Ignore storage errors
+            }
+            controller.state = createDefaultBoardState();
+            controller.selectedIds.clear();
+            controller.undoStacks.clear();
+            controller.redoStacks.clear();
+            controller.syncAllUi();
+            controller.requestRender();
+        };
+
+        if (window.fa && typeof window.fa.createIcons === 'function') {
+            window.fa.createIcons();
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initWhiteboard);
+    } else {
+        initWhiteboard();
+    }
+})();

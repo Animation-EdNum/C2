@@ -87,7 +87,8 @@ C2/
 │   └── portes_logiques.html
 │
 ├── alpha/webapps/teacher/  # Outils enseignant·e·s alpha (+ redirection legacy anonymiseur.html)
-│   └── createur_groupes.html
+│   ├── createur_groupes.html
+│   └── tableau_blanc.html
 │
 ├── assets/css/             # Système de design modulaire & styles par app
 │   ├── tokens.css          # Variables CSS de design (couleurs, rayons, ombres)

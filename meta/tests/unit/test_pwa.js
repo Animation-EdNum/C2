@@ -441,7 +441,7 @@ test('sw.js - Pre-cache Manifest Exclusions and On-Demand Caching', async (t) =>
     });
 });
 
-test('active webapps - all 35/35 webapps include pwa.js', () => {
+test('active webapps - all 36/36 webapps include pwa.js', () => {
     const repoRoot = path.resolve(__dirname, '..', '..', '..');
     const stubRelativePath = 'alpha/webapps/teacher/anonymiseur.html';
 
@@ -464,7 +464,7 @@ test('active webapps - all 35/35 webapps include pwa.js', () => {
     collectHtmlFiles(path.join(repoRoot, 'webapps'), activeWebapps);
     collectHtmlFiles(path.join(repoRoot, 'alpha', 'webapps'), activeWebapps);
 
-    assert.strictEqual(activeWebapps.length, 35, `Expected 35 active webapps, found ${activeWebapps.length}`);
+    assert.strictEqual(activeWebapps.length, 36, `Expected 36 active webapps, found ${activeWebapps.length}`);
 
     const missing = [];
     for (const app of activeWebapps) {

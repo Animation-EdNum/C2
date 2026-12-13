@@ -299,6 +299,12 @@ test('i18n.js - DOM Application', async (t) => {
                     ['#safe-private .safe-title', '🔒 Privater Tresor'],
                     ['#safe-public .safe-title', '🌍 Öffentliche Pinnwand']
                 ]
+            },
+            {
+                file: 'alpha/webapps/teacher/tableau_blanc.html',
+                checks: [
+                    ['span[data-i18n="tableau_blanc.title"]', 'Whiteboard']
+                ]
             }
         ];
 
@@ -366,6 +372,7 @@ test('i18n.js - Dictionary completeness and zero-duplicate audit across entire r
         'alpha/webapps/generateur_legendes.html',
         'alpha/webapps/simulateur_reseau_dns.html',
         'alpha/webapps/teacher/anonymiseur.html',
+        'alpha/webapps/teacher/tableau_blanc.html',
         ...walkFiles('webapps'), ...walkFiles('assets/js'), ...walkFiles('alpha/assets/js')
     ].filter(f => fs.existsSync(f) && !f.endsWith('de.js') && !f.endsWith('i18n.js'));
 
@@ -376,7 +383,7 @@ test('i18n.js - Dictionary completeness and zero-duplicate audit across entire r
         'machine_a_chiffrer', 'machine_a_trier', 'routage_reseau', 'simulateur_telechargement',
         'simulateur_automate', 'simulateur_reseau_dns', 'sim_dyslexie', 'anonymiseur',
         'bulle_filtres', 'chasseur_infox', 'createur_groupes', 'fabrique_recette',
-        'portes_logiques', 'reseau_villages', 'bareme', 'qrcode', 'roue_de_la_chance',
+        'portes_logiques', 'reseau_villages', 'tableau_blanc', 'bareme', 'qrcode', 'roue_de_la_chance',
         'time_timer', 'tirage', 'legal', 'cgu', 'mentions', 'confidentialite', 'merci'
     ]);
 

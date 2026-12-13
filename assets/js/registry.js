@@ -1309,6 +1309,46 @@ window.REGISTRY = [
     "inC1": false
   },
   {
+    "id": "tool-tableau-blanc",
+    "href": "alpha/webapps/teacher/tableau_blanc.html",
+    "isAlpha": true,
+    "isTeacher": true,
+    "dataLevel": null,
+    "icon": "chalkboard-user",
+    "title": "Tableau blanc",
+    "desc": "Dessinez, schématisez et annotez vos cours sur un canevas infini ultra-sobre (style croquis ou net, fonds scolaires, multi-pages et pointeur laser TBI).",
+    "tags": [
+      "#Outil",
+      "#TBI",
+      "#Schéma",
+      "#Dessin",
+      "#Animation"
+    ],
+    "ref": "Alpha · Outils enseignant·e·s",
+    "i18n": {
+      "de": {
+        "title": "Whiteboard",
+        "desc": "Zeichnen, skizzieren und kommentieren Sie Ihren Unterricht auf einer schlichten unendlichen Arbeitsfläche (Skizzen- oder klarer Stil, Schulhintergründe, Mehrseitenmodus und Laserpointer).",
+        "tags": [
+          "#Werkzeug",
+          "#Whiteboard",
+          "#Skizze",
+          "#Zeichnen",
+          "#Animation"
+        ]
+      }
+    },
+    "badges": [
+      {
+        "text": "Animation",
+        "grey": false
+      }
+    ],
+    "category": "teachers_tools",
+    "inIndex": true,
+    "inC1": false
+  },
+  {
     "id": "ext-webappsmac",
     "href": "webapps/machine_a_trier.html",
     "dataLevel": "1-2H, 3-4H",

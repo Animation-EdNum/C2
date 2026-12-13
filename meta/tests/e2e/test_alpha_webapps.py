@@ -22,6 +22,7 @@ def test_compresseur_magique_has_correct_title(page: Page):
     "path,expected_title",
     [
         ("alpha/webapps/teacher/createur_groupes.html", r"Créateur de groupes"),
+        ("alpha/webapps/teacher/tableau_blanc.html", r"Tableau blanc"),
         ("alpha/webapps/bulle_filtres.html", r"Bulle de filtres"),
         ("alpha/webapps/chasseur_infox.html", r"Chasseur d'infox"),
         ("alpha/webapps/crediter_image.html", r"Atelier TASL"),
@@ -53,4 +54,100 @@ def test_alpha_webapp_loads_cleanly(page: Page, path: str, expected_title: str):
     expect(page.locator("main").first).to_be_visible()
     assert page_errors == [], f"Unexpected pageerror on {path}: {page_errors}"
     assert console_errors == [], f"Unexpected console errors on {path}: {console_errors}"
+
+
+def test_tableau_blanc_interactive_workflow_and_i18n(page: Page):
+    page_errors = []
+    console_errors = []
+    missing_icons = []
+    responses_404 = []
+
+    page.on("pageerror", lambda err: page_errors.append(str(err)))
+    page.on(
+        "console",
+        lambda msg: (
+            console_errors.append(msg.text)
+            if msg.type == "error"
+            else (missing_icons.append(msg.text) if "not found in subset" in msg.text else None)
+        ),
+    )
+    page.on("response", lambda res: responses_404.append(res.url) if res.status == 404 else None)
+
+    page.goto("http://localhost:8000/alpha/webapps/teacher/tableau_blanc.html")
+    expect(page.locator("#wbCanvas")).to_be_visible()
+
+    box = page.locator("#wbCanvas").bounding_box()
+    assert box is not None
+
+    # Draw a rectangle via real mouse drag
+    page.locator('button[data-tool="rect"]').click()
+    page.mouse.move(box["x"] + 260, box["y"] + 160)
+    page.mouse.down()
+    page.mouse.move(box["x"] + 430, box["y"] + 270, steps=6)
+    page.mouse.up()
+
+    # Add a sticky note via tool click + canvas click, then Escape to exit editor
+    page.locator('button[data-tool="sticky"]').click()
+    page.mouse.click(box["x"] + 620, box["y"] + 230)
+    page.keyboard.press("Escape")
+
+    count = page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements.length)()")
+    assert count == 2, f"Expected 2 elements after drawing rect & sticky note, got {count}"
+
+    # Select the rectangle on canvas, then switch render style to clean and background to grid
+    page.mouse.click(box["x"] + 340, box["y"] + 210)
+    page.locator('#wbInspector .wb-seg-row[data-prop="renderStyle"] button[data-val="clean"]').click()
+    page.locator("#wbBgBtn").click()
+    page.locator('#wbBgPopover button[data-bg="grid"]').click()
+
+    bg = page.evaluate("(() => window.WhiteboardEngine.getActivePage().background)()")
+    assert bg == "grid"
+
+    # Undo renderStyle change, then undo sticky note creation, then Redo
+    page.locator("#wbUndoBtn").click()
+    assert page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements[0].renderStyle)()") == "sketch"
+    assert page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements.length)()") == 2
+
+    page.locator("#wbUndoBtn").click()
+    assert page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements.length)()") == 1
+    page.locator("#wbRedoBtn").click()
+    assert page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements.length)()") == 2
+
+    # Add a second page and switch back
+    page.locator("#wbAddPageBtn").click()
+    expect(page.locator("#wbPageIndicator")).to_have_text("Page 2 / 2")
+
+    # Test TBI / Projection mode covers full viewport and exits cleanly
+    page.locator("#projection-toggle-btn").click()
+    page.wait_for_timeout(120)
+    proj_state = page.evaluate("""(() => {
+        const cb = document.querySelector('#wbCanvas').getBoundingClientRect();
+        return {
+            hasProj: document.body.classList.contains('projection'),
+            x: Math.round(cb.x),
+            y: Math.round(cb.y),
+            width: Math.round(cb.width),
+            height: Math.round(cb.height),
+            vw: window.innerWidth,
+            vh: window.innerHeight
+        };
+    })()""")
+    assert proj_state["hasProj"] is True
+    assert proj_state["x"] == 0 and proj_state["y"] == 0
+    assert proj_state["width"] == proj_state["vw"] and proj_state["height"] == proj_state["vh"]
+    expect(page.locator("#wbExitProjectionBtn")).to_be_visible()
+
+    page.locator("#wbExitProjectionBtn").click()
+    page.wait_for_timeout(120)
+    assert page.evaluate("(() => document.body.classList.contains('projection'))()") is False
+    expect(page.locator(".app-header")).to_be_visible()
+
+    # Verify de-CH localization via ?lang=de
+    page.goto("http://localhost:8000/alpha/webapps/teacher/tableau_blanc.html?lang=de")
+    expect(page.locator('h1 span[data-i18n="tableau_blanc.title"]')).to_have_text("Whiteboard")
+
+    assert page_errors == [], f"Unexpected pageerror: {page_errors}"
+    assert console_errors == [], f"Unexpected console errors: {console_errors}"
+    assert missing_icons == [], f"Missing FA subset icons: {missing_icons}"
+    assert responses_404 == [], f"Unexpected 404 responses: {responses_404}"
 

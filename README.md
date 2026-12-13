@@ -193,6 +193,7 @@ Toutes les applications expérimentales ci-dessous fonctionnent 100% hors-ligne,
 - 💻 [**Pseudo-code**](alpha/webapps/apprendre_pseudocode.html) (`9CO`) — Exécution pas à pas (variables, échange avec `TEMP`, conditions `Si / Sinon Si`, boucles et débogage matériel).
 - ⚙️ [**Atelier des portes logiques**](alpha/webapps/portes_logiques.html) (`9-10CO`) — Portes booléennes IEC (bulles d'inversion), schémas à 2 étages, constructeur personnalisé et quiz table de vérité.
 - 👥 [**Créateur de groupes & équipes**](alpha/webapps/teacher/createur_groupes.html) *(Outil enseignant)* — Constitution d'îlots avec import Excel/CSV (`Sexe`/`Genre`, marqueurs `F`/`G`), parité proportionnelle, règles d'association/séparation et mode projection TBI.
+- 🎨 [**Tableau blanc**](alpha/webapps/teacher/tableau_blanc.html) *(Outil enseignant)* — Canevas infini sobre et ergonomique (style croquis ou trait net, fonds scolaires, post-it, multi-pages, pointeur laser TBI et export PNG/SVG/JSON).
 
 
 ---

@@ -1,0 +1,246 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS) */
+const test = require('node:test');
+const assert = require('node:assert');
+const { JSDOM } = require('jsdom');
+const fs = require('fs');
+const path = require('path');
+
+const htmlPath = path.resolve(__dirname, '../../../alpha/webapps/teacher/tableau_blanc.html');
+const htmlSrc = fs.readFileSync(htmlPath, 'utf-8');
+const jsPath = path.resolve(__dirname, '../../../alpha/assets/js/tableau_blanc.js');
+const jsSrc = fs.readFileSync(jsPath, 'utf-8');
+
+function createMockCanvasContext() {
+    const noop = () => { };
+    return {
+        save: noop,
+        restore: noop,
+        scale: noop,
+        translate: noop,
+        rotate: noop,
+        setTransform: noop,
+        beginPath: noop,
+        closePath: noop,
+        moveTo: noop,
+        lineTo: noop,
+        bezierCurveTo: noop,
+        quadraticCurveTo: noop,
+        ellipse: noop,
+        arc: noop,
+        rect: noop,
+        roundRect: noop,
+        clip: noop,
+        fill: noop,
+        stroke: noop,
+        fillRect: noop,
+        strokeRect: noop,
+        fillText: noop,
+        drawImage: noop,
+        setLineDash: noop,
+        measureText: (txt) => ({ width: String(txt || '').length * 10 }),
+        fillStyle: '#000000',
+        strokeStyle: '#000000',
+        lineWidth: 2,
+        lineCap: 'round',
+        lineJoin: 'round',
+        globalAlpha: 1,
+        font: '20px Outfit',
+        textAlign: 'center',
+        textBaseline: 'middle',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetY: 0
+    };
+}
+
+function setupDOM() {
+    const dom = new JSDOM(htmlSrc, {
+        runScripts: 'dangerously',
+        url: 'http://localhost/alpha/webapps/teacher/tableau_blanc.html'
+    });
+    const win = dom.window;
+
+    win.HTMLCanvasElement.prototype.getContext = function () {
+        return createMockCanvasContext();
+    };
+    win.HTMLCanvasElement.prototype.getBoundingClientRect = function () {
+        return { left: 0, top: 0, width: 1200, height: 720, right: 1200, bottom: 720 };
+    };
+    win.HTMLCanvasElement.prototype.toBlob = function (cb) {
+        cb(new win.Blob(['mock-png'], { type: 'image/png' }));
+    };
+    win.HTMLCanvasElement.prototype.toDataURL = function () {
+        return 'data:image/png;base64,AAAA';
+    };
+    const workspace = win.document.getElementById('main-content');
+    if (workspace) {
+        workspace.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1200, height: 720, right: 1200, bottom: 720 });
+    }
+
+    win.URL.createObjectURL = () => 'blob:mock-url';
+    win.URL.revokeObjectURL = () => { };
+    win.eval(jsSrc);
+    return new Promise((resolve) => {
+        setTimeout(() => resolve(win), 80);
+    });
+}
+
+test('tableau_blanc.html - structure, engine, tools, pages and export', async (t) => {
+    let win;
+    let engine;
+
+    t.beforeEach(async () => {
+        win = await setupDOM();
+        engine = win.WhiteboardEngine;
+        assert.ok(engine, 'WhiteboardEngine should be exposed on window');
+    });
+
+    t.afterEach(() => {
+        if (win) {
+            win.close();
+        }
+    });
+
+    await t.test('1. Header, badges, footer links and toast hygiene', () => {
+        const backBtn = win.document.querySelector('.header-back-btn');
+        assert.ok(backBtn, 'Header back button must exist');
+        assert.strictEqual(backBtn.getAttribute('href'), '../../../index.html#teachers');
+
+        const title = win.document.querySelector('h1');
+        assert.ok(title.textContent.includes('Tableau blanc'));
+        assert.ok(title.textContent.includes('Outil enseignant'));
+        assert.ok(title.textContent.includes('Alpha'));
+
+        const footer = win.document.querySelector('footer');
+        assert.ok(footer, 'Footer must exist');
+        assert.ok(footer.innerHTML.includes('../../../mentions-legales.html'));
+        assert.strictEqual(win.document.getElementById('toast-container'), null, 'Must rely on shared toast.js without legacy #toast-container');
+    });
+
+    await t.test('2. Adding shapes, sticky note, freehand pen, and bound connector updates', () => {
+        const rect = engine.addElement({ type: 'rect', x: 100, y: 100, width: 140, height: 80 });
+        const diamond = engine.addElement({ type: 'diamond', x: 320, y: 100, width: 120, height: 80 });
+        const ellipse = engine.addElement({ type: 'ellipse', x: 500, y: 100, width: 100, height: 80 });
+        const sticky = engine.addElement({ type: 'sticky', x: 100, y: 240, width: 200, height: 160, text: 'Note TBI' });
+        const pen = engine.addElement({ type: 'pen', x: 40, y: 40, points: [[0, 0], [18, 12], [42, 20]] });
+
+        assert.ok(rect && diamond && ellipse && sticky && pen);
+        assert.strictEqual(engine.getActivePage().elements.length, 5);
+
+        const arrow = engine.addElement({
+            type: 'arrow',
+            x: rect.x + rect.width,
+            y: rect.y + rect.height / 2,
+            points: [[0, 0], [80, 0]],
+            startBinding: { elementId: rect.id, side: 'right' },
+            endBinding: { elementId: diamond.id, side: 'left' }
+        });
+        assert.ok(arrow);
+
+        // Moving bound rect updates arrow start endpoint
+        rect.x += 45;
+        rect.y += 20;
+        engine.updateBoundConnectors();
+        assert.strictEqual(arrow.x, rect.x + rect.width);
+        assert.strictEqual(arrow.y, rect.y + rect.height / 2);
+        assert.strictEqual(arrow.x + arrow.points[1][0], diamond.x);
+    });
+
+    await t.test('3. Switching renderStyle and school backgrounds', () => {
+        const rect = engine.addElement({ type: 'rect', x: 50, y: 50, width: 120, height: 70 });
+        assert.strictEqual(rect.renderStyle, 'sketch');
+
+        engine.selectedIds = new Set([rect.id]);
+        engine.setRenderStyle('clean');
+        assert.strictEqual(rect.renderStyle, 'clean');
+
+        for (const bg of ['plain', 'dots', 'grid', 'lined']) {
+            engine.setBackground(bg);
+            assert.strictEqual(engine.getActivePage().background, bg);
+        }
+    });
+
+    await t.test('4. Multi-page deck lifecycle and single-page guard', () => {
+        assert.strictEqual(engine.state.pages.length, 1);
+        assert.strictEqual(engine.deletePage(), false, 'Cannot delete the sole remaining page');
+
+        engine.addElement({ type: 'rect', x: 20, y: 20, width: 80, height: 60 });
+        engine.addPage();
+        assert.strictEqual(engine.state.pages.length, 2);
+        assert.strictEqual(engine.state.activePageIndex, 1);
+        assert.strictEqual(engine.getActivePage().elements.length, 0);
+
+        engine.switchPage(0);
+        assert.strictEqual(engine.state.activePageIndex, 0);
+        assert.strictEqual(engine.getActivePage().elements.length, 1);
+
+        engine.duplicatePage();
+        assert.strictEqual(engine.state.pages.length, 3);
+        assert.strictEqual(engine.getActivePage().elements.length, 1);
+
+        assert.strictEqual(engine.deletePage(), true);
+        assert.strictEqual(engine.state.pages.length, 2);
+    });
+
+    await t.test('5. Undo / Redo history and clearPage recovery', () => {
+        engine.addElement({ type: 'rect', x: 10, y: 10, width: 100, height: 60 });
+        engine.addElement({ type: 'ellipse', x: 180, y: 10, width: 90, height: 60 });
+        assert.strictEqual(engine.getActivePage().elements.length, 2);
+
+        assert.strictEqual(engine.undo(), true);
+        assert.strictEqual(engine.getActivePage().elements.length, 1);
+
+        assert.strictEqual(engine.redo(), true);
+        assert.strictEqual(engine.getActivePage().elements.length, 2);
+
+        assert.strictEqual(engine.clearPage(), true);
+        assert.strictEqual(engine.getActivePage().elements.length, 0);
+        assert.strictEqual(engine.undo(), true);
+        assert.strictEqual(engine.getActivePage().elements.length, 2);
+    });
+
+    await t.test('6. JSON export/import validation and XML-safe SVG export', () => {
+        engine.addElement({
+            type: 'text',
+            x: 60,
+            y: 60,
+            width: 220,
+            height: 50,
+            text: 'Algorithme <A & B>'
+        });
+
+        const svg = engine.exportSVG();
+        assert.ok(svg.startsWith('<?xml version="1.0"'));
+        assert.ok(svg.includes('<svg xmlns="http://www.w3.org/2000/svg"'));
+        assert.ok(svg.includes('Algorithme &lt;A &amp; B&gt;'), 'SVG text must escape special XML characters');
+
+        const exported = engine.exportJSON();
+        engine.clearPage();
+        assert.strictEqual(engine.importJSON(exported), true);
+        assert.strictEqual(engine.getActivePage().elements.length, 1);
+        assert.strictEqual(engine.getActivePage().elements[0].text, 'Algorithme <A & B>');
+
+        assert.strictEqual(engine.importJSON('{"invalid":true}'), false, 'Invalid schema must be rejected');
+
+        // Reject unsafe image data URL protocol
+        const badImg = JSON.stringify({
+            pages: [{ elements: [{ type: 'image', x: 0, y: 0, width: 50, height: 50, dataUrl: 'javascript:alert(1)' }] }]
+        });
+        assert.strictEqual(engine.importJSON(badImg), true);
+        assert.strictEqual(engine.getActivePage().elements.length, 0, 'Unsafe image URL must be stripped');
+    });
+
+    await t.test('7. LocalStorage persistence and window.__onResetApp()', () => {
+        engine.addElement({ type: 'rect', x: 15, y: 15, width: 90, height: 90 });
+        engine.saveNow();
+
+        const stored = win.localStorage.getItem('c2_tableau_blanc_v1');
+        assert.ok(stored && stored.includes('"type":"rect"') || stored.includes('"type": "rect"'));
+
+        win.__onResetApp();
+        assert.strictEqual(engine.state.pages.length, 1);
+        assert.strictEqual(engine.getActivePage().elements.length, 0);
+        assert.strictEqual(win.localStorage.getItem('c2_tableau_blanc_v1'), null);
+    });
+});
