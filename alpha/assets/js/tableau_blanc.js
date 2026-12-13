@@ -26,6 +26,7 @@
     const VALID_FILL_STYLES = new Set(['none', 'hachure', 'semi', 'solid']);
     const VALID_RENDER_STYLES = new Set(['sketch', 'clean']);
     const VALID_DASH_STYLES = new Set(['solid', 'dashed', 'dotted']);
+    const VALID_LINE_ROUTINGS = new Set(['straight', 'curved', 'elbow']);
     const VALID_FONTS = new Set(['school', 'modern', 'code', 'dys']);
 
     const ONE_SHOT_TOOLS = new Set(['rect', 'diamond', 'ellipse', 'arrow', 'line', 'text', 'sticky']);
@@ -105,6 +106,7 @@
             strokeWidth: 2,
             renderStyle: 'sketch',
             strokeDash: 'solid',
+            lineRouting: 'straight',
             fontFamily: 'school',
             fontSize: 26
         };
@@ -178,6 +180,16 @@
             base.points = raw.points
                 .slice(0, 2)
                 .map(pt => [Number(pt[0]) || 0, Number(pt[1]) || 0]);
+            base.lineRouting = VALID_LINE_ROUTINGS.has(raw.lineRouting) ? raw.lineRouting : 'straight';
+            if (Array.isArray(raw.curveOffset) && raw.curveOffset.length >= 2
+                && Number.isFinite(Number(raw.curveOffset[0])) && Number.isFinite(Number(raw.curveOffset[1]))) {
+                base.curveOffset = [
+                    clamp(Number(raw.curveOffset[0]), -4000, 4000),
+                    clamp(Number(raw.curveOffset[1]), -4000, 4000)
+                ];
+            } else {
+                base.curveOffset = null;
+            }
             if (raw.startBinding && typeof raw.startBinding.elementId === 'string') {
                 base.startBinding = {
                     elementId: raw.startBinding.elementId.slice(0, 64),
@@ -248,6 +260,9 @@
             }
             if (VALID_DASH_STYLES.has(raw.defaults.strokeDash)) {
                 defs.strokeDash = raw.defaults.strokeDash;
+            }
+            if (VALID_LINE_ROUTINGS.has(raw.defaults.lineRouting)) {
+                defs.lineRouting = raw.defaults.lineRouting;
             }
             if (VALID_FONTS.has(raw.defaults.fontFamily)) {
                 defs.fontFamily = raw.defaults.fontFamily;
@@ -342,6 +357,138 @@
         };
     }
 
+    function getConnectorGeometry(el) {
+        const x1 = el.x + el.points[0][0];
+        const y1 = el.y + el.points[0][1];
+        const x2 = el.x + el.points[1][0];
+        const y2 = el.y + el.points[1][1];
+        const midX = (x1 + x2) / 2;
+        const midY = (y1 + y2) / 2;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        const routing = VALID_LINE_ROUTINGS.has(el.lineRouting) ? el.lineRouting : 'straight';
+
+        if (routing === 'curved') {
+            let ox;
+            let oy;
+            const hasCustom = Array.isArray(el.curveOffset)
+                && (Math.abs(el.curveOffset[0]) > 0.01 || Math.abs(el.curveOffset[1]) > 0.01);
+            if (hasCustom) {
+                ox = el.curveOffset[0];
+                oy = el.curveOffset[1];
+            } else if (len > 1) {
+                const arch = clamp(len * 0.22, 24, 90);
+                ox = (dy / len) * arch;
+                oy = (-dx / len) * arch;
+            } else {
+                ox = 0;
+                oy = -32;
+            }
+            const handleX = midX + ox;
+            const handleY = midY + oy;
+            const ctrlX = midX + 2 * ox;
+            const ctrlY = midY + 2 * oy;
+            const endAngle = Math.hypot(x2 - ctrlX, y2 - ctrlY) > 0.5
+                ? Math.atan2(y2 - ctrlY, x2 - ctrlX)
+                : Math.atan2(dy, dx);
+            const samplePoints = [];
+            for (let i = 0; i <= 16; i++) {
+                const t = i / 16;
+                const u = 1 - t;
+                samplePoints.push([
+                    u * u * x1 + 2 * u * t * ctrlX + t * t * x2,
+                    u * u * y1 + 2 * u * t * ctrlY + t * t * y2
+                ]);
+            }
+            return { routing, x1, y1, x2, y2, midX, midY, ctrlX, ctrlY, handleX, handleY, endAngle, samplePoints };
+        }
+
+        if (routing === 'elbow') {
+            const startSide = el.startBinding && el.startBinding.side;
+            const endSide = el.endBinding && el.endBinding.side;
+            let orient;
+            if (startSide === 'left' || startSide === 'right') {
+                orient = 'horizontal';
+            } else if (startSide === 'top' || startSide === 'bottom') {
+                orient = 'vertical';
+            } else if (endSide === 'left' || endSide === 'right') {
+                orient = 'horizontal';
+            } else if (endSide === 'top' || endSide === 'bottom') {
+                orient = 'vertical';
+            } else {
+                orient = Math.abs(dx) >= Math.abs(dy) ? 'horizontal' : 'vertical';
+            }
+            const ox = Array.isArray(el.curveOffset) ? el.curveOffset[0] : 0;
+            const oy = Array.isArray(el.curveOffset) ? el.curveOffset[1] : 0;
+            let elbowPoints;
+            let handleX;
+            let handleY;
+            if (orient === 'horizontal') {
+                if (Math.abs(dy) < 8 && Math.abs(oy) >= 8) {
+                    const bridgeY = y1 + oy;
+                    elbowPoints = [[x1, y1], [x1, bridgeY], [x2, bridgeY], [x2, y2]];
+                    handleX = midX;
+                    handleY = bridgeY;
+                } else {
+                    const bridgeX = midX + ox;
+                    elbowPoints = [[x1, y1], [bridgeX, y1], [bridgeX, y2], [x2, y2]];
+                    handleX = bridgeX;
+                    handleY = midY;
+                }
+            } else {
+                if (Math.abs(dx) < 8 && Math.abs(ox) >= 8) {
+                    const bridgeX = x1 + ox;
+                    elbowPoints = [[x1, y1], [bridgeX, y1], [bridgeX, y2], [x2, y2]];
+                    handleX = bridgeX;
+                    handleY = midY;
+                } else {
+                    const bridgeY = midY + oy;
+                    elbowPoints = [[x1, y1], [x1, bridgeY], [x2, bridgeY], [x2, y2]];
+                    handleX = midX;
+                    handleY = bridgeY;
+                }
+            }
+            let endAngle = Math.atan2(dy, dx);
+            for (let i = elbowPoints.length - 1; i >= 1; i--) {
+                const pA = elbowPoints[i - 1];
+                const pB = elbowPoints[i];
+                if (Math.hypot(pB[0] - pA[0], pB[1] - pA[1]) > 0.5) {
+                    endAngle = Math.atan2(pB[1] - pA[1], pB[0] - pA[0]);
+                    break;
+                }
+            }
+            return {
+                routing,
+                x1,
+                y1,
+                x2,
+                y2,
+                midX,
+                midY,
+                elbowPoints,
+                handleX,
+                handleY,
+                endAngle,
+                samplePoints: elbowPoints
+            };
+        }
+
+        return {
+            routing: 'straight',
+            x1,
+            y1,
+            x2,
+            y2,
+            midX,
+            midY,
+            handleX: midX,
+            handleY: midY,
+            endAngle: Math.atan2(dy, dx),
+            samplePoints: [[x1, y1], [x2, y2]]
+        };
+    }
+
     function getElementBounds(el) {
         if (el.type === 'pen' || el.type === 'highlighter') {
             let minX = Infinity;
@@ -367,17 +514,22 @@
             };
         }
         if (el.type === 'line' || el.type === 'arrow') {
-            const p0x = el.x + el.points[0][0];
-            const p0y = el.y + el.points[0][1];
-            const p1x = el.x + el.points[1][0];
-            const p1y = el.y + el.points[1][1];
-            const minX = Math.min(p0x, p1x);
-            const minY = Math.min(p0y, p1y);
+            const pts = getConnectorGeometry(el).samplePoints;
+            let minX = Infinity;
+            let minY = Infinity;
+            let maxX = -Infinity;
+            let maxY = -Infinity;
+            for (const [px, py] of pts) {
+                if (px < minX) { minX = px; }
+                if (py < minY) { minY = py; }
+                if (px > maxX) { maxX = px; }
+                if (py > maxY) { maxY = py; }
+            }
             return {
                 x: minX,
                 y: minY,
-                width: Math.max(4, Math.abs(p1x - p0x)),
-                height: Math.max(4, Math.abs(p1y - p0y))
+                width: Math.max(4, maxX - minX),
+                height: Math.max(4, maxY - minY)
             };
         }
         if (!el.angle) {
@@ -439,12 +591,14 @@
             return false;
         }
         if (el.type === 'line' || el.type === 'arrow') {
-            const d = pointToSegmentDist(
-                wx, wy,
-                el.x + el.points[0][0], el.y + el.points[0][1],
-                el.x + el.points[1][0], el.y + el.points[1][1]
-            );
-            return d <= tol + el.strokeWidth * 0.6;
+            const pts = getConnectorGeometry(el).samplePoints;
+            for (let i = 1; i < pts.length; i++) {
+                const d = pointToSegmentDist(wx, wy, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+                if (d <= tol + el.strokeWidth * 0.6) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         const cx = el.x + el.width / 2;
@@ -505,6 +659,48 @@
         ctx.stroke();
         ctx.beginPath();
         sketchLinePath(ctx, x1, y1, x2, y2, rng, roughness * 0.75);
+        ctx.stroke();
+    }
+
+    function drawSketchQuadratic(ctx, x1, y1, cx, cy, x2, y2, seed, roughness) {
+        const rng = mulberry32(seed);
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        const amp = Math.min(roughness, len * 0.015);
+        for (let pass = 0; pass < 2; pass++) {
+            const pAmp = pass === 0 ? amp : amp * 0.75;
+            ctx.beginPath();
+            ctx.moveTo(x1 + (rng() - 0.5) * pAmp * 0.4, y1 + (rng() - 0.5) * pAmp * 0.4);
+            ctx.quadraticCurveTo(
+                cx + (rng() - 0.5) * 2 * pAmp,
+                cy + (rng() - 0.5) * 2 * pAmp,
+                x2 + (rng() - 0.5) * pAmp * 0.4,
+                y2 + (rng() - 0.5) * pAmp * 0.4
+            );
+            ctx.stroke();
+        }
+    }
+
+    function traceCleanElbow(ctx, pts) {
+        if (!pts || pts.length < 2) {
+            return;
+        }
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length - 1; i++) {
+            const prev = pts[i - 1];
+            const curr = pts[i];
+            const next = pts[i + 1];
+            const dPrev = Math.hypot(curr[0] - prev[0], curr[1] - prev[1]);
+            const dNext = Math.hypot(next[0] - curr[0], next[1] - curr[1]);
+            const r = Math.min(10, dPrev * 0.45, dNext * 0.45);
+            if (r > 1 && typeof ctx.arcTo === 'function') {
+                ctx.arcTo(curr[0], curr[1], next[0], next[1], r);
+            } else {
+                ctx.lineTo(curr[0], curr[1]);
+            }
+        }
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last[0], last[1]);
         ctx.stroke();
     }
 
@@ -828,11 +1024,23 @@
             let value = rawValue;
             if (prop === 'strokeWidth' || prop === 'fontSize') {
                 value = Number(rawValue);
+            } else if (prop === 'lineRouting') {
+                value = VALID_LINE_ROUTINGS.has(rawValue) ? rawValue : 'straight';
             }
             const selected = this.getSelectedElements();
             if (selected.length > 0) {
                 this.pushHistory();
                 for (const el of selected) {
+                    if (prop === 'lineRouting') {
+                        if (el.type !== 'arrow' && el.type !== 'line') {
+                            continue;
+                        }
+                        if (el.lineRouting !== value) {
+                            el.lineRouting = value;
+                            el.curveOffset = null;
+                        }
+                        continue;
+                    }
                     if (prop === 'fillColor' && value !== 'transparent' && el.fillStyle === 'none') {
                         el.fillStyle = 'hachure';
                     }
@@ -884,6 +1092,7 @@
                 strokeWidth: spec.type === 'highlighter' ? 14 : defs.strokeWidth,
                 renderStyle: defs.renderStyle,
                 strokeDash: defs.strokeDash,
+                lineRouting: defs.lineRouting,
                 fontFamily: defs.fontFamily,
                 fontSize: defs.fontSize,
                 ...spec
@@ -1318,19 +1527,24 @@
                         parts.push(this.renderSvgText(el, dark));
                     }
                 } else if (el.type === 'line' || el.type === 'arrow') {
-                    const x1 = el.x + el.points[0][0];
-                    const y1 = el.y + el.points[0][1];
-                    const x2 = el.x + el.points[1][0];
-                    const y2 = el.y + el.points[1][1];
-                    parts.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round"${dashAttr}/>`);
+                    const geom = getConnectorGeometry(el);
+                    if (geom.routing === 'curved') {
+                        const d = `M ${geom.x1.toFixed(1)} ${geom.y1.toFixed(1)} Q ${geom.ctrlX.toFixed(1)} ${geom.ctrlY.toFixed(1)} ${geom.x2.toFixed(1)} ${geom.y2.toFixed(1)}`;
+                        parts.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round"${dashAttr}/>`);
+                    } else if (geom.routing === 'elbow') {
+                        const ptsAttr = geom.elbowPoints.map(pt => `${pt[0].toFixed(1)},${pt[1].toFixed(1)}`).join(' ');
+                        parts.push(`<polyline points="${ptsAttr}" fill="none" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"${dashAttr}/>`);
+                    } else {
+                        parts.push(`<line x1="${geom.x1}" y1="${geom.y1}" x2="${geom.x2}" y2="${geom.y2}" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round"${dashAttr}/>`);
+                    }
                     if (el.type === 'arrow') {
-                        const ang = Math.atan2(y2 - y1, x2 - x1);
+                        const ang = geom.endAngle;
                         const head = 12 + el.strokeWidth * 1.4;
-                        const a1x = x2 - head * Math.cos(ang - Math.PI / 6);
-                        const a1y = y2 - head * Math.sin(ang - Math.PI / 6);
-                        const a2x = x2 - head * Math.cos(ang + Math.PI / 6);
-                        const a2y = y2 - head * Math.sin(ang + Math.PI / 6);
-                        parts.push(`<polyline points="${a1x},${a1y} ${x2},${y2} ${a2x},${a2y}" fill="none" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`);
+                        const a1x = geom.x2 - head * Math.cos(ang - Math.PI / 6);
+                        const a1y = geom.y2 - head * Math.sin(ang - Math.PI / 6);
+                        const a2x = geom.x2 - head * Math.cos(ang + Math.PI / 6);
+                        const a2y = geom.y2 - head * Math.sin(ang + Math.PI / 6);
+                        parts.push(`<polyline points="${a1x},${a1y} ${geom.x2},${geom.y2} ${a2x},${a2y}" fill="none" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`);
                     }
                 } else if (el.type === 'pen' || el.type === 'highlighter') {
                     const d = el.points.map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${(el.x + pt[0]).toFixed(1)} ${(el.y + pt[1]).toFixed(1)}`).join(' ');
@@ -1495,8 +1709,8 @@
 
             if (this.marqueeRect) {
                 ctx.save();
-                ctx.fillStyle = 'rgba(15, 118, 110, 0.10)';
-                ctx.strokeStyle = '#0f766e';
+                ctx.fillStyle = 'rgba(37, 99, 235, 0.10)';
+                ctx.strokeStyle = '#2563eb';
                 ctx.lineWidth = 1.2 / page.zoom;
                 ctx.setLineDash([6 / page.zoom, 4 / page.zoom]);
                 ctx.fillRect(this.marqueeRect.x, this.marqueeRect.y, this.marqueeRect.width, this.marqueeRect.height);
@@ -1607,10 +1821,7 @@
             }
 
             if (el.type === 'line' || el.type === 'arrow') {
-                const x1 = el.x + el.points[0][0];
-                const y1 = el.y + el.points[0][1];
-                const x2 = el.x + el.points[1][0];
-                const y2 = el.y + el.points[1][1];
+                const geom = getConnectorGeometry(el);
                 const stroke = resolveRenderColor(el.strokeColor, dark);
                 ctx.save();
                 ctx.strokeStyle = stroke;
@@ -1618,25 +1829,46 @@
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
                 applyStrokeDash(ctx, el.strokeDash, el.strokeWidth);
-                if (el.renderStyle === 'sketch') {
-                    drawSketchLine(ctx, x1, y1, x2, y2, el.seed, 2.2);
+                if (geom.routing === 'curved') {
+                    if (el.renderStyle === 'sketch') {
+                        drawSketchQuadratic(ctx, geom.x1, geom.y1, geom.ctrlX, geom.ctrlY, geom.x2, geom.y2, el.seed, 2.2);
+                    } else {
+                        ctx.beginPath();
+                        ctx.moveTo(geom.x1, geom.y1);
+                        ctx.quadraticCurveTo(geom.ctrlX, geom.ctrlY, geom.x2, geom.y2);
+                        ctx.stroke();
+                    }
+                } else if (geom.routing === 'elbow') {
+                    if (el.renderStyle === 'sketch') {
+                        for (let i = 1; i < geom.elbowPoints.length; i++) {
+                            const pA = geom.elbowPoints[i - 1];
+                            const pB = geom.elbowPoints[i];
+                            if (Math.hypot(pB[0] - pA[0], pB[1] - pA[1]) > 0.5) {
+                                drawSketchLine(ctx, pA[0], pA[1], pB[0], pB[1], el.seed + i * 31, 2.0);
+                            }
+                        }
+                    } else {
+                        traceCleanElbow(ctx, geom.elbowPoints);
+                    }
+                } else if (el.renderStyle === 'sketch') {
+                    drawSketchLine(ctx, geom.x1, geom.y1, geom.x2, geom.y2, el.seed, 2.2);
                 } else {
                     ctx.beginPath();
-                    ctx.moveTo(x1, y1);
-                    ctx.lineTo(x2, y2);
+                    ctx.moveTo(geom.x1, geom.y1);
+                    ctx.lineTo(geom.x2, geom.y2);
                     ctx.stroke();
                 }
                 if (el.type === 'arrow') {
-                    const ang = Math.atan2(y2 - y1, x2 - x1);
+                    const ang = geom.endAngle;
                     const head = 11 + el.strokeWidth * 1.5;
-                    const p1x = x2 - head * Math.cos(ang - Math.PI / 6);
-                    const p1y = y2 - head * Math.sin(ang - Math.PI / 6);
-                    const p2x = x2 - head * Math.cos(ang + Math.PI / 6);
-                    const p2y = y2 - head * Math.sin(ang + Math.PI / 6);
+                    const p1x = geom.x2 - head * Math.cos(ang - Math.PI / 6);
+                    const p1y = geom.y2 - head * Math.sin(ang - Math.PI / 6);
+                    const p2x = geom.x2 - head * Math.cos(ang + Math.PI / 6);
+                    const p2y = geom.y2 - head * Math.sin(ang + Math.PI / 6);
                     ctx.setLineDash([]);
                     ctx.beginPath();
                     ctx.moveTo(p1x, p1y);
-                    ctx.lineTo(x2, y2);
+                    ctx.lineTo(geom.x2, geom.y2);
                     ctx.lineTo(p2x, p2y);
                     ctx.stroke();
                 }
@@ -1796,7 +2028,7 @@
                 const el = selected[0];
                 if (el.type === 'line' || el.type === 'arrow') {
                     ctx.save();
-                    ctx.strokeStyle = '#0f766e';
+                    ctx.strokeStyle = el.locked ? '#f59e0b' : '#2563eb';
                     ctx.fillStyle = '#ffffff';
                     ctx.lineWidth = 1.8 / z;
                     for (const pt of el.points) {
@@ -1806,6 +2038,31 @@
                         ctx.arc(px, py, handleSize * 0.7, 0, Math.PI * 2);
                         ctx.fill();
                         ctx.stroke();
+                    }
+                    if (!el.locked) {
+                        const geom = getConnectorGeometry(el);
+                        if (geom.routing === 'curved' || geom.routing === 'elbow') {
+                            const r = handleSize * 0.72;
+                            ctx.fillStyle = '#2563eb';
+                            ctx.strokeStyle = '#ffffff';
+                            ctx.lineWidth = 1.6 / z;
+                            ctx.beginPath();
+                            ctx.moveTo(geom.handleX, geom.handleY - r);
+                            ctx.lineTo(geom.handleX + r, geom.handleY);
+                            ctx.lineTo(geom.handleX, geom.handleY + r);
+                            ctx.lineTo(geom.handleX - r, geom.handleY);
+                            ctx.closePath();
+                            ctx.fill();
+                            ctx.stroke();
+                        } else {
+                            ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';
+                            ctx.strokeStyle = '#2563eb';
+                            ctx.lineWidth = 1.6 / z;
+                            ctx.beginPath();
+                            ctx.arc(geom.handleX, geom.handleY, handleSize * 0.58, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.stroke();
+                        }
                     }
                     ctx.restore();
                     return;
@@ -1818,7 +2075,7 @@
                     if (el.angle) { ctx.rotate(el.angle); }
                     ctx.translate(-el.width / 2, -el.height / 2);
 
-                    ctx.strokeStyle = el.locked ? '#f59e0b' : '#0f766e';
+                    ctx.strokeStyle = el.locked ? '#f59e0b' : '#2563eb';
                     ctx.lineWidth = 1.5 / z;
                     ctx.setLineDash(el.locked ? [5 / z, 4 / z] : []);
                     ctx.strokeRect(-4 / z, -4 / z, el.width + 8 / z, el.height + 8 / z);
@@ -1852,7 +2109,7 @@
 
             const b = this.getContentBounds(selected);
             ctx.save();
-            ctx.strokeStyle = '#0f766e';
+            ctx.strokeStyle = '#2563eb';
             ctx.lineWidth = 1.5 / z;
             ctx.setLineDash([5 / z, 4 / z]);
             ctx.strokeRect(b.x - 6 / z, b.y - 6 / z, b.width + 12 / z, b.height + 12 / z);
@@ -1916,6 +2173,10 @@
                     if (Math.hypot(wx - px, wy - py) <= tol) {
                         return i === 0 ? 'endpoint-0' : 'endpoint-1';
                     }
+                }
+                const geom = getConnectorGeometry(el);
+                if (Math.hypot(wx - geom.handleX, wy - geom.handleY) <= tol) {
+                    return 'midpoint';
                 }
                 return null;
             }
@@ -2117,7 +2378,7 @@
                     const handle = this.hitTestResizeHandle(selected[0], wPt.x, wPt.y);
                     if (handle) {
                         this.interaction = {
-                            mode: handle === 'rotate' ? 'rotate' : (handle.startsWith('endpoint-') ? 'endpoint' : 'resize'),
+                            mode: handle === 'rotate' ? 'rotate' : (handle === 'midpoint' ? 'midpoint' : (handle.startsWith('endpoint-') ? 'endpoint' : 'resize')),
                             handle,
                             elId: selected[0].id,
                             origEl: cloneValue(selected[0]),
@@ -2350,6 +2611,27 @@
                     el.endBinding = bind ? { elementId: bind.elementId, side: bind.side } : null;
                 }
                 this.requestRender();
+            } else if (it.mode === 'midpoint') {
+                if (!it.historyPushed) {
+                    this.pushHistorySnapshot(it.preSnapshot);
+                    it.historyPushed = true;
+                }
+                const midX = el.x + (el.points[0][0] + el.points[1][0]) / 2;
+                const midY = el.y + (el.points[0][1] + el.points[1][1]) / 2;
+                const ox = wPt.x - midX;
+                const oy = wPt.y - midY;
+                if (el.lineRouting === 'elbow') {
+                    el.curveOffset = [ox, oy];
+                } else {
+                    if (el.lineRouting !== 'curved' && Math.hypot(ox, oy) >= 6 / page.zoom) {
+                        el.lineRouting = 'curved';
+                        this.syncInspectorUi();
+                    }
+                    if (el.lineRouting === 'curved') {
+                        el.curveOffset = [ox, oy];
+                    }
+                }
+                this.requestRender();
             } else if (it.mode === 'rotate') {
                 if (!it.historyPushed) {
                     this.pushHistorySnapshot(it.preSnapshot);
@@ -2456,6 +2738,14 @@
                         this.syncInspectorUi();
                     }
                 }
+            } else if (it.mode === 'midpoint') {
+                const el = page.elements.find(item => item.id === it.elId);
+                if (el && el.lineRouting === 'curved' && Array.isArray(el.curveOffset)
+                    && Math.hypot(el.curveOffset[0], el.curveOffset[1]) < 6 / page.zoom) {
+                    el.lineRouting = 'straight';
+                    el.curveOffset = null;
+                    this.syncInspectorUi();
+                }
             }
 
             this.saveNow();
@@ -2497,7 +2787,32 @@
         handleDoubleClick(e) {
             const rect = this.canvas.getBoundingClientRect();
             const wPt = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+            const page = this.getActivePage();
+            const selected = this.getSelectedElements();
             const hit = this.findTopElementAt(wPt.x, wPt.y);
+
+            const connectorTarget = (selected.length === 1 && (selected[0].type === 'line' || selected[0].type === 'arrow'))
+                ? selected[0]
+                : (hit && (hit.type === 'line' || hit.type === 'arrow') ? hit : null);
+            if (connectorTarget) {
+                const geom = getConnectorGeometry(connectorTarget);
+                if (Math.hypot(wPt.x - geom.handleX, wPt.y - geom.handleY) <= 14 / page.zoom) {
+                    if (!connectorTarget.locked && (connectorTarget.lineRouting !== 'straight' || connectorTarget.curveOffset)) {
+                        this.pushHistory();
+                        connectorTarget.lineRouting = 'straight';
+                        connectorTarget.curveOffset = null;
+                        this.saveNow();
+                        this.syncInspectorUi();
+                        this.requestRender();
+                    }
+                    return;
+                }
+                this.selectedIds = new Set([connectorTarget.id]);
+                this.syncInspectorUi();
+                this.requestRender();
+                return;
+            }
+
             if (hit && (hit.type === 'text' || hit.type === 'sticky' || hit.type === 'rect' || hit.type === 'diamond' || hit.type === 'ellipse')) {
                 this.selectedIds = new Set([hit.id]);
                 this.openTextEditor(hit);
@@ -2678,6 +2993,7 @@
             const hasNonStickyShape = ['rect', 'diamond', 'ellipse'].some(tp => targetTypes.has(tp));
             const hasTextLike = ['text', 'sticky', 'rect', 'diamond', 'ellipse'].some(tp => targetTypes.has(tp));
             const hasLineStyle = ['rect', 'diamond', 'ellipse', 'line', 'arrow'].some(tp => targetTypes.has(tp));
+            const hasConnector = ['line', 'arrow'].some(tp => targetTypes.has(tp));
 
             const toggleGroup = (id, visible) => {
                 const g = document.getElementById(id);
@@ -2689,6 +3005,7 @@
             toggleGroup('wbPropStrokeWidth', !(targetTypes.size === 1 && (targetTypes.has('text') || targetTypes.has('image') || targetTypes.has('sticky'))));
             toggleGroup('wbPropRenderStyle', hasLineStyle);
             toggleGroup('wbPropStrokeDash', hasLineStyle);
+            toggleGroup('wbPropLineRouting', hasConnector);
             toggleGroup('wbPropFontFamily', hasTextLike);
             toggleGroup('wbPropFontSize', hasTextLike);
             toggleGroup('wbPropActions', selected.length > 0);
@@ -2699,7 +3016,10 @@
             }
             for (const segRow of inspector.querySelectorAll('.wb-seg-row')) {
                 const prop = segRow.dataset.prop;
-                const val = sample[prop];
+                let val = sample[prop];
+                if (prop === 'lineRouting' && !val) {
+                    val = 'straight';
+                }
                 for (const b of segRow.querySelectorAll('.wb-seg-btn')) {
                     b.classList.toggle('active', String(val) === String(b.dataset.val));
                 }

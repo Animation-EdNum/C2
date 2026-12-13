@@ -243,4 +243,82 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         assert.strictEqual(engine.getActivePage().elements.length, 0);
         assert.strictEqual(win.localStorage.getItem('c2_tableau_blanc_v1'), null);
     });
+
+    await t.test('8. Curved and elbow connectors, midpoint bend handle, double-click straighten, and SVG/JSON round-trip', () => {
+        const routingGroup = win.document.getElementById('wbPropLineRouting');
+        assert.ok(routingGroup, '#wbPropLineRouting inspector group must exist');
+
+        const rectA = engine.addElement({ type: 'rect', x: 80, y: 120, width: 120, height: 70 });
+        const rectB = engine.addElement({ type: 'rect', x: 340, y: 200, width: 120, height: 70 });
+
+        engine.selectedIds = new Set([rectA.id]);
+        engine.syncInspectorUi();
+        assert.strictEqual(routingGroup.hidden, true, 'Routing group must stay hidden when a rectangle is selected');
+
+        engine.selectedIds.clear();
+        engine.setTool('arrow');
+        assert.strictEqual(routingGroup.hidden, false, 'Routing group must appear when arrow tool is active');
+
+        const arrow = engine.addElement({
+            type: 'arrow',
+            x: rectA.x + rectA.width,
+            y: rectA.y + rectA.height / 2,
+            points: [[0, 0], [rectB.x - (rectA.x + rectA.width), (rectB.y + rectB.height / 2) - (rectA.y + rectA.height / 2)]],
+            startBinding: { elementId: rectA.id, side: 'right' },
+            endBinding: { elementId: rectB.id, side: 'left' }
+        });
+        assert.strictEqual(arrow.lineRouting, 'straight');
+        assert.strictEqual(arrow.curveOffset, null);
+
+        engine.setTool('select');
+        engine.selectedIds = new Set([arrow.id]);
+        engine.syncInspectorUi();
+        assert.strictEqual(routingGroup.hidden, false, 'Routing group must appear when an arrow is selected');
+
+        // Dragging midpoint handle bends a straight arrow into curved
+        const midX = arrow.x + arrow.points[1][0] / 2;
+        const midY = arrow.y + arrow.points[1][1] / 2;
+        assert.strictEqual(engine.hitTestResizeHandle(arrow, midX, midY), 'midpoint');
+
+        engine.handlePointerDown({ button: 0, pointerType: 'mouse', pointerId: 1, clientX: midX, clientY: midY });
+        engine.handlePointerMove({ pointerType: 'mouse', pointerId: 1, clientX: midX, clientY: midY - 60 });
+        engine.handlePointerUp({ pointerType: 'mouse', pointerId: 1, clientX: midX, clientY: midY - 60 });
+
+        assert.strictEqual(arrow.lineRouting, 'curved');
+        assert.deepStrictEqual(Array.from(arrow.curveOffset), [0, -60]);
+
+        const curvedSvg = engine.exportSVG();
+        assert.ok(/<path d="M [^"]+ Q [^"]+"/.test(curvedSvg), 'Curved arrow SVG must use quadratic Bezier <path>');
+
+        // Double-clicking midpoint handle resets arrow back to straight
+        engine.handleDoubleClick({ clientX: midX, clientY: midY - 60 });
+        assert.strictEqual(arrow.lineRouting, 'straight');
+        assert.strictEqual(arrow.curveOffset, null);
+
+        // Switching to elbow routing via applyProperty emits 4-vertex orthogonal polyline
+        engine.applyProperty('lineRouting', 'elbow');
+        assert.strictEqual(arrow.lineRouting, 'elbow');
+        const elbowSvg = engine.exportSVG();
+        const polyMatch = elbowSvg.match(/<polyline points="([^"]+)"/);
+        assert.ok(polyMatch, 'Elbow arrow SVG must emit a <polyline>');
+        assert.strictEqual(polyMatch[1].trim().split(/\s+/).length, 4, 'Elbow polyline must have 4 vertices');
+
+        // Bound connector preserves routing & curveOffset when attached shape moves
+        engine.applyProperty('lineRouting', 'curved');
+        arrow.curveOffset = [15, -45];
+        rectA.x += 30;
+        engine.updateBoundConnectors();
+        assert.strictEqual(arrow.x, rectA.x + rectA.width);
+        assert.strictEqual(arrow.lineRouting, 'curved');
+        assert.deepStrictEqual(Array.from(arrow.curveOffset), [15, -45]);
+
+        // JSON export/import round-trip preserves lineRouting and curveOffset
+        const exported = engine.exportJSON();
+        engine.clearPage();
+        assert.strictEqual(engine.importJSON(exported), true);
+        const restoredArrow = engine.getActivePage().elements.find(el => el.type === 'arrow');
+        assert.ok(restoredArrow);
+        assert.strictEqual(restoredArrow.lineRouting, 'curved');
+        assert.deepStrictEqual(Array.from(restoredArrow.curveOffset), [15, -45]);
+    });
 });

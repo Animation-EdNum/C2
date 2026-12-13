@@ -20,6 +20,7 @@ This document records the architectural choices, library selections, and the rat
 - **Glassmorphism Design Language:** Semi-transparent surfaces with backdrop-filter blur and subtle borders provide a modern, tactile feel without heavy graphics or frameworks.
 - **Custom FontAwesome 7 Pro Subset:** Instead of loading multi-megabyte icon libraries, an automated generator (`meta/scripts/generate_fa_subset.js`) compiles an exact subset into `assets/js/fa-subset.js`.
 - **Universal Reduced Motion Policy (`prefers-reduced-motion: reduce`):** Global CSS reset in `base.css` and runtime checks in interactive drawing/spinning tools (`tirage.html`, `roue_de_la_chance.html`, `sim_dyslexie.html`) guaranteeing photosensitivity comfort (WCAG 2.3.3) by collapsing multi-second animations to instantaneous outcomes.
+- **Teacher Space Theme & External Footer Layout (`Bleu Nuit Académique`):** All teacher tools (`webapps/teacher/*`, `alpha/webapps/teacher/*`) standardize on the deep Tailwind Slate-to-Blue gradient (`#1e293b → #1e3a5f → #172554` light; `#020617 → #0f172a → #172554` dark) with `#2563eb`/`#3b82f6` interactive accents and place `<footer class="no-print">` directly under `<body>` outside `.app-shell`/`.container`, inheriting flat external styling from `components.css` and `teacher.css`.
 - **Screen Reader Live Announcements (`aria-live="polite"`):** Dynamic lottery and wheel results update an off-screen `.sr-only` live container, ensuring instant auditory feedback for assistive tech without visually altering the layout.
 
 ## 4. Navigation & Layout Decisions
