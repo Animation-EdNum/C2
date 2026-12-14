@@ -408,6 +408,7 @@ test('loadRegistry', async (t) => {
             'app-machine-trier',         // 1-2H, 3-4H (1-4H)
             'app-jeu-grue',              // 1-2H, 3-4H (1-4H)
             'app-coffre-fort',           // 3-4H, 5-6H (3-6H)
+            'app-cherche-trouve',        // 3-4H, 5-6H
             'app-automate',              // 3-4H, 5-8H (3-8H)
             'app-fabrique-recette',      // 3-5H
             'app-pixel',                 // 5-6H

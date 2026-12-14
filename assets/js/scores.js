@@ -32,7 +32,9 @@ const ScoreManager = {
         'nombres': 'Nombres',
         'lettres': 'Lettres',
         'sort': 'Mode tri',
-        'scenarios': 'Mode scénarios'
+        'scenarios': 'Mode scénarios',
+        'find_image': 'Lis et trouve',
+        'find_word': '1 image → 3 mots'
     },
 
     DIFF_LABELS: {

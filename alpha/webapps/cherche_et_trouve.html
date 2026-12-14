@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<!--
+  Copyright (C) 2026 Vivian Epiney (AP-EdNum, HEP-VS)
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<html lang="fr">
+
+<head>
+    <link rel="root" href="../../">
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Lis les mots et retrouve rapidement les bonnes illustrations dans la grille. Jeu interactif de lecture rapide et repérage visuel (3-4H et 5-6H)."
+        data-i18n-attr="content:cherche_et_trouve.meta_desc">
+    <title data-i18n="cherche_et_trouve.page_title">🔍 Cherche et trouve</title>
+    <meta property="og:title" content="Cherche et trouve · Suite EdNum"
+        data-i18n-attr="content:cherche_et_trouve.og_title">
+    <meta property="og:description"
+        content="Lis les étiquettes-mots et retrouve les illustrations correspondantes (3-4H et 5-6H)."
+        data-i18n-attr="content:cherche_et_trouve.og_desc">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+
+    <!-- Design System Cascade -->
+    <link rel="stylesheet" href="../../assets/css/tokens.css">
+    <link rel="stylesheet" href="../../assets/css/base.css">
+    <link rel="stylesheet" href="../../assets/css/components.css">
+    <link rel="stylesheet" href="../../assets/css/utilities.css">
+    <link rel="stylesheet" href="../assets/css/cherche_et_trouve.css">
+
+    <!-- Zero-FOUC I18N & Core scripts -->
+    <script src="../../assets/js/i18n.js"></script>
+    <script src="../../assets/js/i18n/de.js"></script>
+    <script src="../../assets/js/scores.js"></script>
+    <script src="../../assets/js/audio.js"></script>
+    <script src="../../assets/js/fa-subset.js"></script>
+</head>
+
+<body>
+    <a href="#main-content" class="skip-link" data-i18n="common.skip_link">Aller au contenu principal</a>
+
+    <div class="container">
+        <header class="app-header">
+            <div class="header-title-wrapper">
+                <a href="../../index.html" class="header-back-btn" title="Retour à l'accueil"
+                    aria-label="Retour à l'accueil" data-i18n-attr="title:common.back_home;aria-label:common.back_home">
+                    <i data-fa="arrow-left"></i>
+                </a>
+                <div class="header-icon" aria-hidden="true">
+                    <i data-fa="magnifying-glass"></i>
+                </div>
+                <div>
+                    <h1>
+                        <span data-i18n="cherche_et_trouve.title">Cherche et trouve</span>
+                        <span class="badge-level" data-i18n="cherche_et_trouve.badge_3_4h">3-4H</span>
+                        <span class="badge-level grey" data-i18n="cherche_et_trouve.badge_5_6h">5-6H</span>
+                        <span class="badge-alpha" data-i18n="common.alpha_badge">Alpha</span>
+                    </h1>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button type="button" class="icon-action-btn" id="stats-btn" title="Voir mes statistiques"
+                    aria-label="Voir mes statistiques" data-action="show-stats"
+                    data-i18n-attr="title:cherche_et_trouve.stats_btn;aria-label:cherche_et_trouve.stats_btn">
+                    <i data-fa="dt-chart-pie"
+                        style="--fa-secondary: #22c55e; --fa-secondary-opacity: 1; --fa-primary: #ef4444; --fa-primary-opacity: 1;"></i>
+                </button>
+                <div class="settings-dropdown">
+                    <button type="button" class="icon-action-btn" id="options-menu-btn" title="Options"
+                        aria-label="Options" data-i18n-attr="title:common.options;aria-label:common.options">
+                        <i data-fa="gear"></i>
+                    </button>
+                    <div class="settings-dropdown-content">
+                        <button type="button" class="menu-item-btn" id="projection-toggle-btn" title="Mode TNI / Projection"
+                            aria-label="Mode TNI / Projection" aria-pressed="false"
+                            data-i18n-attr="title:common.tbi_mode;aria-label:common.tbi_mode">
+                            <i data-fa="expand" id="icon-proj-expand"></i>
+                            <i data-fa="compress" id="icon-proj-compress" style="display:none;"></i>
+                            <span id="projectionToggleText" data-i18n="common.tbi_mode">Mode TNI / Projection</span>
+                        </button>
+                        <div class="dropdown-divider"></div>
+                        <button type="button" class="menu-item-btn" id="theme-toggle-btn" title="Changer de thème"
+                            aria-label="Changer de thème" data-i18n-attr="title:common.theme_toggle;aria-label:common.theme_toggle">
+                            <i data-fa="moon" id="icon-moon"></i>
+                            <i data-fa="sun-bright" id="icon-sun" style="display:none;"></i>
+                            <span id="themeToggleText" data-i18n="theme.dark">Sombre</span>
+                        </button>
+                        <button type="button" class="menu-item-btn" id="high-contrast-toggle-btn"
+                            title="Contraste élevé" aria-label="Contraste élevé"
+                            data-i18n-attr="title:theme.high_contrast;aria-label:theme.high_contrast">
+                            <i data-fa="eye"></i>
+                            <span id="hcToggleText" data-i18n="theme.high_contrast">Contraste élevé</span>
+                        </button>
+                        <button type="button" class="menu-item-btn" id="audio-toggle-btn"
+                            title="Activer/Désactiver le son" aria-label="Activer/Désactiver le son"
+                            data-i18n-attr="title:common.audio_toggle;aria-label:common.audio_toggle">
+                            <i data-fa="volume-high" id="icon-vol-on" style="display:none;"></i>
+                            <i data-fa="volume-xmark" id="icon-vol-off"></i>
+                            <span id="audioToggleText" data-i18n="common.audio_on">Activer son</span>
+                        </button>
+                        <div class="dropdown-divider"></div>
+                        <button type="button" class="menu-item-btn" id="reset-cache-btn"
+                            title="Réinitialiser l'application" aria-label="Réinitialiser l'application"
+                            data-i18n-attr="title:common.reset;aria-label:common.reset">
+                            <i data-fa="arrows-rotate"></i>
+                            <span id="resetCacheText" data-i18n="common.reset">Réinitialiser</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main id="main-content">
+            <!-- Onglets des modes -->
+            <div class="tabs" role="tablist" aria-label="Modes de jeu"
+                data-i18n-attr="aria-label:cherche_et_trouve.tabs_aria">
+                <button type="button" class="tab-btn active" role="tab" id="tab-find-image" aria-selected="true"
+                    aria-controls="panel-find-image" data-mode="find_image">
+                    <i data-fa="dt-grid"></i>
+                    <span data-i18n="cherche_et_trouve.tab_find_image">Lis et trouve</span>
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tab-find-word" aria-selected="false"
+                    aria-controls="panel-find-word" data-mode="find_word">
+                    <i data-fa="cards"></i>
+                    <span data-i18n="cherche_et_trouve.tab_find_word">1 image → 3 mots</span>
+                </button>
+            </div>
+
+            <details class="instructions">
+                <summary><strong data-i18n="cherche_et_trouve.instructions_summary">📖 Comment jouer ? (cliquer pour
+                        ouvrir)</strong></summary>
+                <p data-i18n-html="cherche_et_trouve.instructions_html">
+                    <strong>Lis et trouve :</strong> lis les 3 étiquettes en bas et clique sur n'importe laquelle des 3
+                    images correspondantes dans le tableau. À chaque trouvaille, une nouvelle étiquette apparaît !
+                    <br><strong>1 image → 3 mots :</strong> observe l'illustration et choisis le bon mot parmi les 3
+                    propositions proches (touches 1, 2 ou 3).
+                </p>
+            </details>
+
+            <!-- Barre de difficulté, typographie et HUD -->
+            <section class="control-bar" aria-label="Réglages et score"
+                data-i18n-attr="aria-label:cherche_et_trouve.controls_aria">
+                <div class="control-group" role="group" aria-label="Niveau de difficulté"
+                    data-i18n-attr="aria-label:cherche_et_trouve.diff_aria">
+                    <button type="button" class="diff-pill active" id="diff-easy" data-diff="easy">
+                        <span data-i18n="cherche_et_trouve.diff_easy">Facile · 15</span>
+                    </button>
+                    <button type="button" class="diff-pill" id="diff-medium" data-diff="medium">
+                        <span data-i18n="cherche_et_trouve.diff_medium">Moyen · 30</span>
+                    </button>
+                    <button type="button" class="diff-pill" id="diff-hard" data-diff="hard">
+                        <span data-i18n="cherche_et_trouve.diff_hard">Difficile · 50</span>
+                    </button>
+                </div>
+
+                <div class="segmented-control" role="group" aria-label="Typographie des mots"
+                    data-i18n-attr="aria-label:cherche_et_trouve.typo_aria">
+                    <button type="button" class="seg-btn active" id="typo-script" data-typo="script"
+                        aria-pressed="true" data-i18n="cherche_et_trouve.typo_script">Script</button>
+                    <button type="button" class="seg-btn" id="typo-upper" data-typo="upper" aria-pressed="false"
+                        data-i18n="cherche_et_trouve.typo_upper">MAJ</button>
+                    <button type="button" class="seg-btn" id="typo-dys" data-typo="dys" aria-pressed="false"
+                        data-i18n="cherche_et_trouve.typo_dys">DYS</button>
+                </div>
+
+                <div class="hud-group">
+                    <div class="hud-pill" aria-live="polite">
+                        <span id="hud-progress-label" data-i18n="cherche_et_trouve.hud_images">Images</span>
+                        <strong id="hud-progress">0 / 15</strong>
+                        <div class="hud-progress-track" aria-hidden="true">
+                            <div class="hud-progress-fill" id="hud-progress-fill"></div>
+                        </div>
+                    </div>
+                    <div class="hud-pill">
+                        <span data-i18n="cherche_et_trouve.hud_accuracy">Précision</span>
+                        <strong id="hud-accuracy">100 %</strong>
+                    </div>
+                    <div class="hud-pill hud-streak" id="hud-streak-pill" style="display: none;">
+                        <i data-fa="fire"></i>
+                        <strong id="hud-streak">×0</strong>
+                    </div>
+                    <button type="button" class="hud-btn" id="timer-toggle-btn" aria-pressed="true"
+                        title="Afficher ou masquer le chronomètre"
+                        data-i18n-attr="title:cherche_et_trouve.timer_toggle_title;aria-label:cherche_et_trouve.timer_toggle_title">
+                        <i data-fa="timer" id="timer-icon-show"></i>
+                        <i data-fa="eye-slash" id="timer-icon-hide" style="display: none;"></i>
+                        <span id="hud-timer">00:00</span>
+                    </button>
+                    <button type="button" class="hud-btn hud-btn-primary" id="new-round-btn"
+                        data-i18n="cherche_et_trouve.new_round">Nouvelle partie</button>
+                </div>
+            </section>
+
+            <div id="live-announce" class="sr-only" aria-live="polite"></div>
+
+            <!-- Scène de jeu -->
+            <div id="game-stage" class="game-stage typo-script">
+                <!-- Mode 1 : Lis et trouve -->
+                <section id="panel-find-image" class="mode-panel active" role="tabpanel"
+                    aria-labelledby="tab-find-image">
+                    <div id="chercher-grid" class="chercher-grid" data-grid-size="15"></div>
+
+                    <div id="words-dock" class="words-dock" aria-label="Mots à trouver"
+                        data-i18n-attr="aria-label:cherche_et_trouve.dock_aria">
+                        <button type="button" class="word-pill" id="word-pill-0" data-slot="0">…</button>
+                        <button type="button" class="word-pill" id="word-pill-1" data-slot="1">…</button>
+                        <button type="button" class="word-pill" id="word-pill-2" data-slot="2">…</button>
+                    </div>
+                </section>
+
+                <!-- Mode 2 : 1 image -> 3 mots -->
+                <section id="panel-find-word" class="mode-panel" role="tabpanel" aria-labelledby="tab-find-word">
+                    <div class="reverse-stage">
+                        <div class="reverse-card">
+                            <span class="reverse-prompt" data-i18n="cherche_et_trouve.reverse_prompt">Quel mot correspond
+                                à cette image ?</span>
+                            <div id="reverse-illustration" class="reverse-illustration"></div>
+                        </div>
+                        <div id="reverse-choices" class="reverse-choices">
+                            <button type="button" class="choice-word-btn" id="choice-btn-0" data-choice="0">
+                                <span class="choice-kbd">1</span>
+                                <span class="choice-label">…</span>
+                            </button>
+                            <button type="button" class="choice-word-btn" id="choice-btn-1" data-choice="1">
+                                <span class="choice-kbd">2</span>
+                                <span class="choice-label">…</span>
+                            </button>
+                            <button type="button" class="choice-word-btn" id="choice-btn-2" data-choice="2">
+                                <span class="choice-kbd">3</span>
+                                <span class="choice-label">…</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Écran de fin de manche -->
+                <section id="victory-panel" class="victory-panel" aria-live="polite">
+                    <div class="victory-icon" aria-hidden="true">
+                        <i data-fa="trophy-star"></i>
+                    </div>
+                    <h2 id="victory-title" data-i18n="cherche_et_trouve.victory_title">Bravo, tu as tout trouvé !</h2>
+                    <div class="victory-stats">
+                        <span class="victory-stat-chip victory-stat-time" id="victory-time" style="display: none;">
+                            <i data-fa="timer"></i>
+                            <span id="victory-time-text">Temps réalisé : 00:00</span>
+                        </span>
+                        <span class="victory-stat-chip victory-stat-record" id="victory-best-time" style="display: none;">
+                            <i data-fa="trophy-star"></i>
+                            <span id="victory-best-time-text">Record : 00:00</span>
+                        </span>
+                        <span class="victory-stat-chip" id="victory-found">Trouvées : 15 / 15</span>
+                        <span class="victory-stat-chip" id="victory-accuracy">Précision : 100 %</span>
+                    </div>
+                    <div class="victory-actions">
+                        <button type="button" class="victory-play-btn" id="victory-replay-btn">
+                            <i data-fa="arrows-rotate"></i>
+                            <span data-i18n="cherche_et_trouve.replay">Rejouer</span>
+                        </button>
+                        <button type="button" class="victory-next-btn" id="victory-next-diff-btn" style="display: none;">
+                            <span id="victory-next-diff-text">Niveau suivant</span>
+                            <i data-fa="arrow-right"></i>
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Footer externe unifié -->
+    <footer class="no-print">
+        <p>
+            <span data-i18n="common.footer.app_designed_by">Webapp conçue par Vivian Epiney de l'</span><a
+                href="https://www.hepvs.ch/fr/prestations-de-services/animation-pedagogique-12811/" target="_blank"
+                rel="noopener noreferrer">AP EdNum, HEP-VS</a> <span data-i18n="common.footer.with">avec</span> <a
+                href="../../merci.html" style="text-decoration: none; color: #ef4444;" title="Remerciements"
+                data-i18n-attr="title:common.footer.merci_title"><i data-fa="heart"></i></a> <span
+                data-i18n="common.footer.and_neurons">et quelques neurones artificiels</span>
+            <br>
+            <span style="font-size: 0.9em; opacity: 0.85;">
+                <a href="https://github.com/Animation-EdNum/C2" target="_blank" rel="noopener noreferrer"
+                    data-i18n="common.footer.free_code">Code 100% libre</a>
+                (<a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank"
+                    rel="noopener noreferrer">AGPL-3.0</a>)
+                · <a href="../../mentions-legales.html" data-i18n="common.footer.legal">Mentions légales</a>
+                · <a href="../../confidentialite.html" data-i18n="common.footer.privacy">Confidentialité</a>
+                · <a href="../../cgu.html" data-i18n="common.footer.terms">CGU</a>
+                · <a href="../../merci.html" data-i18n="common.footer.credits">Remerciements</a>
+            </span>
+        </p>
+    </footer>
+    <canvas id="confetti-canvas"></canvas>
+
+    <script src="../../assets/js/toast.js"></script>
+    <script src="../../assets/js/theme.js"></script>
+    <script src="../../assets/js/pwa.js"></script>
+    <script src="../../assets/js/confetti.js"></script>
+    <script src="../../assets/js/url-params.js"></script>
+    <script src="../assets/js/cherche_et_trouve_items.js"></script>
+    <script src="../assets/js/cherche_et_trouve.js"></script>
+</body>
+
+</html>

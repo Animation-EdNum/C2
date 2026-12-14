@@ -25,6 +25,7 @@ def test_compresseur_magique_has_correct_title(page: Page):
         ("alpha/webapps/teacher/tableau_blanc.html", r"Tableau blanc"),
         ("alpha/webapps/bulle_filtres.html", r"Bulle de filtres"),
         ("alpha/webapps/chasseur_infox.html", r"Chasseur d'infox"),
+        ("alpha/webapps/cherche_et_trouve.html", r"Cherche et trouve"),
         ("alpha/webapps/crediter_image.html", r"Atelier TASL"),
         ("alpha/webapps/dresseur_neurones.html", r"Dresseur de neurones"),
         ("alpha/webapps/fabrique_recette.html", r"Fabrique de recettes"),
@@ -150,4 +151,77 @@ def test_tableau_blanc_interactive_workflow_and_i18n(page: Page):
     assert console_errors == [], f"Unexpected console errors: {console_errors}"
     assert missing_icons == [], f"Missing FA subset icons: {missing_icons}"
     assert responses_404 == [], f"Unexpected 404 responses: {responses_404}"
+
+
+def test_cherche_et_trouve_gameplay_and_i18n(page: Page):
+    page_errors = []
+    console_errors = []
+    missing_icons = []
+    responses_404 = []
+
+    page.on("pageerror", lambda err: page_errors.append(str(err)))
+    page.on(
+        "console",
+        lambda msg: (
+            console_errors.append(msg.text)
+            if msg.type == "error"
+            else (missing_icons.append(msg.text) if "not found in subset" in msg.text else None)
+        ),
+    )
+    page.on("response", lambda res: responses_404.append(res.url) if res.status == 404 else None)
+
+    page.goto("http://localhost:8000/alpha/webapps/cherche_et_trouve.html")
+    expect(page.locator("#chercher-grid .board-tile")).to_have_count(15)
+
+    # Match the first active word pill on the 15-tile board
+    first_id = page.locator("#word-pill-0").get_attribute("data-item-id")
+    assert first_id is not None
+    page.locator(f'#chercher-grid .board-tile[data-item-id="{first_id}"]').click()
+    expect(page.locator("#hud-progress")).to_have_text("1 / 15")
+
+    # Switch to 50-tile Difficile grid (10x5) and verify bottom dock stays visible
+    page.locator("#diff-hard").click()
+    expect(page.locator("#chercher-grid .board-tile")).to_have_count(50)
+    expect(page.locator("#words-dock")).to_be_visible()
+
+    # Switch typography to DYS and toggle timer visibility
+    page.locator("#typo-dys").click()
+    expect(page.locator("#game-stage")).to_have_class(re.compile(r"typo-dys"))
+    page.locator("#timer-toggle-btn").click()
+    expect(page.locator("#timer-toggle-btn")).to_have_attribute("aria-pressed", "false")
+
+    # Switch to Mode 2 (1 image -> 3 mots) and answer the correct choice
+    page.locator("#tab-find-word").click()
+    expect(page.locator("#panel-find-word")).to_have_class(re.compile(r"active"))
+    expect(page.locator("#reverse-illustration svg")).to_be_visible()
+    page.locator('#reverse-choices .choice-word-btn[data-correct="1"]').click()
+    expect(page.locator("#hud-progress")).to_have_text("1 / 20")
+
+    # Toggle TBI projection mode on and off
+    page.locator("#options-menu-btn").click()
+    page.locator("#projection-toggle-btn").click()
+    assert page.evaluate("(() => document.body.classList.contains('projection'))()") is True
+    page.keyboard.press("Escape")
+
+    # Verify de-CH localization via ?lang=de
+    page.goto("http://localhost:8000/alpha/webapps/cherche_et_trouve.html?lang=de")
+    expect(page.locator('h1 span[data-i18n="cherche_et_trouve.title"]')).to_have_text("Such und find")
+
+    # Complete an easy round with visible timer and confirm victory panel + elapsed time stay visible
+    page.evaluate("(() => { localStorage.removeItem('c2_cherche_trouve_timer'); })()")
+    page.goto("http://localhost:8000/alpha/webapps/cherche_et_trouve.html?lang=fr")
+    for _ in range(15):
+        target_id = page.evaluate("(() => window.ChercheTrouveEngine.getState().activeTargetIds.find(Boolean))()")
+        assert target_id is not None
+        page.locator(f'#chercher-grid .board-tile[data-item-id="{target_id}"]').click()
+    expect(page.locator("#victory-panel")).to_be_visible()
+    expect(page.locator("#victory-time")).to_be_visible()
+    expect(page.locator("#victory-time-text")).to_contain_text("Temps réalisé")
+    expect(page.locator("#victory-best-time")).to_be_visible()
+
+    assert page_errors == [], f"Unexpected pageerror: {page_errors}"
+    assert console_errors == [], f"Unexpected console errors: {console_errors}"
+    assert missing_icons == [], f"Missing FA subset icons: {missing_icons}"
+    assert responses_404 == [], f"Unexpected 404 responses: {responses_404}"
+
 

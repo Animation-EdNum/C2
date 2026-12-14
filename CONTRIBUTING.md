@@ -70,8 +70,9 @@ C2/
 │   ├── sim_dyslexie.html
 │   └── anonymiseur.html
 │
-├── alpha/webapps/          # 14 applications élèves expérimentales (alpha)
+├── alpha/webapps/          # 15 applications élèves expérimentales (alpha)
 │   ├── coffre_fort.html
+│   ├── cherche_et_trouve.html
 │   ├── fabrique_recette.html
 │   ├── reseau_de_tri.html
 │   ├── rendu_monnaie.html

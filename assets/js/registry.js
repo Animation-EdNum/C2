@@ -135,6 +135,58 @@ window.REGISTRY = [
     "inC1": false
   },
   {
+    "id": "app-cherche-trouve",
+    "href": "alpha/webapps/cherche_et_trouve.html",
+    "isAlpha": true,
+    "dataLevel": "3-4H, 5-6H",
+    "icon": "dt-magnifying-glass",
+    "title": "Cherche et trouve",
+    "desc": "Lis les étiquettes et retrouve rapidement les bonnes illustrations dans la grille (15, 30 ou 50 images, 1 image → 3 mots, mode DYS).",
+    "tags": [
+      "#Lecture",
+      "#Observation",
+      "#Souris",
+      "#Vocabulaire"
+    ],
+    "ref": "PER Français & EN · Lecture rapide et précision",
+    "i18n": {
+      "de": {
+        "title": "Such und find",
+        "desc": "Lies die Wortkärtchen und finde rasch die passenden Illustrationen im Raster (15, 30 oder 50 Bilder, 1 Bild → 3 Wörter, DYS-Modus).",
+        "tags": [
+          "#Lesen",
+          "#Beobachtung",
+          "#Maus",
+          "#Wortschatz"
+        ],
+        "ref": "Lehrplan · Schnelles Lesen & visuelle Wahrnehmung",
+        "badges": [
+          {
+            "text": "3.-4. Primar",
+            "grey": false
+          },
+          {
+            "text": "5.-6. Primar",
+            "grey": true
+          }
+        ]
+      }
+    },
+    "badges": [
+      {
+        "text": "3-4H",
+        "grey": false
+      },
+      {
+        "text": "5-6H",
+        "grey": true
+      }
+    ],
+    "category": "students_activities",
+    "inIndex": true,
+    "inC1": false
+  },
+  {
     "id": "app-automate",
     "href": "webapps/simulateur_automate.html",
     "dataLevel": "3-4H",

@@ -180,6 +180,7 @@ Outil d'anonymisation et de pseudonymisation 100% locale (LPD/LIPAD) avant parta
 ### 🧪 Applications en avant-première (Dossier `alpha/`)
 Toutes les applications expérimentales ci-dessous fonctionnent 100% hors-ligne, en thèmes clair / sombre / contraste élevé :
 - 🔒 [**Coffre-fort numérique**](alpha/webapps/coffre_fort.html) (`3-6H`) — Triage données privées / publiques et mises en situation de cybersécurité.
+- 🔍 [**Cherche et trouve**](alpha/webapps/cherche_et_trouve.html) (`3-4H, 5-6H`) — Lecture rapide et repérage visuel sur grille progressive (15/30/50 illustrations vectorielles, bascule Script/MAJ/DYS et mode *1 image → 3 mots*).
 - 🍕 [**Fabrique de recettes**](alpha/webapps/fabrique_recette.html) (`3-5H`) — Programmation visuelle de séquences, conditions et boucles avec Chef Bot.
 - 🔀 [**Réseau de tri**](alpha/webapps/reseau_de_tri.html) (`5-6H`) — Exécution pas à pas de réseaux de comparateurs et course comparée contre le tri séquentiel.
 - 🪙 [**Rendu de monnaie**](alpha/webapps/rendu_monnaie.html) (`5-8H`) — Comparaison entre algorithme glouton (CHF) et cas pièges optimaux (système fantastique).
