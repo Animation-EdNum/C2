@@ -165,4 +165,41 @@ test('chasseur_infox.html - DOM Structure & Engine', async (t) => {
         toggleBtn.click();
         assert.ok(window.document.body.classList.contains('detective-mode-on'));
     });
+
+    await t.test('6. Delegated DOM clicks solve clues and closing 5th clue modal triggers completion reward', () => {
+        const doc = window.document;
+        const engine = window.ChasseurInfoxEngine;
+        let winSoundPlayed = false;
+        let completionToastShown = false;
+        window.playSound = (name) => {
+            if (name === 'win') {
+                winSoundPlayed = true;
+            }
+        };
+        window.showToast = (msg, type) => {
+            if (type === 'success' && String(msg).includes('résolue')) {
+                completionToastShown = true;
+            }
+        };
+
+        engine.selectCase(0);
+        // Click URL bar directly in DOM
+        doc.getElementById('clue-url-bar').click();
+        assert.ok(engine.getState().solvedClues[0].includes('url'), 'Clicking #clue-url-bar must solve url clue');
+        assert.ok(doc.getElementById('clue-modal').classList.contains('active'), 'Clue modal must open on click');
+        doc.getElementById('modal-confirm-btn').click();
+        assert.strictEqual(doc.getElementById('clue-modal').classList.contains('active'), false);
+
+        // Click remaining 4 clue targets inside #web-viewport via DOM delegation
+        ['date', 'source', 'image', 'tone'].forEach((id) => {
+            const target = doc.getElementById(`clue-${id}`);
+            assert.ok(target, `#clue-${id} must exist in viewport`);
+            target.click();
+            doc.getElementById('modal-confirm-btn').click();
+        });
+
+        assert.strictEqual(engine.getState().solvedClues[0].length, 5, 'All 5 clues must be solved via DOM clicks');
+        assert.strictEqual(winSoundPlayed, true, 'Closing 5th clue modal must trigger win sound');
+        assert.strictEqual(completionToastShown, true, 'Closing 5th clue modal must trigger completion toast');
+    });
 });

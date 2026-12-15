@@ -362,4 +362,92 @@ test('handleReadGridClick and newReadChallenge transitions without ReferenceErro
         assert.strictEqual(window.readState.locked, false, 'newReadChallenge must unlock readState');
         assert.strictEqual(nextBtn.style.display, 'none', '#btn-next-read must hide after advancing');
     });
+
+    await t.test('triggers 3s anti-spam cooldown on wrong cell in Décodage mode and clears on newReadChallenge', async () => {
+        const window = setupDOM();
+        const document = window.document;
+
+        const grid = document.createElement('div');
+        grid.id = 'read-grid';
+        const wrongCell = document.createElement('div');
+        wrongCell.className = 'bot-cell';
+        wrongCell.dataset.row = '0';
+        wrongCell.dataset.col = '0';
+        const targetCell = document.createElement('div');
+        targetCell.className = 'bot-cell';
+        targetCell.dataset.row = '0';
+        targetCell.dataset.col = '1';
+        grid.append(wrongCell, targetCell);
+
+        const banner = document.createElement('div');
+        banner.id = 'read-cooldown-banner';
+        banner.hidden = true;
+        const bannerText = document.createElement('span');
+        bannerText.id = 'read-cooldown-text';
+        banner.appendChild(bannerText);
+
+        const robot = document.createElement('div');
+        robot.id = 'read-robot';
+        const strip = document.createElement('div');
+        strip.id = 'read-program';
+        const inst = document.createElement('div');
+        inst.id = 'read-instruction';
+        const scoreEl = document.createElement('span');
+        scoreEl.id = 'read-global-score';
+        const streakEl = document.createElement('span');
+        streakEl.id = 'read-global-streak';
+        const nextBtn = document.createElement('button');
+        nextBtn.id = 'btn-next-read';
+        nextBtn.style.display = 'none';
+        document.body.append(grid, banner, robot, strip, inst, scoreEl, streakEl, nextBtn);
+
+        let mistakeCount = 0;
+        let successCount = 0;
+        window.activeTab = 'read';
+        window.ScoreManager = {
+            stats: {},
+            addSuccess: () => { successCount++; return false; },
+            addMistake: () => { mistakeCount++; }
+        };
+        window.handleStreakCelebration = () => {};
+        window.sleep = () => Promise.resolve();
+        window.moveRobot = (state) => ({ robotRow: state.robotRow, robotCol: state.robotCol + 1, robotDir: state.robotDir, blocked: false });
+        window.renderRobot = () => {};
+        window.TrailManager = { clear: () => {}, captureInitialState: () => {}, addSegment: () => {} };
+        window.AT_SVGS = { forward: '<svg></svg>', backward: '<svg></svg>', left: '<svg></svg>', right: '<svg></svg>', pause: '<svg></svg>', sound: '<svg></svg>' };
+        Object.assign(window.simState, { consecutiveMistakes: 0 });
+        Object.assign(window.readState, {
+            isAnimating: false,
+            locked: false,
+            cooldownActive: false,
+            type: 'destination',
+            difficulty: 'easy',
+            robotRow: 0,
+            robotCol: 0,
+            robotDir: 1,
+            targetRow: 0,
+            targetCol: 1,
+            obstacles: [],
+            mistakes: 0,
+            program: ['forward']
+        });
+
+        await window.handleReadGridClick(0, 0);
+        assert.strictEqual(mistakeCount, 1);
+        assert.strictEqual(window.readState.cooldownActive, true);
+        assert.strictEqual(window.readState.locked, true);
+        assert.strictEqual(banner.hidden, false);
+        assert.strictEqual(grid.classList.contains('is-cooldown'), true);
+
+        // Immediate click on target cell must be blocked during cooldown
+        await window.handleReadGridClick(0, 1);
+        assert.strictEqual(successCount, 0, 'Target click during cooldown must be blocked');
+
+        // Clearing cooldown via newReadChallenge unlocks readState cleanly
+        window.newReadChallenge();
+        assert.strictEqual(window.readState.cooldownActive, false);
+        assert.strictEqual(window.readState.locked, false);
+        assert.strictEqual(banner.hidden, true);
+        assert.strictEqual(grid.classList.contains('is-cooldown'), false);
+    });
 });

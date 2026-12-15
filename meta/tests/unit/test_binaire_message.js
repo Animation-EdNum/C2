@@ -114,6 +114,38 @@ test('binaire_message.html - binary encoding, validated decoding, double-submit 
         assert.strictEqual(scoreCalls.success.length, 1, 'Correct binary value calls addSuccess');
         assert.strictEqual(scoreCalls.success[0].mistakes, 1, 'Encode mistakes count (1) must be forwarded to addSuccess');
     });
+
+    await t.test('decode mode applies 3s anti-spam cooldown on wrong letter and blocks immediate retries', () => {
+        env = setupEnv();
+        const { win, scoreCalls } = env;
+        const { document } = win;
+
+        document.getElementById('tab-create').click();
+        document.getElementById('decoder-input').value = '00001'; // 'A'
+        win.prepareDecode();
+        document.getElementById('btn-start-decode').click();
+
+        const letterInput = document.getElementById('decode-letter-input');
+        const cooldownMsg = document.getElementById('decode-cooldown-msg');
+
+        // Type wrong letter 'Z'
+        win.checkDecodeLetter('Z');
+        assert.strictEqual(scoreCalls.mistake.length, 1, 'Wrong decoded letter records a mistake');
+        assert.strictEqual(letterInput.disabled, true, 'Decode input must be disabled during cooldown');
+        assert.strictEqual(cooldownMsg.hidden, false, 'Cooldown message must be visible');
+        assert.ok(cooldownMsg.textContent.includes('3 s'), 'Cooldown countdown starts at 3 s');
+
+        // Immediate attempt with right letter 'A' must be blocked
+        win.checkDecodeLetter('A');
+        assert.strictEqual(scoreCalls.success.length, 0, 'Correct letter must be ignored during cooldown');
+
+        // Reset cooldown and retry 'A' -> succeeds
+        win.resetDecodeCooldown();
+        assert.strictEqual(letterInput.disabled, false, 'Decode input re-enables after cooldown');
+        assert.strictEqual(cooldownMsg.hidden, true, 'Cooldown message hides after cooldown');
+        win.checkDecodeLetter('A');
+        assert.strictEqual(scoreCalls.success.length, 1, 'Correct letter succeeds after cooldown');
+    });
 });
 
 test('binaire_message.html - uses shared handleStreakCelebration from confetti.js without local duplicate', () => {

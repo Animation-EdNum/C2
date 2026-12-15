@@ -30,6 +30,7 @@
     };
 
     const STREAK_MILESTONES = new Set([5, 10, 15, 25, 50]);
+    const ERROR_COOLDOWN_SECONDS = 3;
 
     const state = {
         mode: 'find_image',
@@ -45,6 +46,8 @@
         reverseIndex: 0,
         reverseChoices: [],
         reverseLocked: false,
+        errorCooldownActive: false,
+        cooldownSecondsLeft: 0,
         roundComplete: false,
         foundCount: 0,
         totalCount: 15,
@@ -59,6 +62,8 @@
 
     let timerIntervalId = null;
     let reverseAdvanceTimer = null;
+    let cooldownIntervalId = null;
+    let cooldownTimeoutId = null;
     const pendingTileTimers = new Set();
 
     function t(key, fallback, vars) {
@@ -123,11 +128,71 @@
         return id;
     }
 
+    function renderCooldownState() {
+        const stage = document.getElementById('game-stage');
+        const banner = document.getElementById('cooldown-banner');
+        const bannerText = document.getElementById('cooldown-banner-text');
+        const grid = document.getElementById('chercher-grid');
+        const choices = document.getElementById('reverse-choices');
+        const active = state.errorCooldownActive;
+
+        if (stage) {
+            stage.classList.toggle('is-cooldown', active);
+        }
+        if (grid) {
+            grid.setAttribute('aria-busy', active ? 'true' : 'false');
+        }
+        if (choices) {
+            choices.setAttribute('aria-busy', active ? 'true' : 'false');
+        }
+        if (banner) {
+            banner.hidden = !active;
+        }
+        if (bannerText && active) {
+            bannerText.textContent = t('cherche_et_trouve.cooldown_wait', '⏳ Attends {sec} s…', {
+                sec: state.cooldownSecondsLeft
+            });
+        }
+    }
+
+    function clearErrorCooldown() {
+        if (cooldownIntervalId) {
+            clearInterval(cooldownIntervalId);
+            cooldownIntervalId = null;
+        }
+        if (cooldownTimeoutId) {
+            clearTimeout(cooldownTimeoutId);
+            cooldownTimeoutId = null;
+        }
+        state.errorCooldownActive = false;
+        state.cooldownSecondsLeft = 0;
+        renderCooldownState();
+    }
+
+    function applyErrorCooldown() {
+        clearErrorCooldown();
+        state.errorCooldownActive = true;
+        state.cooldownSecondsLeft = ERROR_COOLDOWN_SECONDS;
+        renderCooldownState();
+
+        cooldownIntervalId = setInterval(() => {
+            state.cooldownSecondsLeft--;
+            if (state.cooldownSecondsLeft > 0) {
+                renderCooldownState();
+            }
+        }, 1000);
+
+        cooldownTimeoutId = setTimeout(() => {
+            clearErrorCooldown();
+        }, ERROR_COOLDOWN_SECONDS * 1000);
+    }
+
     function clearPendingTimers() {
         if (reverseAdvanceTimer) {
             clearTimeout(reverseAdvanceTimer);
             reverseAdvanceTimer = null;
         }
+        clearErrorCooldown();
         pendingTileTimers.forEach((id) => {
             clearTimeout(id);
         });
@@ -465,7 +530,7 @@
     }
 
     function handleBoardTileClick(tileBtn) {
-        if (!tileBtn || tileBtn.disabled || state.roundComplete || state.mode !== 'find_image') {
+        if (!tileBtn || tileBtn.disabled || state.roundComplete || state.mode !== 'find_image' || state.errorCooldownActive) {
             return;
         }
         const itemId = tileBtn.getAttribute('data-item-id');
@@ -552,8 +617,11 @@
         scheduleTileTimer(() => {
             tileBtn.classList.remove('is-wrong');
         }, 380);
+        applyErrorCooldown();
         updateHud();
-        announce(t('cherche_et_trouve.announce_wrong', 'Essaie encore !'));
+        announce(t('cherche_et_trouve.announce_cooldown', 'Essaie encore dans {sec} secondes !', {
+            sec: ERROR_COOLDOWN_SECONDS
+        }));
     }
 
     function renderReverseCard() {
@@ -611,7 +679,7 @@
     }
 
     function handleReverseChoice(index) {
-        if (state.mode !== 'find_word' || state.roundComplete || state.reverseLocked) {
+        if (state.mode !== 'find_word' || state.roundComplete || state.reverseLocked || state.errorCooldownActive) {
             return;
         }
         const btn = document.getElementById('choice-btn-' + index);
@@ -679,8 +747,11 @@
         }
         btn.disabled = true;
         btn.classList.add('is-wrong');
+        applyErrorCooldown();
         updateHud();
-        announce(t('cherche_et_trouve.announce_wrong', 'Essaie encore !'));
+        announce(t('cherche_et_trouve.announce_cooldown', 'Essaie encore dans {sec} secondes !', {
+            sec: ERROR_COOLDOWN_SECONDS
+        }));
     }
 
     function startRound() {
@@ -990,6 +1061,8 @@
             totalCount: state.totalCount,
             roundMistakes: state.roundMistakes,
             streak: state.streak,
+            errorCooldownActive: state.errorCooldownActive,
+            cooldownSecondsLeft: state.cooldownSecondsLeft,
             roundComplete: state.roundComplete,
             activeTargetIds: state.activeTargets.map((item) => (item ? item.id : null)),
             boardItemIds: state.boardItems.map((item) => item.id),

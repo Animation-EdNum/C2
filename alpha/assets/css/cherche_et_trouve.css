@@ -319,6 +319,62 @@ body.high-contrast .hud-btn-primary {
     position: relative;
 }
 
+/* --- Time-out anti-spam après erreur --- */
+.cooldown-banner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 24px;
+    border-radius: var(--radius-pill, 999px);
+    background: rgba(254, 242, 242, 0.96);
+    border: 2.5px solid var(--error);
+    color: #991b1b;
+    font-size: clamp(1.05rem, 2vw, 1.35rem);
+    font-weight: 700;
+    box-shadow: 0 14px 32px rgba(220, 38, 38, 0.25);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.cooldown-banner[hidden] {
+    display: none;
+}
+
+body.dark .cooldown-banner {
+    background: rgba(69, 10, 10, 0.95);
+    border-color: #f87171;
+    color: #fecaca;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+}
+
+body.high-contrast .cooldown-banner {
+    background: #000000;
+    border: 3px solid #facc15;
+    color: #facc15;
+}
+
+.game-stage.is-cooldown .board-tile:not(.is-found):not(.is-wrong),
+.game-stage.is-cooldown .choice-word-btn:not(.is-wrong) {
+    opacity: 0.62;
+    cursor: not-allowed;
+}
+
+.game-stage.is-cooldown .board-tile:not(.is-wrong):hover:not(:disabled),
+.game-stage.is-cooldown .board-tile:not(.is-wrong):active:not(:disabled),
+.game-stage.is-cooldown .choice-word-btn:not(.is-wrong):hover:not(:disabled),
+.game-stage.is-cooldown .choice-word-btn:not(.is-wrong):active:not(:disabled) {
+    transform: none;
+    border-color: var(--card-border);
+    box-shadow: var(--tile-shadow);
+}
+
 .mode-panel {
     display: none;
 }

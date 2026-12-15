@@ -1093,6 +1093,11 @@
         'routage_reseau.slow_yours': 'Dein Weg dauert ',
         'routage_reseau.win_desc': 'Das ist der schnellste Weg! Gesamtzeit: ',
         'routage_reseau.win_title': '✅ Auftrag erfüllt!',
+        'bit_de_parite.cooldown_wait': '⏳ Warte {sec} s…',
+        'simulateur_automate.cooldown_wait': '⏳ Warte {sec} s…',
+        'binaire_message.cooldown_wait': '⏳ Warte {sec} s…',
+        'machine_a_trier.pause_belt': 'Pause',
+        'machine_a_trier.resume_belt': 'Weiter',
 
         // --- SIMULATEUR DE TÉLÉCHARGEMENT ---
         'simulateur_telechargement.btn_launch_all': 'Alle starten',
@@ -2385,7 +2390,9 @@
         'cherche_et_trouve.next_level': 'Nächste Stufe ({label})',
         'cherche_et_trouve.replay': 'Nochmal spielen',
         'cherche_et_trouve.announce_found': '{word} gefunden! {done} von {total}',
-        'cherche_et_trouve.announce_wrong': 'Versuche es nochmals!'
+        'cherche_et_trouve.announce_wrong': 'Versuche es nochmals!',
+        'cherche_et_trouve.cooldown_wait': '⏳ Warte {sec} s…',
+        'cherche_et_trouve.announce_cooldown': 'Versuche es in {sec} Sekunden nochmals!'
     };
 
     if (root.I18N && typeof root.I18N.register === 'function') {

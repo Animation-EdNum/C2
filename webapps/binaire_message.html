@@ -228,6 +228,7 @@
                                 <input type="text" id="decode-letter-input" maxlength="1"
                                     style="width: 60px; height: 60px; font-size: 28px; text-align: center; font-weight: bold; text-transform: uppercase; border: 2px solid var(--accent); border-radius: var(--radius-md); outline: none; background: var(--card-bg);"
                                     autocomplete="off">
+                                <div id="decode-cooldown-msg" class="decode-cooldown-msg" role="status" aria-live="polite" hidden></div>
                             </div>
                         </div>
                         <div id="decoder-success" style="display: none; text-align: center; margin-top: 20px;">
@@ -476,6 +477,7 @@
         // ==========================================
         // DÉCODAGE (Partie 2)
         // ==========================================
+        const DECODE_COOLDOWN_SECONDS = 3;
         let decodeBlocks = [];
         let decodeCurrentIndex = 0;
         let decodeWordResult = [];
@@ -483,7 +485,81 @@
         let decodeCorrect = 0;
         let decodeStreak = 0;
         let decodeLocked = false;
+        let decodeCooldownActive = false;
+        let decodeCooldownInterval = null;
+        let decodeCooldownTimeout = null;
+        let decodeErrorClearTimer = null;
         let decodeNextTimer = null;
+
+        function renderDecodeCooldown(secondsLeft) {
+            const msgEl = document.getElementById('decode-cooldown-msg');
+            if (!msgEl) {
+                return;
+            }
+            msgEl.hidden = !decodeCooldownActive;
+            if (decodeCooldownActive) {
+                msgEl.textContent = window.I18N
+                    ? window.I18N.t('binaire_message.cooldown_wait', '⏳ Attends {sec} s…', { sec: secondsLeft })
+                    : `⏳ Attends ${secondsLeft} s…`;
+            }
+        }
+
+        function resetDecodeCooldown() {
+            if (decodeCooldownInterval) {
+                clearInterval(decodeCooldownInterval);
+                decodeCooldownInterval = null;
+            }
+            if (decodeCooldownTimeout) {
+                clearTimeout(decodeCooldownTimeout);
+                decodeCooldownTimeout = null;
+            }
+            if (decodeErrorClearTimer) {
+                clearTimeout(decodeErrorClearTimer);
+                decodeErrorClearTimer = null;
+            }
+            decodeCooldownActive = false;
+            renderDecodeCooldown(0);
+            const inputEl = document.getElementById('decode-letter-input');
+            if (inputEl && !decodeLocked) {
+                inputEl.disabled = false;
+                inputEl.style.borderColor = 'var(--accent)';
+            }
+        }
+
+        function applyDecodeCooldown() {
+            resetDecodeCooldown();
+            const inputEl = document.getElementById('decode-letter-input');
+            decodeCooldownActive = true;
+            if (inputEl) {
+                inputEl.disabled = true;
+                inputEl.style.borderColor = 'var(--error)';
+            }
+            let secondsLeft = DECODE_COOLDOWN_SECONDS;
+            renderDecodeCooldown(secondsLeft);
+
+            decodeErrorClearTimer = setTimeout(() => {
+                decodeErrorClearTimer = null;
+                if (inputEl) {
+                    inputEl.value = '';
+                }
+            }, 500);
+
+            decodeCooldownInterval = setInterval(() => {
+                secondsLeft--;
+                if (secondsLeft > 0) {
+                    renderDecodeCooldown(secondsLeft);
+                }
+            }, 1000);
+
+            decodeCooldownTimeout = setTimeout(() => {
+                resetDecodeCooldown();
+                const workspace = document.getElementById('decoder-workspace');
+                if (inputEl && !decodeLocked && workspace && workspace.style.display !== 'none') {
+                    inputEl.value = '';
+                    inputEl.focus();
+                }
+            }, DECODE_COOLDOWN_SECONDS * 1000);
+        }
 
         function prepareDecode() {
             const input = document.getElementById('decoder-input').value.trim();
@@ -515,6 +591,7 @@
             clearTimeout(decodeNextTimer);
             decodeNextTimer = null;
             decodeLocked = false;
+            resetDecodeCooldown();
             document.getElementById('btn-start-decode').style.display = 'none';
             document.getElementById('decoder-input').disabled = true;
             document.getElementById('decoder-workspace').style.display = 'block';
@@ -544,6 +621,7 @@
 
         function renderDecoder() {
             decodeLocked = false;
+            resetDecodeCooldown();
             while (decodeCurrentIndex < decodeBlocks.length && decodeBlocks[decodeCurrentIndex] === '.....') {
                 decodeWordResult[decodeCurrentIndex] = ' ';
                 decodeCurrentIndex++;
@@ -605,7 +683,9 @@
         }
 
         function checkDecodeLetter(typedChar) {
-            if (decodeLocked || decodeCurrentIndex >= decodeBlocks.length) return;
+            if (decodeLocked || decodeCooldownActive || decodeCurrentIndex >= decodeBlocks.length) {
+                return;
+            }
             const block = decodeBlocks[decodeCurrentIndex];
             const expectedChar = rankToLetter(parseInt(block, 2));
             const inputEl = document.getElementById('decode-letter-input');
@@ -673,10 +753,7 @@
                 void inputEl.offsetWidth;
                 inputEl.style.animation = 'shake 0.4s';
 
-                setTimeout(() => {
-                    inputEl.value = '';
-                    inputEl.focus();
-                }, 500);
+                applyDecodeCooldown();
             }
         }
 
@@ -684,6 +761,7 @@
             clearTimeout(decodeNextTimer);
             decodeNextTimer = null;
             decodeLocked = false;
+            resetDecodeCooldown();
             document.getElementById('decoder-success').style.display = 'none';
             document.getElementById('decoder-input').value = '';
             document.getElementById('decoder-input').disabled = false;

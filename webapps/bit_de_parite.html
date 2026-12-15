@@ -217,6 +217,9 @@
                         </div>
                         <div class="grid-wrapper">
                             <div class="grid" id="detect-grid"></div>
+                            <div id="detect-cooldown-banner" class="detect-cooldown-banner" role="status" aria-live="polite" hidden>
+                                <span id="detect-cooldown-text">⏳ Attends 3 s…</span>
+                            </div>
                         </div>
                         <div class="controls">
                             <button class="btn btn-new" id="newDetectBtn"><i data-fa="rotate-right"
@@ -312,6 +315,7 @@
             clearTimeout(detectNextTimer);
             trainNextTimer = null;
             detectNextTimer = null;
+            clearDetectCooldown();
             currentMode = tab;
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -498,14 +502,68 @@
         // MODE DÉTECTION D'ERREUR
         // ==========================================
         const DET_SIZE = 5;
+        const DETECT_COOLDOWN_SECONDS = 3;
         let detectData = [], detectParityRow = [], detectParityCol = [], detectCorner = 0;
         let detectCorruptedR = -1, detectCorruptedC = -1;
         let detectLocked = false, detectAttempts = 0, detectHintsEnabled = false;
+        let detectCooldownActive = false, detectCooldownInterval = null, detectCooldownTimeout = null;
         let detectCorrect = 0, detectStreak = 0, detectBest = 0;
+
+        function renderDetectCooldown(secondsLeft) {
+            const grid = document.getElementById('detect-grid');
+            const banner = document.getElementById('detect-cooldown-banner');
+            const textEl = document.getElementById('detect-cooldown-text');
+            if (grid) {
+                grid.classList.toggle('is-cooldown', detectCooldownActive);
+                grid.setAttribute('aria-busy', detectCooldownActive ? 'true' : 'false');
+            }
+            if (banner) {
+                banner.hidden = !detectCooldownActive;
+            }
+            if (textEl && detectCooldownActive) {
+                const msg = window.I18N
+                    ? window.I18N.t('bit_de_parite.cooldown_wait', '⏳ Attends {sec} s…', { sec: secondsLeft })
+                    : `⏳ Attends ${secondsLeft} s…`;
+                textEl.textContent = msg;
+            }
+        }
+
+        function clearDetectCooldown() {
+            if (detectCooldownInterval) {
+                clearInterval(detectCooldownInterval);
+                detectCooldownInterval = null;
+            }
+            if (detectCooldownTimeout) {
+                clearTimeout(detectCooldownTimeout);
+                detectCooldownTimeout = null;
+            }
+            detectCooldownActive = false;
+            renderDetectCooldown(0);
+        }
+
+        function applyDetectCooldown() {
+            clearDetectCooldown();
+            clearHighlights();
+            detectCooldownActive = true;
+            let secondsLeft = DETECT_COOLDOWN_SECONDS;
+            renderDetectCooldown(secondsLeft);
+
+            detectCooldownInterval = setInterval(() => {
+                secondsLeft--;
+                if (secondsLeft > 0) {
+                    renderDetectCooldown(secondsLeft);
+                }
+            }, 1000);
+
+            detectCooldownTimeout = setTimeout(() => {
+                clearDetectCooldown();
+            }, DETECT_COOLDOWN_SECONDS * 1000);
+        }
 
         function initDetectMode() {
             clearTimeout(detectNextTimer);
             detectNextTimer = null;
+            clearDetectCooldown();
             detectLocked = false;
             detectAttempts = 0;
             detectHintsEnabled = false;
@@ -599,6 +657,9 @@
         }
 
         function highlightDetectData(r, c) {
+            if (detectCooldownActive) {
+                return;
+            }
             clearHighlights();
             const grid = document.getElementById('detect-grid');
 
@@ -631,7 +692,9 @@
         }
 
         function clickDetectCell(r, c) {
-            if (detectLocked) return;
+            if (detectLocked || detectCooldownActive) {
+                return;
+            }
             playSound('click');
             detectAttempts++;
 
@@ -696,6 +759,7 @@
                 } else {
                     showToast(firstHint ? "❌ Pas ce bit ! Les parités en orange t'indiquent où chercher." : "❌ Pas ce bit ! Consulte les parités en orange.", 'error');
                 }
+                applyDetectCooldown();
                 updateDetectScoreDisplay();
             }
         }
@@ -760,6 +824,7 @@
             clearTimeout(detectNextTimer);
             trainNextTimer = null;
             detectNextTimer = null;
+            clearDetectCooldown();
             localStorage.removeItem('bit_parite_seen_hint');
             if (typeof ScoreManager !== 'undefined' && ScoreManager.clearCurrentAppStats) {
                 ScoreManager.clearCurrentAppStats();

@@ -21,13 +21,64 @@ const i18nSrc = fs.readFileSync(i18nJsPath, 'utf8');
 const deSrc = fs.readFileSync(deJsPath, 'utf8');
 const scoresSrc = fs.readFileSync(scoresJsPath, 'utf8');
 
-function setupDom({ url = 'http://localhost/alpha/webapps/cherche_et_trouve.html', reducedMotion = true } = {}) {
+function setupDom({ url = 'http://localhost/alpha/webapps/cherche_et_trouve.html', reducedMotion = true, fakeTimers = false } = {}) {
     const cleanHtml = rawHtml.replace(/<script\b[\s\S]*?<\/script>/gi, '');
     const dom = new JSDOM(cleanHtml, {
         runScripts: 'dangerously',
         url: url
     });
     const win = dom.window;
+
+    let clock = null;
+    if (fakeTimers) {
+        let now = 0;
+        let nextId = 1;
+        const tasks = new Map();
+        win.setTimeout = (fn, delay = 0) => {
+            const id = nextId++;
+            tasks.set(id, { fn, runAt: now + Math.max(0, Number(delay) || 0), interval: null });
+            return id;
+        };
+        win.clearTimeout = (id) => {
+            tasks.delete(id);
+        };
+        win.setInterval = (fn, delay = 0) => {
+            const id = nextId++;
+            const step = Math.max(1, Number(delay) || 1);
+            tasks.set(id, { fn, runAt: now + step, interval: step });
+            return id;
+        };
+        win.clearInterval = (id) => {
+            tasks.delete(id);
+        };
+        clock = {
+            tick(ms) {
+                const target = now + ms;
+                while (true) {
+                    let nextTask = null;
+                    let nextTaskId = null;
+                    for (const [id, task] of tasks.entries()) {
+                        if (task.runAt <= target && (!nextTask || task.runAt < nextTask.runAt)) {
+                            nextTask = task;
+                            nextTaskId = id;
+                        }
+                    }
+                    if (!nextTask) {
+                        break;
+                    }
+                    now = nextTask.runAt;
+                    if (nextTask.interval !== null) {
+                        nextTask.runAt = now + nextTask.interval;
+                    } else {
+                        tasks.delete(nextTaskId);
+                    }
+                    nextTask.fn();
+                }
+                now = target;
+            }
+        };
+        win.__clock = clock;
+    }
 
     win.matchMedia = (query) => ({
         matches: reducedMotion && query.includes('prefers-reduced-motion'),
@@ -102,20 +153,40 @@ test('cherche_et_trouve - items bank, both game modes, typography, timer and i18
         win.close();
     });
 
-    await t.test('2. Mode 1 (find_image): 15/30/50 boards, 3 active pills, matching/wrong clicks and victory', () => {
-        const win = setupDom({ reducedMotion: true });
+    await t.test('2. Mode 1 (find_image): 15/30/50 boards, 3 active pills, error cooldown, matching clicks and victory', () => {
+        const win = setupDom({ reducedMotion: true, fakeTimers: true });
         const doc = win.document;
 
         assert.strictEqual(doc.querySelectorAll('#chercher-grid .board-tile').length, 15);
         const pills = [0, 1, 2].map((i) => doc.getElementById(`word-pill-${i}`).getAttribute('data-item-id'));
         assert.strictEqual(pills.every(Boolean), true, '3 active target pills must be populated');
 
-        // Wrong click (first tile NOT in active targets)
+        // Wrong click (first tile NOT in active targets) triggers 3s anti-spam cooldown
         const tiles = Array.from(doc.querySelectorAll('#chercher-grid .board-tile'));
         const wrongTile = tiles.find((el) => !pills.includes(el.getAttribute('data-item-id')));
         assert.ok(wrongTile, 'Should find a non-target tile');
         wrongTile.click();
         assert.strictEqual(win.ChercheTrouveEngine.getState().roundMistakes, 1);
+        assert.strictEqual(win.ChercheTrouveEngine.getState().errorCooldownActive, true);
+        assert.strictEqual(win.ChercheTrouveEngine.getState().cooldownSecondsLeft, 3);
+        assert.strictEqual(doc.getElementById('cooldown-banner').hidden, false);
+        assert.strictEqual(doc.getElementById('cooldown-banner-text').textContent, '⏳ Attends 3 s…');
+        assert.strictEqual(doc.getElementById('game-stage').classList.contains('is-cooldown'), true);
+
+        // Clicking a valid target tile during cooldown must be blocked
+        const firstTargetTile = doc.querySelector(`#chercher-grid .board-tile[data-item-id="${pills[0]}"]`);
+        firstTargetTile.click();
+        assert.strictEqual(win.ChercheTrouveEngine.getState().foundCount, 0, 'Target click during cooldown must be ignored');
+
+        // Countdown ticks down 3 -> 2 -> 1 -> unlocked
+        win.__clock.tick(1000);
+        assert.strictEqual(doc.getElementById('cooldown-banner-text').textContent, '⏳ Attends 2 s…');
+        win.__clock.tick(1000);
+        assert.strictEqual(doc.getElementById('cooldown-banner-text').textContent, '⏳ Attends 1 s…');
+        win.__clock.tick(1000);
+        assert.strictEqual(win.ChercheTrouveEngine.getState().errorCooldownActive, false);
+        assert.strictEqual(doc.getElementById('cooldown-banner').hidden, true);
+        assert.strictEqual(doc.getElementById('game-stage').classList.contains('is-cooldown'), false);
 
         // Complete the entire 15-tile board by always clicking active target 0
         for (let step = 0; step < 15; step++) {
@@ -156,8 +227,8 @@ test('cherche_et_trouve - items bank, both game modes, typography, timer and i18
         win.close();
     });
 
-    await t.test('3. Mode 2 (find_word): 1 image -> 3 unique words, keyboard shortcuts 1/2/3 and wrong choice', () => {
-        const win = setupDom({ reducedMotion: true });
+    await t.test('3. Mode 2 (find_word): 1 image -> 3 unique words, keyboard shortcuts 1/2/3 and error cooldown', () => {
+        const win = setupDom({ reducedMotion: true, fakeTimers: true });
         const doc = win.document;
 
         doc.getElementById('tab-find-word').click();
@@ -170,17 +241,35 @@ test('cherche_et_trouve - items bank, both game modes, typography, timer and i18
         assert.strictEqual(new Set(choices.map((c) => c.label)).size, 3, 'All 3 choices must be distinct');
         assert.strictEqual(choices.filter((c) => c.isCorrect).length, 1, 'Exactly 1 choice must be correct');
 
-        // Click a wrong option first
+        // Click a wrong option first -> triggers 3s cooldown
         const wrongIdx = choices.findIndex((c) => !c.isCorrect);
         doc.getElementById(`choice-btn-${wrongIdx}`).click();
         assert.strictEqual(doc.getElementById(`choice-btn-${wrongIdx}`).classList.contains('is-wrong'), true);
         assert.strictEqual(win.ChercheTrouveEngine.getState().roundMistakes, 1);
+        assert.strictEqual(win.ChercheTrouveEngine.getState().errorCooldownActive, true);
 
-        // Press keyboard shortcut for the correct option
+        // Keyboard shortcut for the correct option must be blocked during cooldown
         const rightIdx = choices.findIndex((c) => c.isCorrect);
+        doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: String(rightIdx + 1) }));
+        assert.strictEqual(win.ChercheTrouveEngine.getState().foundCount, 0, 'Shortcut must be ignored during cooldown');
+
+        // After 3s cooldown expires, shortcut works and wrong choice stays disabled
+        win.__clock.tick(3000);
+        assert.strictEqual(win.ChercheTrouveEngine.getState().errorCooldownActive, false);
+        assert.strictEqual(doc.getElementById(`choice-btn-${wrongIdx}`).disabled, true);
         doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: String(rightIdx + 1) }));
         assert.strictEqual(doc.getElementById(`choice-btn-${rightIdx}`).classList.contains('is-correct'), true);
         assert.strictEqual(win.ChercheTrouveEngine.getState().foundCount, 1);
+
+        // Starting a new round cancels an active cooldown immediately
+        win.__clock.tick(100);
+        const st2 = win.ChercheTrouveEngine.getState();
+        const wrongIdx2 = st2.reverseChoices.findIndex((c) => !c.isCorrect);
+        doc.getElementById(`choice-btn-${wrongIdx2}`).click();
+        assert.strictEqual(win.ChercheTrouveEngine.getState().errorCooldownActive, true);
+        doc.getElementById('new-round-btn').click();
+        assert.strictEqual(win.ChercheTrouveEngine.getState().errorCooldownActive, false);
+        assert.strictEqual(doc.getElementById('cooldown-banner').hidden, true);
         win.close();
     });
 
@@ -206,13 +295,20 @@ test('cherche_et_trouve - items bank, both game modes, typography, timer and i18
         win.close();
     });
 
-    await t.test('5. German (de-CH) localization preserves noun capitalization and reset hook restores defaults', () => {
-        const win = setupDom({ url: 'http://localhost/alpha/webapps/cherche_et_trouve.html?lang=de' });
+    await t.test('5. German (de-CH) localization preserves noun capitalization, cooldown label, and reset hook restores defaults', () => {
+        const win = setupDom({ url: 'http://localhost/alpha/webapps/cherche_et_trouve.html?lang=de', fakeTimers: true });
         const doc = win.document;
 
         assert.strictEqual(doc.querySelector('h1 span[data-i18n="cherche_et_trouve.title"]').textContent, 'Such und find');
         const pillText = doc.getElementById('word-pill-0').textContent.trim();
         assert.ok(/^[A-ZÄÖÜ]/.test(pillText), `German noun in Script mode should start uppercase, got "${pillText}"`);
+
+        // Trigger cooldown in German and verify de-CH countdown label
+        const activeIds = win.ChercheTrouveEngine.getState().activeTargetIds;
+        const wrongTile = Array.from(doc.querySelectorAll('#chercher-grid .board-tile'))
+            .find((el) => !activeIds.includes(el.getAttribute('data-item-id')));
+        wrongTile.click();
+        assert.strictEqual(doc.getElementById('cooldown-banner-text').textContent, '⏳ Warte 3 s…');
 
         doc.getElementById('tab-find-word').click();
         doc.getElementById('diff-medium').click();
@@ -221,6 +317,7 @@ test('cherche_et_trouve - items bank, both game modes, typography, timer and i18
         assert.strictEqual(resetState.mode, 'find_image');
         assert.strictEqual(resetState.difficulty, 'easy');
         assert.strictEqual(resetState.typo, 'script');
+        assert.strictEqual(resetState.errorCooldownActive, false);
         win.close();
     });
 });

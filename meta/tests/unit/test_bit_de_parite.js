@@ -114,6 +114,35 @@ test('bit_de_parite.html - grid sizes, parity calculation, detect mode & reset',
         const errCell = cells[badRows[0] * 6 + badCols[0]];
         assert.ok(errCell.classList.contains('data'), 'Corrupted intersection must be a data cell');
     });
+
+    await t.test('detect mode triggers 3s anti-spam cooldown on wrong click and blocks immediate clicks', () => {
+        env = setupEnv();
+        const { win, scoreCalls } = env;
+        const { document } = win;
+
+        document.getElementById('tab-detect').click();
+        const badRow = [0, 1, 2, 3, 4].find(r => !win.isRowOk(r));
+        const badCol = [0, 1, 2, 3, 4].find(c => !win.isColOk(c));
+        const wrongRow = (badRow + 1) % 5;
+        const wrongCol = (badCol + 1) % 5;
+
+        const cells = document.querySelectorAll('#detect-grid .cell');
+        cells[wrongRow * 6 + wrongCol].click();
+
+        assert.strictEqual(scoreCalls.mistake.length, 1, 'Wrong cell click logs a mistake');
+        assert.strictEqual(document.getElementById('detect-cooldown-banner').hidden, false, 'Cooldown banner must be visible');
+        assert.strictEqual(document.getElementById('detect-grid').classList.contains('is-cooldown'), true, 'Detect grid must have is-cooldown class');
+
+        // Immediate click on the true corrupted cell must be blocked during cooldown
+        document.querySelectorAll('#detect-grid .cell')[badRow * 6 + badCol].click();
+        assert.strictEqual(scoreCalls.success.length, 0, 'Target click during cooldown must be blocked');
+
+        // Clearing cooldown unlocks the grid so the corrupted cell can be solved
+        win.clearDetectCooldown();
+        assert.strictEqual(document.getElementById('detect-cooldown-banner').hidden, true, 'Cooldown banner hides after reset');
+        document.querySelectorAll('#detect-grid .cell')[badRow * 6 + badCol].click();
+        assert.strictEqual(scoreCalls.success.length, 1, 'Target click succeeds once cooldown ends');
+    });
 });
 
 test('bit_de_parite.html - uses shared handleStreakCelebration from confetti.js without local duplicate', () => {

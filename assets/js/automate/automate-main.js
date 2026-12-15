@@ -171,6 +171,9 @@
                 if (typeof newChallenge === 'function') newChallenge();
             }
             if (typeof readState !== 'undefined') {
+                if (typeof clearReadCooldown === 'function') {
+                    clearReadCooldown();
+                }
                 readState.locked = false;
                 readState.isAnimating = false;
                 if (typeof newReadChallenge === 'function') newReadChallenge();

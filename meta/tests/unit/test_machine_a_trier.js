@@ -113,4 +113,39 @@ test('machine_a_trier.html - difficulty, playstyle, size-mode uniformity, and mi
         assert.ok(document.getElementById('diff-easy').classList.contains('active'), 'Reset restores easy difficulty');
         assert.ok(document.getElementById('playstyle-classic').classList.contains('active'), 'Reset restores classic playstyle');
     });
+
+    await t.test('factory mode exposes a working belt pause/resume button and hides it in classic mode', () => {
+        env = setupEnv();
+        const { win } = env;
+        const { document } = win;
+        const pauseBtn = document.getElementById('factory-pause-btn');
+        const itemsEl = document.getElementById('items-container');
+
+        assert.ok(pauseBtn, '#factory-pause-btn must exist');
+        assert.strictEqual(pauseBtn.style.display, 'none', 'Pause button must be hidden in classic mode');
+
+        win.setPlaystyle('factory');
+        assert.strictEqual(pauseBtn.style.display, 'inline-flex', 'Pause button must be visible in factory mode');
+        assert.strictEqual(pauseBtn.getAttribute('aria-pressed'), 'false');
+        assert.strictEqual(itemsEl.classList.contains('is-paused'), false);
+
+        // Pause the belt
+        pauseBtn.click();
+        assert.strictEqual(pauseBtn.getAttribute('aria-pressed'), 'true');
+        assert.strictEqual(pauseBtn.classList.contains('is-paused'), true);
+        assert.strictEqual(itemsEl.classList.contains('is-paused'), true);
+        assert.strictEqual(document.getElementById('factory-pause-text').textContent.trim(), 'Reprendre');
+
+        // Resume the belt
+        pauseBtn.click();
+        assert.strictEqual(pauseBtn.getAttribute('aria-pressed'), 'false');
+        assert.strictEqual(itemsEl.classList.contains('is-paused'), false);
+        assert.strictEqual(document.getElementById('factory-pause-text').textContent.trim(), 'Mettre en pause');
+
+        // Switching back to classic hides the button and clears pause state
+        pauseBtn.click();
+        win.setPlaystyle('classic');
+        assert.strictEqual(pauseBtn.style.display, 'none');
+        assert.strictEqual(itemsEl.classList.contains('is-paused'), false);
+    });
 });

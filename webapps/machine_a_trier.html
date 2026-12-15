@@ -238,6 +238,44 @@
             min-height: 100px;
         }
 
+        .items-container.conveyor-mode.is-paused {
+            animation-play-state: paused;
+        }
+
+        .factory-pause-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            border-color: #d97706;
+            color: #b45309;
+        }
+
+        .factory-pause-btn:hover:not(.is-paused) {
+            background: #fef3c7;
+        }
+
+        .factory-pause-btn.is-paused {
+            background: #d97706;
+            border-color: #d97706;
+            color: #ffffff;
+        }
+
+        body.dark .factory-pause-btn {
+            border-color: #fbbf24;
+            color: #fde68a;
+        }
+
+        body.dark .factory-pause-btn:hover:not(.is-paused) {
+            background: rgba(245, 158, 11, 0.22);
+        }
+
+        body.dark .factory-pause-btn.is-paused {
+            background: #d97706;
+            border-color: #fbbf24;
+            color: #ffffff;
+        }
+
         body.dark .items-container.conveyor-mode {
             background: repeating-linear-gradient(-45deg,
                     #334155,
@@ -583,6 +621,13 @@
                 <button class="playstyle-btn" id="playstyle-factory"><i data-fa="conveyor-belt-boxes"
                         style="width: 16px; height: 16px; vertical-align: text-bottom; margin-right: 4px;"></i> <span
                         data-i18n="machine_a_trier.playstyle_factory">Usine (tapis)</span></button>
+                <button type="button" class="playstyle-btn factory-pause-btn" id="factory-pause-btn"
+                    style="display: none;" aria-pressed="false"
+                    aria-label="Mettre le tapis en pause"><i data-fa="pause" id="factory-pause-icon"
+                        style="width: 16px; height: 16px; vertical-align: text-bottom; margin-right: 4px;"></i><i
+                        data-fa="play" id="factory-play-icon"
+                        style="width: 16px; height: 16px; vertical-align: text-bottom; margin-right: 4px; display: none;"></i>
+                    <span id="factory-pause-text" data-i18n="machine_a_trier.pause_belt">Mettre en pause</span></button>
             </div>
 
             <!-- DIFFICULTÉ -->
@@ -719,6 +764,8 @@
         let activeBeltItems = []; // Objets actuellement sur le tapis
         let factoryLastSpawnTime = 0;
         let lastFactoryFrameTime = 0;
+        let isFactoryPaused = false;
+        let factoryPausedAt = 0;
         let isDragged = false; // Bloquer animation si objet draggué
         let currentDraggedItem = null;
 
@@ -737,9 +784,80 @@
             ScoreManager.checkAdaptiveDifficulty = function () { }; // Disable per-item popups
         }
 
+        function updateFactoryPauseUI() {
+            const btn = document.getElementById('factory-pause-btn');
+            const pauseIcon = document.getElementById('factory-pause-icon');
+            const playIcon = document.getElementById('factory-play-icon');
+            const labelEl = document.getElementById('factory-pause-text');
+
+            itemsContainer.classList.toggle('is-paused', isFactoryMode && isFactoryPaused);
+
+            if (!btn) {
+                return;
+            }
+            btn.style.display = isFactoryMode ? 'inline-flex' : 'none';
+            btn.classList.toggle('is-paused', isFactoryPaused);
+            btn.setAttribute('aria-pressed', isFactoryPaused ? 'true' : 'false');
+
+            const actionLabel = isFactoryPaused
+                ? (window.I18N ? window.I18N.t('machine_a_trier.resume_belt', 'Reprendre') : 'Reprendre')
+                : (window.I18N ? window.I18N.t('machine_a_trier.pause_belt', 'Mettre en pause') : 'Mettre en pause');
+
+            if (labelEl) {
+                labelEl.textContent = actionLabel;
+            }
+            btn.setAttribute('aria-label', actionLabel);
+
+            if (pauseIcon && playIcon) {
+                pauseIcon.style.display = isFactoryPaused ? 'none' : '';
+                playIcon.style.display = isFactoryPaused ? '' : 'none';
+            }
+        }
+
+        function setFactoryPaused(paused) {
+            if (!isFactoryMode) {
+                isFactoryPaused = false;
+                factoryPausedAt = 0;
+                updateFactoryPauseUI();
+                return;
+            }
+            const nextPaused = Boolean(paused);
+            if (nextPaused === isFactoryPaused) {
+                updateFactoryPauseUI();
+                return;
+            }
+            isFactoryPaused = nextPaused;
+            if (isFactoryPaused) {
+                factoryPausedAt = performance.now();
+                if (factoryAnimationId) {
+                    cancelAnimationFrame(factoryAnimationId);
+                    factoryAnimationId = null;
+                }
+            } else {
+                const now = performance.now();
+                if (factoryPausedAt > 0) {
+                    factoryLastSpawnTime += (now - factoryPausedAt);
+                }
+                factoryPausedAt = 0;
+                lastFactoryFrameTime = now;
+                factoryAnimationId = requestAnimationFrame(updateFactory);
+            }
+            updateFactoryPauseUI();
+        }
+
+        function toggleFactoryPause() {
+            if (!isFactoryMode) {
+                return;
+            }
+            playSound('click');
+            setFactoryPaused(!isFactoryPaused);
+        }
+
         function setPlaystyle(style) {
             perfectLevelsStreak = 0;
             isFactoryMode = (style === 'factory');
+            isFactoryPaused = false;
+            factoryPausedAt = 0;
             document.getElementById('playstyle-classic').classList.toggle('active', !isFactoryMode);
             document.getElementById('playstyle-factory').classList.toggle('active', isFactoryMode);
 
@@ -748,6 +866,7 @@
             } else {
                 itemsContainer.classList.remove('conveyor-mode');
             }
+            updateFactoryPauseUI();
             startNewLevel();
         }
 
@@ -914,6 +1033,10 @@
             // Style de jeu
             document.getElementById('playstyle-classic').addEventListener('click', () => setPlaystyle('classic'));
             document.getElementById('playstyle-factory').addEventListener('click', () => setPlaystyle('factory'));
+            const factoryPauseBtn = document.getElementById('factory-pause-btn');
+            if (factoryPauseBtn) {
+                factoryPauseBtn.addEventListener('click', toggleFactoryPause);
+            }
 
             // Tabs
             document.getElementById('tab-color').addEventListener('click', () => setMode('color'));
@@ -956,7 +1079,13 @@
 
         // --- Factory Mode Loop ---
         function startFactoryLoop() {
-            if (factoryAnimationId) cancelAnimationFrame(factoryAnimationId);
+            if (factoryAnimationId) {
+                cancelAnimationFrame(factoryAnimationId);
+                factoryAnimationId = null;
+            }
+            isFactoryPaused = false;
+            factoryPausedAt = 0;
+            updateFactoryPauseUI();
             activeBeltItems = [];
             factoryLastSpawnTime = performance.now();
             lastFactoryFrameTime = factoryLastSpawnTime;
@@ -964,7 +1093,9 @@
         }
 
         function updateFactory(time) {
-            if (!isFactoryMode) return;
+            if (!isFactoryMode || isFactoryPaused) {
+                return;
+            }
 
             const dt = lastFactoryFrameTime ? Math.min(0.05, (time - lastFactoryFrameTime) / 1000) : (1 / 60);
             lastFactoryFrameTime = time;
@@ -1043,9 +1174,15 @@
         function startNewLevel() {
             mistakesInCurrentLevel = 0;
             selectedItem = null;
+            isFactoryPaused = false;
+            factoryPausedAt = 0;
             itemsContainer.replaceChildren();
             binsContainer.replaceChildren();
-            if (factoryAnimationId) cancelAnimationFrame(factoryAnimationId);
+            if (factoryAnimationId) {
+                cancelAnimationFrame(factoryAnimationId);
+                factoryAnimationId = null;
+            }
+            updateFactoryPauseUI();
 
             const numBins = getNumBins();
             let availableTypes = [];
@@ -1342,6 +1479,9 @@
                 cancelAnimationFrame(factoryAnimationId);
                 factoryAnimationId = null;
             }
+            isFactoryPaused = false;
+            factoryPausedAt = 0;
+            updateFactoryPauseUI();
             if (typeof resetModeTimer === 'function') resetModeTimer();
             window.ScoreManager?.clearCurrentAppStats?.();
             globalCorrect = 0;

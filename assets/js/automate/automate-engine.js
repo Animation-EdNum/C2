@@ -2002,14 +2002,74 @@ function renderDrawProgram() {
     }
 }
 
+const READ_COOLDOWN_SECONDS = 3;
+let readCooldownInterval = null;
+let readCooldownTimeout = null;
+
+function renderReadCooldown(secondsLeft) {
+    const grid = document.getElementById('read-grid');
+    const banner = document.getElementById('read-cooldown-banner');
+    const textEl = document.getElementById('read-cooldown-text');
+    const active = Boolean(readState.cooldownActive);
+    if (grid) {
+        grid.classList.toggle('is-cooldown', active);
+        grid.setAttribute('aria-busy', active ? 'true' : 'false');
+    }
+    if (banner) {
+        banner.hidden = !active;
+    }
+    if (textEl && active) {
+        textEl.textContent = window.I18N
+            ? window.I18N.t('simulateur_automate.cooldown_wait', '⏳ Attends {sec} s…', { sec: secondsLeft })
+            : `⏳ Attends ${secondsLeft} s…`;
+    }
+}
+
+function clearReadCooldown() {
+    if (readCooldownInterval) {
+        clearInterval(readCooldownInterval);
+        readCooldownInterval = null;
+    }
+    if (readCooldownTimeout) {
+        clearTimeout(readCooldownTimeout);
+        readCooldownTimeout = null;
+    }
+    if (typeof readState !== 'undefined') {
+        readState.cooldownActive = false;
+    }
+    renderReadCooldown(0);
+}
+
+function applyReadCooldown() {
+    clearReadCooldown();
+    readState.cooldownActive = true;
+    readState.locked = true;
+    let secondsLeft = READ_COOLDOWN_SECONDS;
+    renderReadCooldown(secondsLeft);
+
+    readCooldownInterval = setInterval(() => {
+        secondsLeft--;
+        if (secondsLeft > 0) {
+            renderReadCooldown(secondsLeft);
+        }
+    }, 1000);
+
+    readCooldownTimeout = setTimeout(() => {
+        clearReadCooldown();
+        readState.locked = false;
+    }, READ_COOLDOWN_SECONDS * 1000);
+}
+
+window.clearReadCooldown = clearReadCooldown;
 window.newReadChallenge = newReadChallenge;
 
 function newReadChallenge() {
     clearTimeout(readNextTimer);
     readNextTimer = null;
-    clearTimeout(readNextTimer);
-    readNextTimer = null;
-    if (readState.isAnimating) return;
+    clearReadCooldown();
+    if (readState.isAnimating) {
+        return;
+    }
     readState.locked = false;
     readState.mistakes = 0; // Reset mistakes for the new challenge
     document.getElementById('btn-next-read').style.display = 'none';
@@ -2050,7 +2110,9 @@ function renderReadProgram() {
 }
 
 async function handleReadGridClick(r, c) {
-    if (readState.locked || readState.isAnimating || readState.type !== 'destination') return;
+    if (readState.locked || readState.isAnimating || readState.cooldownActive || readState.type !== 'destination') {
+        return;
+    }
 
     readState.locked = true;
     readState.isAnimating = true;
@@ -2124,7 +2186,7 @@ async function handleReadGridClick(r, c) {
             ScoreManager.addMistake("read", readState.difficulty);
             document.getElementById('read-global-streak').textContent = readGlobalStreak;
             showToast(window.I18N ? window.I18N.t('simulateur_automate.toast_read_fail', 'Faux. Essaie encore !') : 'Faux. Essaie encore !', 'error');
-            readState.locked = false;
+            applyReadCooldown();
         }
 
         if (isCorrect) {

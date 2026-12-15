@@ -2344,8 +2344,8 @@
             });
 
             // Modal closers
-            document.getElementById('modal-close-btn').addEventListener('click', () => clueModal.classList.remove('active'));
-            document.getElementById('modal-confirm-btn').addEventListener('click', () => clueModal.classList.remove('active'));
+            document.getElementById('modal-close-btn').addEventListener('click', closeClueModal);
+            document.getElementById('modal-confirm-btn').addEventListener('click', closeClueModal);
 
             document.getElementById('open-notebook-btn').addEventListener('click', openNotebookModal);
             document.getElementById('notebook-close-btn').addEventListener('click', () => notebookModal.classList.remove('active'));
@@ -2372,7 +2372,9 @@
             // Close modals on Escape
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
-                    clueModal.classList.remove('active');
+                    if (clueModal.classList.contains('active')) {
+                        closeClueModal();
+                    }
                     notebookModal.classList.remove('active');
                     compassModal.classList.remove('active');
                     diplomaModal.classList.remove('active');
@@ -2383,7 +2385,11 @@
             [clueModal, notebookModal, compassModal, diplomaModal].forEach(overlay => {
                 overlay.addEventListener('click', (e) => {
                     if (e.target === overlay) {
-                        overlay.classList.remove('active');
+                        if (overlay === clueModal) {
+                            closeClueModal();
+                        } else {
+                            overlay.classList.remove('active');
+                        }
                     }
                 });
             });
@@ -2393,6 +2399,7 @@
             // ==========================================
             loadSavedState();
             document.body.classList.add('detective-mode-on');
+            setupDelegatedViewportListeners();
             updateCaseUI();
 
             // Options menu dropdown toggle

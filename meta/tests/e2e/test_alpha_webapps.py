@@ -173,9 +173,22 @@ def test_cherche_et_trouve_gameplay_and_i18n(page: Page):
     page.goto("http://localhost:8000/alpha/webapps/cherche_et_trouve.html")
     expect(page.locator("#chercher-grid .board-tile")).to_have_count(15)
 
-    # Match the first active word pill on the 15-tile board
+    # Wrong tile click triggers 3-second anti-spam cooldown blocking immediate target clicks
     first_id = page.locator("#word-pill-0").get_attribute("data-item-id")
     assert first_id is not None
+    wrong_id = page.evaluate(
+        "(() => { const st = window.ChercheTrouveEngine.getState(); return st.boardItemIds.find((id) => !st.activeTargetIds.includes(id)); })()"
+    )
+    assert wrong_id is not None
+    page.locator(f'#chercher-grid .board-tile[data-item-id="{wrong_id}"]').click()
+    expect(page.locator("#cooldown-banner")).to_be_visible()
+    expect(page.locator("#cooldown-banner-text")).to_contain_text("⏳")
+    expect(page.locator("#game-stage")).to_have_class(re.compile(r"is-cooldown"))
+    page.locator(f'#chercher-grid .board-tile[data-item-id="{first_id}"]').click()
+    expect(page.locator("#hud-progress")).to_have_text("0 / 15")
+
+    # Once cooldown ends, matching the first active word pill succeeds
+    expect(page.locator("#cooldown-banner")).to_be_hidden(timeout=5000)
     page.locator(f'#chercher-grid .board-tile[data-item-id="{first_id}"]').click()
     expect(page.locator("#hud-progress")).to_have_text("1 / 15")
 
