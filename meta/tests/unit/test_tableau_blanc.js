@@ -566,7 +566,7 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
 
         // Single-source TOOLS generates shortcuts modal and static buttons mirror aria-label to data-tooltip
         const shortcutRows = win.document.querySelectorAll('#wbShortcutsGrid .wb-shortcut-row');
-        assert.strictEqual(shortcutRows.length, 18, 'Shortcuts grid must list all 14 toolbar entries + 4 global rows');
+        assert.strictEqual(shortcutRows.length, 19, 'Shortcuts grid must list all 14 toolbar entries + 5 global rows');
         assert.strictEqual(win.document.getElementById('wbUndoBtn').getAttribute('data-tooltip'), 'Annuler (Ctrl+Z)');
         assert.strictEqual(win.document.querySelector('[data-tool="pen"]').getAttribute('data-tooltip'), 'Crayon (P / 1)');
     });
@@ -724,5 +724,53 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         assert.strictEqual(engine.state.defaults.bgIntensity, 4);
         assert.strictEqual(engine.state.defaults.snapToGrid, true);
         assert.strictEqual(engine.getActivePage().background, 'coords');
+
+        // Eraser tool opens contextual inspector with "Effacer les tracés" + "Tout effacer" (both undoable)
+        engine.addElement({ type: 'pen', x: 50, y: 50, points: [[0, 0], [40, 20]] });
+        engine.addElement({ type: 'highlighter', x: 60, y: 80, points: [[0, 0], [60, 0]] });
+        engine.setTool('eraser');
+        assert.strictEqual(win.document.getElementById('wbInspector').hidden, false);
+        assert.strictEqual(win.document.getElementById('wbPropEraser').hidden, false);
+        assert.strictEqual(win.document.getElementById('wbPropStrokeColor').hidden, true);
+        const clearInkBtn = win.document.getElementById('wbEraserClearInkBtn');
+        const clearAllBtn = win.document.getElementById('wbEraserClearAllBtn');
+        assert.strictEqual(clearInkBtn.disabled, false);
+        assert.strictEqual(clearAllBtn.disabled, false);
+
+        // Clear annotations removes only pen + highlighter, keeping the snapped rectangle
+        clearInkBtn.click();
+        assert.strictEqual(engine.getActivePage().elements.length, 1);
+        assert.strictEqual(engine.getActivePage().elements[0].type, 'rect');
+        assert.strictEqual(clearInkBtn.disabled, true);
+        assert.strictEqual(engine.undo(), true);
+        assert.strictEqual(engine.getActivePage().elements.length, 3);
+
+        // Clear all removes everything and is undoable
+        clearAllBtn.click();
+        assert.strictEqual(engine.getActivePage().elements.length, 0);
+        assert.strictEqual(clearAllBtn.disabled, true);
+        assert.strictEqual(engine.undo(), true);
+        assert.strictEqual(engine.getActivePage().elements.length, 3);
+
+        // G shortcut toggles snapToGrid
+        const beforeSnap = engine.state.defaults.snapToGrid;
+        win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'g', bubbles: true }));
+        assert.strictEqual(engine.state.defaults.snapToGrid, !beforeSnap);
+
+        // Shift constrains straight line angle to 0 / 45 / 90 degrees
+        engine.setSnapToGrid(false);
+        engine.clearPage();
+        engine.setTool('line');
+        engine.handlePointerDown({ button: 0, pointerType: 'mouse', pointerId: 1, clientX: 200, clientY: 200 });
+        engine.handlePointerMove({ pointerType: 'mouse', pointerId: 1, clientX: 350, clientY: 215, shiftKey: true });
+        engine.handlePointerUp({ pointerType: 'mouse', pointerId: 1, clientX: 350, clientY: 215, shiftKey: true });
+        const hLine = engine.getActivePage().elements.find(el => el.type === 'line');
+        assert.ok(hLine && Math.abs(hLine.points[1][1]) < 0.01, 'Shift on nearly horizontal line must snap exactly to 0 deg');
+
+        // Print / PDF button invokes window.print()
+        let printed = false;
+        win.print = () => { printed = true; };
+        win.document.getElementById('wbPrintBtn').click();
+        assert.strictEqual(printed, true, '#wbPrintBtn must trigger window.print()');
     });
 });

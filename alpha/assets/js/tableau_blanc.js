@@ -62,6 +62,7 @@
     }
 
     const EXTRA_SHORTCUT_ROWS = [
+        { labelKey: 'tableau_blanc.sc_snap', fallback: 'Magnétiser le fond', kbd: 'G' },
         { labelKey: 'tableau_blanc.sc_undo', fallback: 'Annuler / Rétablir', kbd: 'Ctrl+Z / Y' },
         { labelKey: 'tableau_blanc.sc_dup', fallback: 'Dupliquer / Supprimer', kbd: 'Ctrl+D / Suppr', kbdDe: 'Ctrl+D / Entf' },
         { labelKey: 'tableau_blanc.sc_zoom', fallback: 'Zoomer / Ajuster', kbd: 'Molette / Ctrl+0', kbdDe: 'Mausrad / Ctrl+0' },
@@ -1114,6 +1115,21 @@
         return sw;
     }
 
+    function constrainLineAngle(ax, ay, tx, ty) {
+        const dx = tx - ax;
+        const dy = ty - ay;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 1) {
+            return { x: tx, y: ty };
+        }
+        const step = Math.PI / 4;
+        const ang = Math.round(Math.atan2(dy, dx) / step) * step;
+        return {
+            x: ax + Math.cos(ang) * dist,
+            y: ay + Math.sin(ang) * dist
+        };
+    }
+
     function getArrowheadPoints(x2, y2, endAngle, headLen) {
         return {
             p1x: x2 - headLen * Math.cos(endAngle - Math.PI / 6),
@@ -2029,6 +2045,35 @@
             this.requestRender();
             notify(t('tableau_blanc.toast_page_cleared', 'Page effacée'), 'info');
             return true;
+        }
+
+        clearAnnotations() {
+            this.commitTextEditor();
+            const page = this.getActivePage();
+            const isRemovableInk = (el) => !el.locked && (el.type === 'pen' || el.type === 'highlighter');
+            if (!page.elements.some(isRemovableInk)) {
+                return false;
+            }
+            this.pushHistory();
+            const removedIds = new Set(page.elements.filter(isRemovableInk).map(el => el.id));
+            page.elements = page.elements.filter(el => !removedIds.has(el.id));
+            for (const id of removedIds) {
+                this.selectedIds.delete(id);
+            }
+            this.saveNow();
+            this.syncAllUi();
+            this.requestRender();
+            notify(t('tableau_blanc.toast_ink_cleared', 'Tracés effacés'), 'info');
+            return true;
+        }
+
+        printBoard() {
+            this.commitTextEditor();
+            this.closePopovers();
+            this.render();
+            if (typeof window !== 'undefined' && typeof window.print === 'function') {
+                window.print();
+            }
         }
 
         deleteSelection() {
@@ -3544,10 +3589,24 @@
                 this.requestRender();
             } else if (it.mode === 'draw-line') {
                 const endBind = this.findNearestBinding(wPt.x, wPt.y, el.id);
-                const sp = endBind ? { x: endBind.point.x, y: endBind.point.y, snapped: false } : this.snapPoint(wPt.x, wPt.y, e.altKey);
-                const ex = sp.x;
-                const ey = sp.y;
-                this.snapIndicator = sp.snapped ? { x: ex, y: ey } : null;
+                let ex;
+                let ey;
+                let snapped = false;
+                if (endBind) {
+                    ex = endBind.point.x;
+                    ey = endBind.point.y;
+                } else {
+                    const sp = this.snapPoint(wPt.x, wPt.y, e.altKey);
+                    ex = sp.x;
+                    ey = sp.y;
+                    snapped = sp.snapped;
+                    if (e.shiftKey) {
+                        const c = constrainLineAngle(el.x, el.y, ex, ey);
+                        ex = c.x;
+                        ey = c.y;
+                    }
+                }
+                this.snapIndicator = snapped ? { x: ex, y: ey } : null;
                 el.points = [[0, 0], [ex - el.x, ey - el.y]];
                 el.endBinding = endBind ? { elementId: endBind.elementId, side: endBind.side } : null;
                 this.requestRender();
@@ -3563,13 +3622,29 @@
                 this.ensureHistory(it);
                 const idx = it.handle === 'endpoint-0' ? 0 : 1;
                 const bind = this.findNearestBinding(wPt.x, wPt.y, el.id);
-                const sp = bind ? { x: bind.point.x, y: bind.point.y, snapped: false } : this.snapPoint(wPt.x, wPt.y, e.altKey);
-                const nx = sp.x;
-                const ny = sp.y;
-                this.snapIndicator = sp.snapped ? { x: nx, y: ny } : null;
+                const endAbsX = el.x + el.points[1][0];
+                const endAbsY = el.y + el.points[1][1];
+                let nx;
+                let ny;
+                let snapped = false;
+                if (bind) {
+                    nx = bind.point.x;
+                    ny = bind.point.y;
+                } else {
+                    const sp = this.snapPoint(wPt.x, wPt.y, e.altKey);
+                    nx = sp.x;
+                    ny = sp.y;
+                    snapped = sp.snapped;
+                    if (e.shiftKey) {
+                        const anchorX = idx === 0 ? endAbsX : el.x;
+                        const anchorY = idx === 0 ? endAbsY : el.y;
+                        const c = constrainLineAngle(anchorX, anchorY, nx, ny);
+                        nx = c.x;
+                        ny = c.y;
+                    }
+                }
+                this.snapIndicator = snapped ? { x: nx, y: ny } : null;
                 if (idx === 0) {
-                    const endAbsX = el.x + el.points[1][0];
-                    const endAbsY = el.y + el.points[1][1];
                     el.x = nx;
                     el.y = ny;
                     el.points = [[0, 0], [endAbsX - nx, endAbsY - ny]];
@@ -4025,7 +4100,8 @@
                 return;
             }
             const selected = this.getSelectedElements();
-            const show = selected.length > 0 || CREATION_INSPECTOR_TOOLS.has(this.activeTool);
+            const isEraserPanel = selected.length === 0 && this.activeTool === 'eraser';
+            const show = selected.length > 0 || isEraserPanel || CREATION_INSPECTOR_TOOLS.has(this.activeTool);
             inspector.hidden = !show;
             if (!show) {
                 return;
@@ -4043,16 +4119,27 @@
                 const g = document.getElementById(id);
                 if (g) { g.hidden = !visible; }
             };
-            toggleGroup('wbPropStrokeColor', !(targetTypes.size === 1 && targetTypes.has('image')));
-            toggleGroup('wbPropFillColor', hasClosedShape);
-            toggleGroup('wbPropFillStyle', hasNonStickyShape);
-            toggleGroup('wbPropStrokeWidth', !(targetTypes.size === 1 && (targetTypes.has('text') || targetTypes.has('image') || targetTypes.has('sticky'))));
-            toggleGroup('wbPropRenderStyle', hasLineStyle);
-            toggleGroup('wbPropStrokeDash', hasLineStyle);
-            toggleGroup('wbPropLineRouting', hasConnector);
-            toggleGroup('wbPropFontFamily', hasTextLike);
-            toggleGroup('wbPropFontSize', hasTextLike);
+            toggleGroup('wbPropStrokeColor', !isEraserPanel && !(targetTypes.size === 1 && targetTypes.has('image')));
+            toggleGroup('wbPropFillColor', !isEraserPanel && hasClosedShape);
+            toggleGroup('wbPropFillStyle', !isEraserPanel && hasNonStickyShape);
+            toggleGroup('wbPropStrokeWidth', !isEraserPanel && !(targetTypes.size === 1 && (targetTypes.has('text') || targetTypes.has('image') || targetTypes.has('sticky'))));
+            toggleGroup('wbPropRenderStyle', !isEraserPanel && hasLineStyle);
+            toggleGroup('wbPropStrokeDash', !isEraserPanel && hasLineStyle);
+            toggleGroup('wbPropLineRouting', !isEraserPanel && hasConnector);
+            toggleGroup('wbPropFontFamily', !isEraserPanel && hasTextLike);
+            toggleGroup('wbPropFontSize', !isEraserPanel && hasTextLike);
+            toggleGroup('wbPropEraser', isEraserPanel);
             toggleGroup('wbPropActions', selected.length > 0);
+
+            const activePageEls = this.getActivePage().elements;
+            const eraserInkBtn = document.getElementById('wbEraserClearInkBtn');
+            if (eraserInkBtn) {
+                eraserInkBtn.disabled = !activePageEls.some(el => !el.locked && (el.type === 'pen' || el.type === 'highlighter'));
+            }
+            const eraserClearBtn = document.getElementById('wbEraserClearAllBtn');
+            if (eraserClearBtn) {
+                eraserClearBtn.disabled = activePageEls.length === 0;
+            }
 
             for (const sw of inspector.querySelectorAll('.wb-swatch')) {
                 const prop = sw.dataset.prop;
@@ -4824,6 +4911,7 @@
                     notify(t('tableau_blanc.toast_exported_svg', 'SVG exporté'), 'success');
                 }],
                 ['wbCopyPngBtn', () => { this.closePopovers(); this.copyPNG(); }],
+                ['wbPrintBtn', () => this.printBoard()],
                 ['wbSaveJsonBtn', () => {
                     this.closePopovers();
                     this.downloadFile('tableau-blanc.ednum.json', this.exportJSON(), 'application/json');
@@ -4835,6 +4923,8 @@
                     if (jsonIn) { jsonIn.click(); }
                 }],
                 ['wbClearPageBtn', () => { this.closePopovers(); this.clearPage(); }],
+                ['wbEraserClearInkBtn', () => this.clearAnnotations()],
+                ['wbEraserClearAllBtn', () => this.clearPage()],
                 ['wbHelpBtn', () => this.toggleShortcutsModal(true)],
                 ['wbCloseShortcutsBtn', () => this.toggleShortcutsModal(false)]
             ];
@@ -4969,6 +5059,14 @@
                 const lower = e.key.toLowerCase();
                 if (lower === 'q') {
                     this.toggleToolLock();
+                } else if (lower === 'g') {
+                    this.toggleSnapToGrid();
+                    notify(
+                        this.state.defaults.snapToGrid
+                            ? t('tableau_blanc.toast_snap_on', 'Magnétisme activé')
+                            : t('tableau_blanc.toast_snap_off', 'Magnétisme désactivé'),
+                        'info'
+                    );
                 } else if (lower === 'i') {
                     const imgIn = document.getElementById('wbImageInput');
                     if (imgIn) { imgIn.click(); }
