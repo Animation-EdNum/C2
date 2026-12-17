@@ -8,6 +8,8 @@ const path = require('path');
 
 const htmlPath = path.resolve(__dirname, '../../../alpha/webapps/teacher/tableau_blanc.html');
 const htmlSrc = fs.readFileSync(htmlPath, 'utf-8');
+const cssPath = path.resolve(__dirname, '../../../alpha/assets/css/tableau_blanc.css');
+const cssSrc = fs.readFileSync(cssPath, 'utf-8');
 const jsPath = path.resolve(__dirname, '../../../alpha/assets/js/tableau_blanc.js');
 const jsSrc = fs.readFileSync(jsPath, 'utf-8');
 
@@ -429,6 +431,14 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         assert.strictEqual(fillButtons.length, 11, 'Fill palette must contain 11 preset swatches');
         assert.ok(fillCustom, 'Fill palette must include a 12th custom color picker swatch');
 
+        // Regression guard against base.css `button { min-width: 44px; min-height: 44px; }` overflow
+        const inspectorBlock = cssSrc.match(/\.wb-inspector\s*\{[\s\S]*?\}/);
+        const swatchBlock = cssSrc.match(/\.wb-swatch\s*\{[\s\S]*?\}/);
+        const segBtnBlock = cssSrc.match(/\.wb-seg-btn\s*\{[\s\S]*?\}/);
+        assert.ok(inspectorBlock && /overflow-x:\s*hidden/.test(inspectorBlock[0]), '.wb-inspector must enforce overflow-x: hidden');
+        assert.ok(swatchBlock && /min-width:\s*0/.test(swatchBlock[0]) && /min-height:\s*0/.test(swatchBlock[0]), '.wb-swatch must override base.css min-width/min-height');
+        assert.ok(segBtnBlock && /min-width:\s*0/.test(segBtnBlock[0]) && /min-height:\s*0/.test(segBtnBlock[0]), '.wb-seg-btn must override base.css min-width/min-height');
+
         const rect = engine.addElement({ type: 'rect', x: 50, y: 50, width: 140, height: 90 });
         engine.selectedIds = new Set([rect.id]);
 
@@ -472,18 +482,43 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         engine.toggleCurtain(false);
         assert.strictEqual(curtainOverlay.hidden, true);
 
-        // Spotlight variant: circle vs rect
+        // Spotlight variant: circle vs rect via evenodd SVG path and direct menu items
         const spotOverlay = win.document.getElementById('wbSpotlightOverlay');
-        const cutCircle = win.document.getElementById('wbSpotlightCutCircle');
-        const cutRect = win.document.getElementById('wbSpotlightCutRect');
+        const spotFrame = win.document.getElementById('wbSpotlightFrame');
+        const spotPath = win.document.getElementById('wbSpotlightPath');
+        const circleMenuBtn = win.document.getElementById('wbMaskSpotlightCircle');
+        const rectMenuBtn = win.document.getElementById('wbMaskSpotlightRect');
+        const circleCtrlBtn = win.document.getElementById('wbSpotlightCircleBtn');
+        const rectCtrlBtn = win.document.getElementById('wbSpotlightRectBtn');
+
+        assert.strictEqual(spotPath.getAttribute('fill-rule'), 'evenodd');
+        circleMenuBtn.click();
+        assert.strictEqual(spotOverlay.hidden, false);
+        assert.strictEqual(spotFrame.classList.contains('is-circle'), true);
+        assert.strictEqual(circleCtrlBtn.classList.contains('active'), true);
+        assert.strictEqual(rectCtrlBtn.classList.contains('active'), false);
+        const circleD = spotPath.getAttribute('d') || '';
+        assert.ok(circleD.includes(' A '), 'Circle spotlight path must include SVG arc cutout');
+
+        rectCtrlBtn.click();
+        assert.strictEqual(spotFrame.classList.contains('is-rect'), true);
+        assert.strictEqual(rectCtrlBtn.classList.contains('active'), true);
+        assert.strictEqual(circleCtrlBtn.classList.contains('active'), false);
+        const rectD = spotPath.getAttribute('d') || '';
+        assert.notStrictEqual(rectD, circleD, 'Rectangle spotlight path must differ from circle path');
+        assert.ok(rectD.includes(' V '), 'Rectangle spotlight path must emit vertical/horizontal rounded-rect edges');
+
+        // Clicking active shape item in popover closes spotlight; clicking other shape switches directly
+        circleMenuBtn.click();
+        assert.strictEqual(spotOverlay.hidden, false);
+        assert.strictEqual(spotFrame.classList.contains('is-circle'), true);
+        circleMenuBtn.click();
+        assert.strictEqual(spotOverlay.hidden, true);
+
         engine.toggleSpotlight(true, 'circle');
         assert.strictEqual(spotOverlay.hidden, false);
-        assert.strictEqual(cutCircle.hidden, false);
-        assert.strictEqual(cutRect.hidden, true);
-
-        engine.toggleSpotlightShape();
-        assert.strictEqual(cutCircle.hidden, true);
-        assert.strictEqual(cutRect.hidden, false);
+        rectMenuBtn.click();
+        assert.strictEqual(spotFrame.classList.contains('is-rect'), true);
 
         // Cover patches variant: add, reveal/hide, remove, clearAllMasks
         const cover = engine.addCoverPatch({ x: 100, y: 120, width: 200, height: 100 });

@@ -2075,6 +2075,9 @@
             const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
             this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
             this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+            if (this.spotlight && this.spotlight.active) {
+                this.syncMasksUi();
+            }
             this.requestRender();
         }
 
@@ -3619,32 +3622,84 @@
         }
 
         // --- Masks (Projecteur Spotlight + Caches de réponse) ---
-        toggleSpotlight(forceActive, shape) {
-            const next = forceActive !== undefined ? Boolean(forceActive) : !this.spotlight.active;
-            if (shape === 'circle' || shape === 'rect') {
-                this.spotlight.shape = shape;
+        buildSpotlightPathD(wsWidth, wsHeight, spot) {
+            const maxW = Math.max(1200, Math.ceil(wsWidth));
+            const maxH = Math.max(800, Math.ceil(wsHeight));
+            const outer = `M -1000 -1000 H ${maxW + 2000} V ${maxH + 2000} H -1000 Z`;
+            if (spot.shape === 'rect') {
+                const x = Math.round(spot.x);
+                const y = Math.round(spot.y);
+                const w = Math.max(40, Math.round(spot.width));
+                const h = Math.max(40, Math.round(spot.height));
+                const r = Math.min(16, Math.floor(w / 4), Math.floor(h / 4));
+                return `${outer} M ${x + r} ${y} H ${x + w - r} A ${r} ${r} 0 0 1 ${x + w} ${y + r} V ${y + h - r} A ${r} ${r} 0 0 1 ${x + w - r} ${y + h} H ${x + r} A ${r} ${r} 0 0 1 ${x} ${y + h - r} V ${y + r} A ${r} ${r} 0 0 1 ${x + r} ${y} Z`;
             }
+            const rx = Math.max(20, Math.round(spot.width / 2));
+            const ry = Math.max(20, Math.round(spot.height / 2));
+            const cx = Math.round(spot.x + rx);
+            const cy = Math.round(spot.y + ry);
+            return `${outer} M ${cx - rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`;
+        }
+
+        toggleSpotlight(forceActive, shape) {
+            const hasShape = (shape === 'circle' || shape === 'rect');
+            let next;
+            if (forceActive !== undefined) {
+                next = Boolean(forceActive);
+            } else if (hasShape) {
+                next = !(this.spotlight.active && this.spotlight.shape === shape);
+            } else {
+                next = !this.spotlight.active;
+            }
+            const targetShape = hasShape ? shape : this.spotlight.shape;
+            const ws = this.getWorkspaceBounds();
             if (next && !this.spotlight.active) {
-                const ws = this.getWorkspaceBounds();
-                const w = clamp(Math.round(ws.width * 0.28), 180, 360);
-                const h = this.spotlight.shape === 'circle' ? w : clamp(Math.round(ws.height * 0.30), 150, 280);
+                this.spotlight.shape = targetShape;
+                const w = targetShape === 'circle'
+                    ? clamp(Math.round(ws.width * 0.28), 180, 340)
+                    : clamp(Math.round(ws.width * 0.34), 220, 440);
+                const h = targetShape === 'circle'
+                    ? w
+                    : clamp(Math.round(ws.height * 0.26), 150, 280);
                 this.spotlight.width = w;
                 this.spotlight.height = h;
                 this.spotlight.x = Math.round((ws.width - w) / 2);
                 this.spotlight.y = Math.round((ws.height - h) / 2);
+            } else if (next && hasShape && this.spotlight.shape !== targetShape) {
+                this.setSpotlightShape(targetShape);
+                return;
             }
             this.spotlight.active = next;
             this.syncMasksUi();
         }
 
-        toggleSpotlightShape() {
-            this.spotlight.shape = this.spotlight.shape === 'circle' ? 'rect' : 'circle';
-            if (this.spotlight.shape === 'circle') {
-                const side = Math.round((this.spotlight.width + this.spotlight.height) / 2);
+        setSpotlightShape(shape) {
+            if (shape !== 'circle' && shape !== 'rect') {
+                return;
+            }
+            this.spotlight.shape = shape;
+            const ws = this.getWorkspaceBounds();
+            if (shape === 'circle') {
+                const side = clamp(
+                    Math.round((this.spotlight.width + this.spotlight.height) / 2),
+                    120,
+                    Math.max(120, Math.min(ws.width, ws.height) - 32)
+                );
                 this.spotlight.width = side;
                 this.spotlight.height = side;
+            } else if (Math.abs(this.spotlight.width - this.spotlight.height) < 12) {
+                const nextW = clamp(Math.round(this.spotlight.width * 1.28), 160, Math.max(160, ws.width - 32));
+                const nextH = clamp(Math.round(this.spotlight.height * 0.78), 120, Math.max(120, ws.height - 32));
+                this.spotlight.width = nextW;
+                this.spotlight.height = nextH;
             }
+            this.spotlight.x = clamp(this.spotlight.x, 0, Math.max(0, ws.width - this.spotlight.width));
+            this.spotlight.y = clamp(this.spotlight.y, 0, Math.max(0, ws.height - this.spotlight.height));
             this.syncMasksUi();
+        }
+
+        toggleSpotlightShape() {
+            this.setSpotlightShape(this.spotlight.shape === 'circle' ? 'rect' : 'circle');
         }
 
         setSpotlightRect(spec) {
@@ -3713,30 +3768,18 @@
         syncMasksUi() {
             const spotOverlay = document.getElementById('wbSpotlightOverlay');
             const spotFrame = document.getElementById('wbSpotlightFrame');
-            const cutCircle = document.getElementById('wbSpotlightCutCircle');
-            const cutRect = document.getElementById('wbSpotlightCutRect');
-            const shapeBtn = document.getElementById('wbSpotlightShapeBtn');
+            const spotPath = document.getElementById('wbSpotlightPath');
+            const circleBtn = document.getElementById('wbSpotlightCircleBtn');
+            const rectBtn = document.getElementById('wbSpotlightRectBtn');
+            const isCircle = this.spotlight.shape === 'circle';
 
             if (spotOverlay) {
                 spotOverlay.hidden = !this.spotlight.active;
             }
             if (this.spotlight.active) {
-                const isCircle = this.spotlight.shape === 'circle';
-                if (cutCircle) {
-                    cutCircle.hidden = !isCircle;
-                    cutCircle.style.display = isCircle ? '' : 'none';
-                    cutCircle.setAttribute('cx', String(Math.round(this.spotlight.x + this.spotlight.width / 2)));
-                    cutCircle.setAttribute('cy', String(Math.round(this.spotlight.y + this.spotlight.height / 2)));
-                    cutCircle.setAttribute('rx', String(Math.round(this.spotlight.width / 2)));
-                    cutCircle.setAttribute('ry', String(Math.round(this.spotlight.height / 2)));
-                }
-                if (cutRect) {
-                    cutRect.hidden = isCircle;
-                    cutRect.style.display = isCircle ? 'none' : '';
-                    cutRect.setAttribute('x', String(Math.round(this.spotlight.x)));
-                    cutRect.setAttribute('y', String(Math.round(this.spotlight.y)));
-                    cutRect.setAttribute('width', String(Math.round(this.spotlight.width)));
-                    cutRect.setAttribute('height', String(Math.round(this.spotlight.height)));
+                const ws = this.getWorkspaceBounds();
+                if (spotPath) {
+                    spotPath.setAttribute('d', this.buildSpotlightPathD(ws.width, ws.height, this.spotlight));
                 }
                 if (spotFrame) {
                     spotFrame.classList.toggle('is-circle', isCircle);
@@ -3746,8 +3789,13 @@
                     spotFrame.style.width = Math.round(this.spotlight.width) + 'px';
                     spotFrame.style.height = Math.round(this.spotlight.height) + 'px';
                 }
-                if (shapeBtn) {
-                    shapeBtn.textContent = isCircle ? '▭' : '◯';
+                if (circleBtn) {
+                    circleBtn.classList.toggle('active', isCircle);
+                    circleBtn.setAttribute('aria-pressed', isCircle ? 'true' : 'false');
+                }
+                if (rectBtn) {
+                    rectBtn.classList.toggle('active', !isCircle);
+                    rectBtn.setAttribute('aria-pressed', !isCircle ? 'true' : 'false');
                 }
             }
 
@@ -3811,17 +3859,17 @@
             }
 
             const maskBtn = document.getElementById('wbMaskBtn');
-            const spotToggleItem = document.getElementById('wbMaskSpotlightToggle');
-            const shapeToggleItem = document.getElementById('wbMaskShapeToggle');
+            const spotCircleItem = document.getElementById('wbMaskSpotlightCircle');
+            const spotRectItem = document.getElementById('wbMaskSpotlightRect');
             const anyMask = this.spotlight.active || this.covers.length > 0;
             if (maskBtn) {
                 maskBtn.classList.toggle('active', anyMask);
             }
-            if (spotToggleItem) {
-                spotToggleItem.classList.toggle('active', this.spotlight.active);
+            if (spotCircleItem) {
+                spotCircleItem.classList.toggle('active', this.spotlight.active && isCircle);
             }
-            if (shapeToggleItem) {
-                shapeToggleItem.disabled = !this.spotlight.active;
+            if (spotRectItem) {
+                spotRectItem.classList.toggle('active', this.spotlight.active && !isCircle);
             }
         }
 
@@ -4425,12 +4473,13 @@
                 e.stopPropagation();
                 togglePopover('wbMaskPopover', e.currentTarget);
             });
-            bindBtn('wbMaskSpotlightToggle', () => {
+            bindBtn('wbMaskSpotlightCircle', () => {
                 this.closePopovers();
-                this.toggleSpotlight();
+                this.toggleSpotlight(undefined, 'circle');
             });
-            bindBtn('wbMaskShapeToggle', () => {
-                this.toggleSpotlightShape();
+            bindBtn('wbMaskSpotlightRect', () => {
+                this.closePopovers();
+                this.toggleSpotlight(undefined, 'rect');
             });
             bindBtn('wbAddCoverBtn', () => {
                 this.closePopovers();
@@ -4441,7 +4490,8 @@
                 this.clearAllMasks();
             });
 
-            bindBtn('wbSpotlightShapeBtn', () => this.toggleSpotlightShape());
+            bindBtn('wbSpotlightCircleBtn', () => this.setSpotlightShape('circle'));
+            bindBtn('wbSpotlightRectBtn', () => this.setSpotlightShape('rect'));
             bindBtn('wbSpotlightCloseBtn', () => this.toggleSpotlight(false));
 
             bindBtn('wbWidgetsBtn', (e) => {
@@ -4482,6 +4532,21 @@
                         startX: e.clientX,
                         startY: e.clientY,
                         orig: { ...this.curtain }
+                    });
+                });
+            }
+
+            const spotPath = document.getElementById('wbSpotlightPath');
+            if (spotPath) {
+                spotPath.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    startOverlayDrag({
+                        kind: 'spotlight',
+                        mode: 'move',
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        orig: { ...this.spotlight }
                     });
                 });
             }

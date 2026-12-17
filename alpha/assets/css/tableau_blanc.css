@@ -357,6 +357,8 @@ body.projection .wb-popover-bg {
     position: relative;
     width: 38px;
     height: 38px;
+    min-width: 38px;
+    min-height: 38px;
     border: 1px solid transparent;
     border-radius: var(--radius-lg);
     background: transparent;
@@ -433,6 +435,7 @@ body.dark .wb-tool-btn.active-lock {
 .wb-pill-btn {
     height: 36px;
     min-width: 36px;
+    min-height: 36px;
     padding: 0 9px;
     border: none;
     border-radius: var(--radius-lg);
@@ -475,13 +478,14 @@ body.dark .wb-tool-btn.active-lock {
 .wb-inspector {
     top: 74px;
     left: 16px;
-    width: 224px;
+    width: 236px;
     max-height: calc(100% - 152px);
+    overflow-x: hidden;
     overflow-y: auto;
     padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 11px;
+    gap: 10px;
     scrollbar-width: thin;
 }
 
@@ -509,14 +513,19 @@ body.dark .wb-tool-btn.active-lock {
 
 .wb-swatch-row {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
 }
 
 .wb-swatch {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
+    width: 26px;
+    height: 26px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    justify-self: center;
+    border-radius: 7px;
     border: 1.5px solid rgba(15, 23, 42, 0.20);
     cursor: pointer;
     position: relative;
@@ -554,7 +563,7 @@ body.dark .wb-swatch {
 .wb-swatch-custom-core {
     width: 100%;
     height: 100%;
-    border-radius: 5px;
+    border-radius: 4px;
     background: #ffffff;
     border: 1px solid rgba(15, 23, 42, 0.18);
     pointer-events: none;
@@ -572,14 +581,18 @@ body.dark .wb-swatch {
 }
 
 .wb-seg-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(36px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 4px;
 }
 
 .wb-seg-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
     height: 30px;
     padding: 0 6px;
+    white-space: nowrap;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: transparent;
@@ -614,6 +627,7 @@ body.dark .wb-swatch {
 }
 
 .wb-seg-row--routing .wb-seg-btn {
+    flex: 1 1 0;
     flex-direction: column;
     height: 46px;
     padding: 4px 2px;
@@ -637,6 +651,7 @@ body.dark .wb-swatch {
 .wb-actions-row .wb-pill-btn {
     height: 32px;
     min-width: 32px;
+    min-height: 32px;
     padding: 0 8px;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
@@ -792,15 +807,16 @@ body.dark .wb-swatch {
 }
 
 .wb-mini-ctrl-btn {
-    min-width: 28px;
-    height: 28px;
+    min-width: 32px;
+    min-height: 32px;
+    height: 32px;
     padding: 0 8px;
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 8px;
     background: rgba(15, 23, 42, 0.80);
     color: #f8fafc;
     font-family: inherit;
-    font-size: 0.74rem;
+    font-size: 0.78rem;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
@@ -812,6 +828,11 @@ body.dark .wb-swatch {
 
 .wb-mini-ctrl-btn:hover {
     background: #2563eb;
+}
+
+.wb-mini-ctrl-btn.active {
+    background: #2563eb;
+    border-color: #93c5fd;
 }
 
 .wb-mini-ctrl-btn.danger:hover {
@@ -848,7 +869,13 @@ body.dark .wb-swatch {
 
 .wb-spotlight-backdrop {
     fill: rgba(15, 23, 42, 0.86);
-    pointer-events: auto;
+    fill-rule: evenodd;
+    pointer-events: visibleFill;
+    cursor: grab;
+}
+
+.wb-spotlight-backdrop:active {
+    cursor: grabbing;
 }
 
 .wb-spotlight-frame {
@@ -1104,6 +1131,9 @@ body.dark .wb-swatch {
 .wb-widget-btn {
     width: 24px;
     height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0;
     border: none;
     border-radius: 6px;
     background: rgba(255, 255, 255, 0.14);
@@ -1210,6 +1240,7 @@ body.dark .wb-swatch {
 
 .wb-menu-item {
     width: 100%;
+    min-height: 36px;
     padding: 8px 10px;
     border: none;
     border-radius: var(--radius-md);
@@ -1226,8 +1257,13 @@ body.dark .wb-swatch {
     transition: background-color 0.14s ease, color 0.14s ease;
 }
 
-.wb-menu-item:hover {
+.wb-menu-item:hover:not(:disabled) {
     background: var(--wb-pill-hover);
+}
+
+.wb-menu-item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 .wb-menu-item.active {
@@ -1434,6 +1470,8 @@ body.high-contrast footer.no-print a {
     .wb-tool-btn {
         width: 44px;
         height: 44px;
+        min-width: 44px;
+        min-height: 44px;
     }
 
     .wb-pill-btn {

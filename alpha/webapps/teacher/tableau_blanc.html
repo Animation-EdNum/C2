@@ -114,14 +114,7 @@
             <!-- Spotlight (Mask Variant 1) -->
             <div id="wbSpotlightOverlay" class="wb-spotlight-overlay" hidden>
                 <svg class="wb-spotlight-svg" width="100%" height="100%" aria-hidden="true">
-                    <defs>
-                        <mask id="wbSpotlightMask">
-                            <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"></rect>
-                            <ellipse id="wbSpotlightCutCircle" cx="500" cy="340" rx="150" ry="150" fill="#000000"></ellipse>
-                            <rect id="wbSpotlightCutRect" x="350" y="220" width="300" height="220" rx="16" fill="#000000" hidden></rect>
-                        </mask>
-                    </defs>
-                    <rect class="wb-spotlight-backdrop" x="0" y="0" width="100%" height="100%" mask="url(#wbSpotlightMask)"></rect>
+                    <path id="wbSpotlightPath" class="wb-spotlight-backdrop" fill-rule="evenodd"></path>
                 </svg>
                 <div id="wbSpotlightFrame" class="wb-spotlight-frame">
                     <div class="wb-spotlight-drag-bar" data-spotlight-handle="move" title="Déplacer le projecteur"
@@ -129,9 +122,12 @@
                         <span class="wb-spotlight-grip"></span>
                     </div>
                     <div class="wb-spotlight-controls">
-                        <button type="button" class="wb-mini-ctrl-btn" id="wbSpotlightShapeBtn"
-                            aria-label="Changer la forme du projecteur" title="Changer la forme du projecteur"
-                            data-i18n-attr="aria-label:tableau_blanc.spotlight_shape;title:tableau_blanc.spotlight_shape">◯ / ▭</button>
+                        <button type="button" class="wb-mini-ctrl-btn" id="wbSpotlightCircleBtn"
+                            data-spotlight-shape="circle" aria-label="Forme cercle" title="Forme cercle"
+                            data-i18n-attr="aria-label:tableau_blanc.spotlight_circle;title:tableau_blanc.spotlight_circle">◯</button>
+                        <button type="button" class="wb-mini-ctrl-btn" id="wbSpotlightRectBtn"
+                            data-spotlight-shape="rect" aria-label="Forme rectangle" title="Forme rectangle"
+                            data-i18n-attr="aria-label:tableau_blanc.spotlight_rect;title:tableau_blanc.spotlight_rect">▭</button>
                         <button type="button" class="wb-mini-ctrl-btn danger" id="wbSpotlightCloseBtn"
                             aria-label="Fermer le projecteur" title="Fermer le projecteur"
                             data-i18n-attr="aria-label:tableau_blanc.spotlight_close;title:tableau_blanc.spotlight_close"><i data-fa="xmark"></i></button>
@@ -621,17 +617,17 @@
 
             <!-- Mask Popover -->
             <div class="wb-island wb-popover wb-popover-bottom wb-popover-mask" id="wbMaskPopover" hidden role="menu">
-                <button type="button" class="wb-menu-item" id="wbMaskSpotlightToggle" role="menuitem">
-                    <i data-fa="bullseye"></i>
-                    <span data-i18n="tableau_blanc.mask_spotlight">Projecteur (Spotlight)</span>
-                </button>
-                <button type="button" class="wb-menu-item" id="wbMaskShapeToggle" role="menuitem">
+                <button type="button" class="wb-menu-item" id="wbMaskSpotlightCircle" data-mask-shape="circle" role="menuitem">
                     <i data-fa="circle"></i>
-                    <span id="wbMaskShapeLabel" data-i18n="tableau_blanc.mask_shape_toggle">Forme : Cercle / Rectangle</span>
+                    <span data-i18n="tableau_blanc.mask_spotlight_circle">Projecteur : Cercle</span>
+                </button>
+                <button type="button" class="wb-menu-item" id="wbMaskSpotlightRect" data-mask-shape="rect" role="menuitem">
+                    <i data-fa="square"></i>
+                    <span data-i18n="tableau_blanc.mask_spotlight_rect">Projecteur : Rectangle</span>
                 </button>
                 <div class="wb-popover-divider" aria-hidden="true"></div>
                 <button type="button" class="wb-menu-item" id="wbAddCoverBtn" role="menuitem">
-                    <i data-fa="square"></i>
+                    <i data-fa="eye-slash"></i>
                     <span data-i18n="tableau_blanc.mask_add_cover">Ajouter un cache de réponse</span>
                 </button>
                 <button type="button" class="wb-menu-item danger" id="wbClearMasksBtn" role="menuitem">
