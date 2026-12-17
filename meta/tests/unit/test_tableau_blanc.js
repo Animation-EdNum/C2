@@ -563,4 +563,42 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         assert.strictEqual(win.document.getElementById('wbSpotlightOverlay').hidden, true);
         assert.strictEqual(win.document.querySelectorAll('#wbCoversLayer .wb-cover-patch').length, 0);
     });
+
+    await t.test('14. Bottom toolbar positioning and writing-tools-first order', () => {
+        const toolbarBlock = cssSrc.match(/\.wb-toolbar\s*\{[\s\S]*?\}/);
+        const pagesBlock = cssSrc.match(/\.wb-pages-bar\s*\{[\s\S]*?\}/);
+        assert.ok(toolbarBlock && /bottom:\s*16px/.test(toolbarBlock[0]), '.wb-toolbar must be anchored at bottom');
+        assert.ok(toolbarBlock && !/\btop:\s*16px/.test(toolbarBlock[0]), '.wb-toolbar must not be anchored at top');
+        assert.ok(pagesBlock && /top:\s*16px/.test(pagesBlock[0]), '.wb-pages-bar must move to top-center');
+
+        const toolOrder = Array.from(win.document.querySelectorAll('.wb-toolbar [data-tool]'))
+            .map(el => el.dataset.tool);
+        assert.deepStrictEqual(
+            toolOrder,
+            ['pen', 'highlighter', 'text', 'eraser', 'select', 'hand', 'rect', 'diamond', 'ellipse', 'arrow', 'line', 'sticky'],
+            'Writing tools (pen, highlighter, text, eraser) must come first in the toolbar'
+        );
+
+        // Numeric shortcuts match the new writing-first order
+        win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: '1', bubbles: true }));
+        assert.strictEqual(engine.activeTool, 'pen');
+        win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: '2', bubbles: true }));
+        assert.strictEqual(engine.activeTool, 'highlighter');
+        win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: '3', bubbles: true }));
+        assert.strictEqual(engine.activeTool, 'text');
+        win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: '4', bubbles: true }));
+        assert.strictEqual(engine.activeTool, 'eraser');
+        win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: '5', bubbles: true }));
+        assert.strictEqual(engine.activeTool, 'select');
+
+        // Dynamic widget corner inset clears raised bottom islands on narrow viewports (< 1180px)
+        const bottomLeft = win.document.querySelector('.wb-bottom-left');
+        const bottomRight = win.document.querySelector('.wb-bottom-right');
+        bottomLeft.getBoundingClientRect = () => ({ left: 16, right: 279, top: 602, bottom: 648, width: 263, height: 46 });
+        bottomRight.getBoundingClientRect = () => ({ left: 850, right: 991, top: 602, bottom: 648, width: 141, height: 46 });
+        const insets = engine.getWidgetSafeInsets();
+        assert.strictEqual(insets.bottom, 130, 'Bottom inset must clear raised bottom islands (720 - 602 + 12)');
+        const pos = engine.computeCornerPosition('bottom-left', 340, 320, 16);
+        assert.ok(pos.y + 320 <= 602, 'Bottom-snapped widget must not overlap raised .wb-bottom-left island');
+    });
 });

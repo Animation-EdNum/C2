@@ -100,7 +100,7 @@
                 data-i18n-attr="aria-label:tableau_blanc.canvas_aria"></canvas>
 
             <div class="wb-empty-hint" id="wbEmptyHint" aria-hidden="true">
-                <p data-i18n="tableau_blanc.empty_hint">Choisissez un outil ci-dessus, double-cliquez pour écrire ou
+                <p data-i18n="tableau_blanc.empty_hint">Choisissez un outil ci-dessous, double-cliquez pour écrire ou
                     glissez une image.</p>
             </div>
 
@@ -166,24 +166,46 @@
                 <i data-fa="compress"></i>
             </button>
 
-            <!-- Top Center Toolbar -->
+            <!-- Bottom Center Toolbar (writing tools first) -->
             <div class="wb-island wb-toolbar" role="toolbar" aria-label="Outils de dessin"
                 data-i18n-attr="aria-label:tableau_blanc.toolbar_aria">
-                <button type="button" class="wb-tool-btn" id="wbLockToolBtn" data-action="lock-tool"
-                    data-tooltip="Garder l'outil actif (Q)" aria-label="Garder l'outil actif (Q)" aria-pressed="false"
-                    data-i18n-attr="data-tooltip:tableau_blanc.tool_lock;aria-label:tableau_blanc.tool_lock">
-                    <i data-fa="lock-open" id="wbLockOpenIcon"></i>
-                    <i data-fa="lock" id="wbLockClosedIcon" style="display:none;"></i>
-                    <span class="wb-key-hint">Q</span>
+                <button type="button" class="wb-tool-btn" data-tool="pen" data-tooltip="Crayon (P / 1)"
+                    aria-label="Crayon (P / 1)" aria-pressed="false"
+                    data-i18n-attr="data-tooltip:tableau_blanc.tool_pen;aria-label:tableau_blanc.tool_pen">
+                    <i data-fa="pen"></i>
+                    <span class="wb-key-hint">1</span>
+                </button>
+                <button type="button" class="wb-tool-btn" data-tool="highlighter" data-tooltip="Surligneur (M / 2)"
+                    aria-label="Surligneur (M / 2)" aria-pressed="false"
+                    data-i18n-attr="data-tooltip:tableau_blanc.tool_highlighter;aria-label:tableau_blanc.tool_highlighter">
+                    <i data-fa="marker"></i>
+                    <span class="wb-key-hint">2</span>
+                </button>
+                <button type="button" class="wb-tool-btn" data-tool="text" data-tooltip="Texte (T / 3)"
+                    aria-label="Texte (T / 3)" aria-pressed="false"
+                    data-i18n-attr="data-tooltip:tableau_blanc.tool_text;aria-label:tableau_blanc.tool_text">
+                    <i data-fa="a"></i>
+                    <span class="wb-key-hint">3</span>
+                </button>
+                <button type="button" class="wb-tool-btn" data-tool="eraser" data-tooltip="Gomme (E / 4)"
+                    aria-label="Gomme (E / 4)" aria-pressed="false"
+                    data-i18n-attr="data-tooltip:tableau_blanc.tool_eraser;aria-label:tableau_blanc.tool_eraser">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path>
+                        <path d="M22 21H7"></path>
+                        <path d="m5 11 9 9"></path>
+                    </svg>
+                    <span class="wb-key-hint">4</span>
                 </button>
 
                 <div class="wb-divider" aria-hidden="true"></div>
 
-                <button type="button" class="wb-tool-btn active" data-tool="select" data-tooltip="Sélectionner (V / 1)"
-                    aria-label="Sélectionner (V / 1)" aria-pressed="true"
+                <button type="button" class="wb-tool-btn active" data-tool="select" data-tooltip="Sélectionner (V / 5)"
+                    aria-label="Sélectionner (V / 5)" aria-pressed="true"
                     data-i18n-attr="data-tooltip:tableau_blanc.tool_select;aria-label:tableau_blanc.tool_select">
                     <i data-fa="hand-pointer"></i>
-                    <span class="wb-key-hint">1</span>
+                    <span class="wb-key-hint">5</span>
                 </button>
                 <button type="button" class="wb-tool-btn" data-tool="hand" data-tooltip="Déplacer la vue (H / Espace)"
                     aria-label="Déplacer la vue (H / Espace)" aria-pressed="false"
@@ -194,60 +216,42 @@
 
                 <div class="wb-divider" aria-hidden="true"></div>
 
-                <button type="button" class="wb-tool-btn" data-tool="rect" data-tooltip="Rectangle (R / 2)"
-                    aria-label="Rectangle (R / 2)" aria-pressed="false"
+                <button type="button" class="wb-tool-btn" data-tool="rect" data-tooltip="Rectangle (R / 6)"
+                    aria-label="Rectangle (R / 6)" aria-pressed="false"
                     data-i18n-attr="data-tooltip:tableau_blanc.tool_rect;aria-label:tableau_blanc.tool_rect">
                     <i data-fa="square"></i>
-                    <span class="wb-key-hint">2</span>
+                    <span class="wb-key-hint">6</span>
                 </button>
-                <button type="button" class="wb-tool-btn" data-tool="diamond" data-tooltip="Losange (D / 3)"
-                    aria-label="Losange (D / 3)" aria-pressed="false"
+                <button type="button" class="wb-tool-btn" data-tool="diamond" data-tooltip="Losange (D / 7)"
+                    aria-label="Losange (D / 7)" aria-pressed="false"
                     data-i18n-attr="data-tooltip:tableau_blanc.tool_diamond;aria-label:tableau_blanc.tool_diamond">
                     <i data-fa="diamond"></i>
-                    <span class="wb-key-hint">3</span>
+                    <span class="wb-key-hint">7</span>
                 </button>
-                <button type="button" class="wb-tool-btn" data-tool="ellipse" data-tooltip="Ellipse / Cercle (O / 4)"
-                    aria-label="Ellipse / Cercle (O / 4)" aria-pressed="false"
+                <button type="button" class="wb-tool-btn" data-tool="ellipse" data-tooltip="Ellipse / Cercle (O / 8)"
+                    aria-label="Ellipse / Cercle (O / 8)" aria-pressed="false"
                     data-i18n-attr="data-tooltip:tableau_blanc.tool_ellipse;aria-label:tableau_blanc.tool_ellipse">
                     <i data-fa="circle"></i>
-                    <span class="wb-key-hint">4</span>
+                    <span class="wb-key-hint">8</span>
                 </button>
-                <button type="button" class="wb-tool-btn" data-tool="arrow" data-tooltip="Flèche (A / 5)"
-                    aria-label="Flèche (A / 5)" aria-pressed="false"
+                <button type="button" class="wb-tool-btn" data-tool="arrow" data-tooltip="Flèche (A / 9)"
+                    aria-label="Flèche (A / 9)" aria-pressed="false"
                     data-i18n-attr="data-tooltip:tableau_blanc.tool_arrow;aria-label:tableau_blanc.tool_arrow">
                     <i data-fa="arrow-right"></i>
-                    <span class="wb-key-hint">5</span>
+                    <span class="wb-key-hint">9</span>
                 </button>
-                <button type="button" class="wb-tool-btn" data-tool="line" data-tooltip="Ligne droite (L / 6)"
-                    aria-label="Ligne droite (L / 6)" aria-pressed="false"
+                <button type="button" class="wb-tool-btn" data-tool="line" data-tooltip="Ligne droite (L / 0)"
+                    aria-label="Ligne droite (L / 0)" aria-pressed="false"
                     data-i18n-attr="data-tooltip:tableau_blanc.tool_line;aria-label:tableau_blanc.tool_line">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
                         aria-hidden="true">
                         <line x1="5" y1="19" x2="19" y2="5"></line>
                     </svg>
-                    <span class="wb-key-hint">6</span>
+                    <span class="wb-key-hint">0</span>
                 </button>
 
                 <div class="wb-divider" aria-hidden="true"></div>
 
-                <button type="button" class="wb-tool-btn" data-tool="pen" data-tooltip="Crayon (P / 7)"
-                    aria-label="Crayon (P / 7)" aria-pressed="false"
-                    data-i18n-attr="data-tooltip:tableau_blanc.tool_pen;aria-label:tableau_blanc.tool_pen">
-                    <i data-fa="pen"></i>
-                    <span class="wb-key-hint">7</span>
-                </button>
-                <button type="button" class="wb-tool-btn" data-tool="highlighter" data-tooltip="Surligneur (M / 8)"
-                    aria-label="Surligneur (M / 8)" aria-pressed="false"
-                    data-i18n-attr="data-tooltip:tableau_blanc.tool_highlighter;aria-label:tableau_blanc.tool_highlighter">
-                    <i data-fa="marker"></i>
-                    <span class="wb-key-hint">8</span>
-                </button>
-                <button type="button" class="wb-tool-btn" data-tool="text" data-tooltip="Texte (T / 9)"
-                    aria-label="Texte (T / 9)" aria-pressed="false"
-                    data-i18n-attr="data-tooltip:tableau_blanc.tool_text;aria-label:tableau_blanc.tool_text">
-                    <i data-fa="a"></i>
-                    <span class="wb-key-hint">9</span>
-                </button>
                 <button type="button" class="wb-tool-btn" data-tool="sticky" data-tooltip="Post-it (N)"
                     aria-label="Post-it (N)" aria-pressed="false"
                     data-i18n-attr="data-tooltip:tableau_blanc.tool_sticky;aria-label:tableau_blanc.tool_sticky">
@@ -263,16 +267,12 @@
 
                 <div class="wb-divider" aria-hidden="true"></div>
 
-                <button type="button" class="wb-tool-btn" data-tool="eraser" data-tooltip="Gomme (E / 0)"
-                    aria-label="Gomme (E / 0)" aria-pressed="false"
-                    data-i18n-attr="data-tooltip:tableau_blanc.tool_eraser;aria-label:tableau_blanc.tool_eraser">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path>
-                        <path d="M22 21H7"></path>
-                        <path d="m5 11 9 9"></path>
-                    </svg>
-                    <span class="wb-key-hint">0</span>
+                <button type="button" class="wb-tool-btn" id="wbLockToolBtn" data-action="lock-tool"
+                    data-tooltip="Garder l'outil actif (Q)" aria-label="Garder l'outil actif (Q)" aria-pressed="false"
+                    data-i18n-attr="data-tooltip:tableau_blanc.tool_lock;aria-label:tableau_blanc.tool_lock">
+                    <i data-fa="lock-open" id="wbLockOpenIcon"></i>
+                    <i data-fa="lock" id="wbLockClosedIcon" style="display:none;"></i>
+                    <span class="wb-key-hint">Q</span>
                 </button>
             </div>
 
@@ -549,7 +549,7 @@
                 </button>
             </div>
 
-            <!-- Bottom-center Discrete Multi-Page Bar -->
+            <!-- Top-center Discrete Multi-Page Bar -->
             <div class="wb-island wb-pages-bar" role="navigation" aria-label="Pages du tableau"
                 data-i18n-attr="aria-label:tableau_blanc.pages_aria">
                 <button type="button" class="wb-pill-btn" id="wbPrevPageBtn" data-tooltip="Page précédente"
@@ -677,13 +677,13 @@
                     data-i18n-attr="aria-label:common.close"><i data-fa="xmark"></i></button>
             </div>
             <div class="wb-shortcuts-grid">
-                <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_select">Sélection</span><span class="wb-kbd">V / 1</span></div>
+                <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_draw">Crayon / Surligneur</span><span class="wb-kbd">P / M · 1 / 2</span></div>
+                <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_text">Texte / Post-it</span><span class="wb-kbd">T / N · 3</span></div>
+                <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_tbi">Gomme</span><span class="wb-kbd">E / 4</span></div>
+                <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_select">Sélection</span><span class="wb-kbd">V / 5</span></div>
                 <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_hand">Déplacer la vue</span><span class="wb-kbd">H / Espace</span></div>
                 <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_shapes">Formes (Rect, Losange, Ellipse)</span><span class="wb-kbd">R · D · O</span></div>
                 <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_arrows">Flèche / Ligne</span><span class="wb-kbd">A / L</span></div>
-                <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_draw">Crayon / Surligneur</span><span class="wb-kbd">P / M</span></div>
-                <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_text">Texte / Post-it</span><span class="wb-kbd">T / N</span></div>
-                <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_tbi">Gomme</span><span class="wb-kbd">E / 0</span></div>
                 <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_lock">Verrouiller l'outil</span><span class="wb-kbd">Q</span></div>
                 <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_undo">Annuler / Rétablir</span><span class="wb-kbd">Ctrl+Z / Y</span></div>
                 <div class="wb-shortcut-row"><span data-i18n="tableau_blanc.sc_dup">Dupliquer / Supprimer</span><span class="wb-kbd">Ctrl+D / Suppr</span></div>

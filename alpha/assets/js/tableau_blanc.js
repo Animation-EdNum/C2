@@ -3879,11 +3879,53 @@
             return spec.url + '?embed=1' + lang;
         }
 
+        getWidgetSafeInsets(gap) {
+            const pad = gap || 12;
+            let top = 74;
+            let bottom = 68;
+            if (!this.workspace || !this.workspace.getBoundingClientRect) {
+                return { top, bottom };
+            }
+            const wsRect = this.workspace.getBoundingClientRect();
+            if (wsRect.width <= 0 || wsRect.height <= 0) {
+                return { top, bottom };
+            }
+            const measureMax = (selectors, edge) => {
+                let inset = 0;
+                for (const sel of selectors) {
+                    const el = this.workspace.querySelector(sel);
+                    if (!el || el.hidden || !el.getBoundingClientRect) {
+                        continue;
+                    }
+                    const r = el.getBoundingClientRect();
+                    if (r.width <= 0 || r.height <= 0) {
+                        continue;
+                    }
+                    if (edge === 'top') {
+                        inset = Math.max(inset, Math.ceil(r.bottom - wsRect.top + pad));
+                    } else {
+                        inset = Math.max(inset, Math.ceil(wsRect.bottom - r.top + pad));
+                    }
+                }
+                return inset;
+            };
+            const measuredTop = measureMax(['.wb-pages-bar', '.wb-top-right', '.wb-exit-projection-btn'], 'top');
+            const measuredBottom = measureMax(['.wb-toolbar', '.wb-bottom-left', '.wb-bottom-right'], 'bottom');
+            if (measuredTop > 0) {
+                top = measuredTop;
+            }
+            if (measuredBottom > 0) {
+                bottom = measuredBottom;
+            }
+            return { top, bottom };
+        }
+
         computeCornerPosition(corner, width, height, margin) {
             const ws = this.getWorkspaceBounds();
+            const insets = this.getWidgetSafeInsets();
             const m = margin || 16;
-            const topY = 74;
-            const botY = Math.max(topY, ws.height - height - 68);
+            const topY = insets.top;
+            const botY = Math.max(topY, ws.height - height - insets.bottom);
             const leftX = m;
             const rightX = Math.max(m, ws.width - width - m);
             if (corner === 'top-left') {
@@ -3941,8 +3983,10 @@
                 return null;
             }
             const ws = this.getWorkspaceBounds();
+            const insets = this.getWidgetSafeInsets();
             const width = clamp(spec.width, 280, Math.max(300, ws.width - 32));
-            const height = clamp(spec.height, 260, Math.max(280, ws.height - 140));
+            const maxHeight = Math.max(240, ws.height - insets.top - insets.bottom);
+            const height = clamp(spec.height, Math.min(260, maxHeight), maxHeight);
             const offset = (this.widgets.size % 4) * 18;
             const cornerPos = this.computeCornerPosition(spec.corner, width, height, 16 + offset);
 
@@ -4415,18 +4459,18 @@
                 }
 
                 const keyMap = {
-                    'v': 'select', '1': 'select',
+                    'p': 'pen', '1': 'pen',
+                    'm': 'highlighter', '2': 'highlighter',
+                    't': 'text', '3': 'text',
+                    'e': 'eraser', '4': 'eraser',
+                    'v': 'select', '5': 'select',
                     'h': 'hand',
-                    'r': 'rect', '2': 'rect',
-                    'd': 'diamond', '3': 'diamond',
-                    'o': 'ellipse', '4': 'ellipse',
-                    'a': 'arrow', '5': 'arrow',
-                    'l': 'line', '6': 'line',
-                    'p': 'pen', '7': 'pen',
-                    'm': 'highlighter', '8': 'highlighter',
-                    't': 'text', '9': 'text',
-                    'n': 'sticky',
-                    'e': 'eraser', '0': 'eraser'
+                    'r': 'rect', '6': 'rect',
+                    'd': 'diamond', '7': 'diamond',
+                    'o': 'ellipse', '8': 'ellipse',
+                    'a': 'arrow', '9': 'arrow',
+                    'l': 'line', '0': 'line',
+                    'n': 'sticky'
                 };
                 const lower = e.key.toLowerCase();
                 if (lower === 'q') {
@@ -4751,11 +4795,12 @@
                     const widget = this.widgets.get(drag.id);
                     if (widget && !widget.minimized) {
                         const ws = this.getWorkspaceBounds();
+                        const insets = this.getWidgetSafeInsets();
                         const snapDist = 32;
                         const nearLeft = widget.x <= 16 + snapDist;
                         const nearRight = widget.x + widget.width >= ws.width - 16 - snapDist;
-                        const nearTop = widget.y <= 74 + snapDist;
-                        const nearBottom = widget.y + widget.height >= ws.height - 68 - snapDist;
+                        const nearTop = widget.y <= insets.top + snapDist;
+                        const nearBottom = widget.y + widget.height >= ws.height - insets.bottom - snapDist;
                         if (nearLeft && nearTop) {
                             this.snapWidgetToCorner(widget.id, 'top-left');
                         } else if (nearRight && nearTop) {
