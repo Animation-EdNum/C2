@@ -453,6 +453,12 @@ body.dark .wb-tool-btn.active-lock {
     background: var(--wb-pill-hover);
 }
 
+.wb-pill-btn.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 700;
+}
+
 .wb-pill-btn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
@@ -502,15 +508,15 @@ body.dark .wb-tool-btn.active-lock {
 }
 
 .wb-swatch-row {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
     gap: 6px;
 }
 
 .wb-swatch {
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
     border: 1.5px solid rgba(15, 23, 42, 0.20);
     cursor: pointer;
     position: relative;
@@ -533,6 +539,36 @@ body.dark .wb-swatch {
     background:
         linear-gradient(135deg, transparent 44%, #ef4444 45%, #ef4444 55%, transparent 56%),
         repeating-conic-gradient(#cbd5e1 0% 25%, #ffffff 0% 50%) 50% / 10px 10px;
+}
+
+.wb-swatch-custom {
+    background: conic-gradient(#f43f5e, #f97316, #eab308, #10b981, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #f43f5e);
+    border-color: rgba(15, 23, 42, 0.22);
+    padding: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.wb-swatch-custom-core {
+    width: 100%;
+    height: 100%;
+    border-radius: 5px;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.18);
+    pointer-events: none;
+}
+
+.wb-color-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    border: none;
+    padding: 0;
 }
 
 .wb-seg-row {
@@ -659,6 +695,496 @@ body.dark .wb-swatch {
     padding: 0 6px;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+}
+
+/* Bottom-right presentation & classroom widgets dock */
+.wb-bottom-right {
+    bottom: 16px;
+    right: 16px;
+    padding: 4px 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.wb-popover-bottom {
+    top: auto;
+    bottom: 62px;
+    right: 16px;
+}
+
+.wb-popover-mask {
+    right: 92px;
+}
+
+.wb-popover-widgets {
+    right: 16px;
+}
+
+/* Classroom presentation overlays: Covers, Spotlight, Curtain */
+.wb-covers-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 14;
+    pointer-events: none;
+}
+
+.wb-cover-patch {
+    position: absolute;
+    pointer-events: auto;
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    color: #f8fafc;
+    border: 2px solid rgba(148, 163, 184, 0.50);
+    border-radius: 12px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.26);
+    cursor: move;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 72px;
+    min-height: 44px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.wb-cover-patch.is-revealed {
+    background: rgba(37, 99, 235, 0.06);
+    border-style: dashed;
+    border-color: var(--primary);
+    box-shadow: none;
+    pointer-events: none;
+}
+
+.wb-cover-toolbar {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    gap: 4px;
+    pointer-events: auto;
+}
+
+.wb-cover-resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    height: 24px;
+    cursor: nwse-resize;
+    touch-action: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 4px;
+}
+
+.wb-cover-resize::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-right: 2.5px solid rgba(248, 250, 252, 0.65);
+    border-bottom: 2.5px solid rgba(248, 250, 252, 0.65);
+    border-bottom-right-radius: 3px;
+}
+
+.wb-cover-patch.is-revealed .wb-cover-resize {
+    display: none;
+}
+
+.wb-mini-ctrl-btn {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.80);
+    color: #f8fafc;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.wb-mini-ctrl-btn:hover {
+    background: #2563eb;
+}
+
+.wb-mini-ctrl-btn.danger:hover {
+    background: #dc2626;
+}
+
+.wb-mini-ctrl-btn svg,
+.wb-mini-ctrl-btn i {
+    width: 13px;
+    height: 13px;
+    pointer-events: none;
+}
+
+/* Spotlight (Mask Variant 1) */
+.wb-spotlight-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    pointer-events: none;
+}
+
+.wb-spotlight-overlay[hidden] {
+    display: none;
+}
+
+.wb-spotlight-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+}
+
+.wb-spotlight-backdrop {
+    fill: rgba(15, 23, 42, 0.86);
+    pointer-events: auto;
+}
+
+.wb-spotlight-frame {
+    position: absolute;
+    border: 2.5px solid rgba(96, 165, 250, 0.90);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+    pointer-events: none;
+}
+
+.wb-spotlight-frame.is-circle {
+    border-radius: 50%;
+}
+
+.wb-spotlight-frame.is-rect {
+    border-radius: 16px;
+}
+
+.wb-spotlight-drag-bar {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 68px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    pointer-events: auto;
+    touch-action: none;
+}
+
+.wb-spotlight-drag-bar:active {
+    cursor: grabbing;
+}
+
+.wb-spotlight-grip {
+    width: 28px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(248, 250, 252, 0.85);
+}
+
+.wb-spotlight-controls {
+    position: absolute;
+    top: -16px;
+    right: 0;
+    display: flex;
+    gap: 4px;
+    pointer-events: auto;
+}
+
+.wb-spotlight-resize {
+    position: absolute;
+    right: -10px;
+    bottom: -10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: #2563eb;
+    border: 2px solid #ffffff;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+    cursor: nwse-resize;
+    pointer-events: auto;
+    touch-action: none;
+}
+
+/* Curtain (Rideau 4 bords) */
+.wb-curtain-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 16;
+    pointer-events: none;
+}
+
+.wb-curtain-overlay[hidden] {
+    display: none;
+}
+
+.wb-curtain-shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: auto;
+    background: linear-gradient(145deg, #1e293b 0%, #172554 100%);
+    border: 2px solid rgba(96, 165, 250, 0.45);
+    border-radius: 10px;
+    box-shadow: 0 18px 40px rgba(2, 6, 23, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    overflow: visible;
+}
+
+.wb-curtain-brand {
+    color: rgba(248, 250, 252, 0.30);
+    font-size: clamp(1.1rem, 2.2vw, 1.8rem);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    pointer-events: none;
+}
+
+.wb-curtain-actions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 6px;
+    z-index: 3;
+}
+
+.wb-curtain-handle {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    touch-action: none;
+}
+
+.wb-curtain-handle span {
+    border-radius: 999px;
+    background: rgba(248, 250, 252, 0.90);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.wb-curtain-handle:hover span {
+    background: #60a5fa;
+    transform: scale(1.08);
+}
+
+.wb-curtain-handle--top,
+.wb-curtain-handle--bottom {
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 88px;
+    min-height: 44px;
+    cursor: ns-resize;
+}
+
+.wb-curtain-handle--top {
+    top: -18px;
+}
+
+.wb-curtain-handle--bottom {
+    bottom: -18px;
+}
+
+.wb-curtain-handle--top span,
+.wb-curtain-handle--bottom span {
+    width: 56px;
+    height: 7px;
+}
+
+.wb-curtain-handle--left,
+.wb-curtain-handle--right {
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: 44px;
+    min-height: 88px;
+    cursor: ew-resize;
+}
+
+.wb-curtain-handle--left {
+    left: -18px;
+}
+
+.wb-curtain-handle--right {
+    right: -18px;
+}
+
+.wb-curtain-handle--left span,
+.wb-curtain-handle--right span {
+    width: 7px;
+    height: 56px;
+}
+
+/* Floating corner teacher widgets */
+.wb-widgets-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 24;
+    pointer-events: none;
+}
+
+.wb-widget-win {
+    position: absolute;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--wb-island-bg);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1.5px solid var(--wb-island-border);
+    border-radius: 16px;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.24);
+    overflow: hidden;
+}
+
+.wb-widget-header {
+    height: 36px;
+    padding: 0 8px 0 12px;
+    background: linear-gradient(135deg, #1e293b 0%, #1e3a5f 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: grab;
+    touch-action: none;
+    flex-shrink: 0;
+}
+
+.wb-widget-header:active {
+    cursor: grabbing;
+}
+
+.wb-widget-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.wb-widget-title-wrap i,
+.wb-widget-title-wrap svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.wb-widget-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wb-widget-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.wb-widget-btn {
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+}
+
+.wb-widget-btn:hover {
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.wb-widget-btn.danger:hover {
+    background: #dc2626;
+}
+
+.wb-widget-btn svg,
+.wb-widget-btn i {
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+}
+
+.wb-widget-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    background: var(--wb-surface);
+}
+
+.wb-widget-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+    background: transparent;
+}
+
+.wb-widget-resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 20px;
+    height: 20px;
+    cursor: nwse-resize;
+    touch-action: none;
+    z-index: 3;
+}
+
+.wb-widget-resize::after {
+    content: "";
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid rgba(100, 116, 139, 0.65);
+    border-bottom: 2px solid rgba(100, 116, 139, 0.65);
+}
+
+.wb-widget-win.is-minimized {
+    width: auto !important;
+    min-width: 170px;
+    height: 36px !important;
+}
+
+.wb-widget-win.is-minimized .wb-widget-body,
+.wb-widget-win.is-minimized .wb-widget-resize {
+    visibility: hidden;
+    height: 0;
+    flex: 0 0 0;
+    overflow: hidden;
+}
+
+.wb-workspace.is-pointer-dragging .wb-widget-frame {
+    pointer-events: none !important;
 }
 
 /* Popover menus */
@@ -952,6 +1478,16 @@ body.high-contrast footer.no-print a {
         left: 10px;
     }
 
+    .wb-bottom-right {
+        bottom: 62px;
+        right: 10px;
+    }
+
+    .wb-popover-bottom {
+        bottom: 110px;
+        right: 10px;
+    }
+
     .wb-pages-bar {
         bottom: 10px;
     }
@@ -970,7 +1506,11 @@ body.high-contrast footer.no-print a {
     .wb-island,
     .wb-popover,
     .wb-exit-projection-btn,
-    .wb-mobile-inspector-btn {
+    .wb-mobile-inspector-btn,
+    .wb-curtain-overlay,
+    .wb-spotlight-overlay,
+    .wb-covers-layer,
+    .wb-widgets-layer {
         display: none !important;
     }
 

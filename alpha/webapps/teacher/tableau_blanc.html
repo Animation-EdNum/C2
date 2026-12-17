@@ -21,7 +21,7 @@
     <link rel="root" href="../../../">
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+        content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self';">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title data-i18n="tableau_blanc.page_title">Tableau blanc · Suite EdNum</title>
     <meta property="og:title" content="Tableau blanc · Suite EdNum">
@@ -107,6 +107,61 @@
             <!-- In-place text editor -->
             <textarea id="wbTextEditor" class="wb-text-editor" hidden rows="1" aria-label="Saisie de texte"
                 data-i18n-attr="aria-label:tableau_blanc.text_editor_aria"></textarea>
+
+            <!-- Cover patches (Mask Variant 2) -->
+            <div id="wbCoversLayer" class="wb-covers-layer"></div>
+
+            <!-- Spotlight (Mask Variant 1) -->
+            <div id="wbSpotlightOverlay" class="wb-spotlight-overlay" hidden>
+                <svg class="wb-spotlight-svg" width="100%" height="100%" aria-hidden="true">
+                    <defs>
+                        <mask id="wbSpotlightMask">
+                            <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"></rect>
+                            <ellipse id="wbSpotlightCutCircle" cx="500" cy="340" rx="150" ry="150" fill="#000000"></ellipse>
+                            <rect id="wbSpotlightCutRect" x="350" y="220" width="300" height="220" rx="16" fill="#000000" hidden></rect>
+                        </mask>
+                    </defs>
+                    <rect class="wb-spotlight-backdrop" x="0" y="0" width="100%" height="100%" mask="url(#wbSpotlightMask)"></rect>
+                </svg>
+                <div id="wbSpotlightFrame" class="wb-spotlight-frame">
+                    <div class="wb-spotlight-drag-bar" data-spotlight-handle="move" title="Déplacer le projecteur"
+                        aria-label="Déplacer le projecteur" data-i18n-attr="title:tableau_blanc.spotlight_move;aria-label:tableau_blanc.spotlight_move">
+                        <span class="wb-spotlight-grip"></span>
+                    </div>
+                    <div class="wb-spotlight-controls">
+                        <button type="button" class="wb-mini-ctrl-btn" id="wbSpotlightShapeBtn"
+                            aria-label="Changer la forme du projecteur" title="Changer la forme du projecteur"
+                            data-i18n-attr="aria-label:tableau_blanc.spotlight_shape;title:tableau_blanc.spotlight_shape">◯ / ▭</button>
+                        <button type="button" class="wb-mini-ctrl-btn danger" id="wbSpotlightCloseBtn"
+                            aria-label="Fermer le projecteur" title="Fermer le projecteur"
+                            data-i18n-attr="aria-label:tableau_blanc.spotlight_close;title:tableau_blanc.spotlight_close"><i data-fa="xmark"></i></button>
+                    </div>
+                    <div class="wb-spotlight-resize" data-spotlight-handle="resize" aria-hidden="true"></div>
+                </div>
+            </div>
+
+            <!-- Screen Curtain (Rideau 4 bords) -->
+            <div id="wbCurtainOverlay" class="wb-curtain-overlay" hidden>
+                <div id="wbCurtainShade" class="wb-curtain-shade">
+                    <div class="wb-curtain-brand" aria-hidden="true">
+                        <span data-i18n="tableau_blanc.curtain_title">Rideau</span>
+                    </div>
+                    <div class="wb-curtain-actions">
+                        <button type="button" class="wb-mini-ctrl-btn" id="wbCurtainResetBtn"
+                            data-i18n="tableau_blanc.curtain_full">Tout couvrir</button>
+                        <button type="button" class="wb-mini-ctrl-btn danger" id="wbCurtainCloseBtn"
+                            aria-label="Fermer le rideau" title="Fermer le rideau"
+                            data-i18n-attr="aria-label:tableau_blanc.curtain_close;title:tableau_blanc.curtain_close"><i data-fa="xmark"></i></button>
+                    </div>
+                    <div class="wb-curtain-handle wb-curtain-handle--top" data-curtain-edge="top"><span></span></div>
+                    <div class="wb-curtain-handle wb-curtain-handle--bottom" data-curtain-edge="bottom"><span></span></div>
+                    <div class="wb-curtain-handle wb-curtain-handle--left" data-curtain-edge="left"><span></span></div>
+                    <div class="wb-curtain-handle wb-curtain-handle--right" data-curtain-edge="right"><span></span></div>
+                </div>
+            </div>
+
+            <!-- Floating Corner Teacher Widgets -->
+            <div id="wbWidgetsLayer" class="wb-widgets-layer"></div>
 
             <!-- Exit projection button when in TBI mode -->
             <button type="button" class="wb-island wb-pill-btn wb-exit-projection-btn" id="wbExitProjectionBtn"
@@ -526,6 +581,86 @@
                     aria-label="Supprimer cette page" disabled
                     data-i18n-attr="data-tooltip:tableau_blanc.page_del;aria-label:tableau_blanc.page_del">
                     <i data-fa="trash-can"></i>
+                </button>
+            </div>
+
+            <!-- Bottom-right Presentation & Classroom Widgets Dock -->
+            <div class="wb-island wb-bottom-right" aria-label="Outils de présentation et de classe"
+                data-i18n-attr="aria-label:tableau_blanc.classroom_dock_aria">
+                <button type="button" class="wb-pill-btn" id="wbCurtainBtn" aria-pressed="false"
+                    data-tooltip="Rideau de présentation" aria-label="Rideau de présentation"
+                    data-i18n-attr="data-tooltip:tableau_blanc.curtain_tooltip;aria-label:tableau_blanc.curtain_tooltip">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                        <path d="M3 12h18"></path>
+                        <path d="M3 8h18"></path>
+                        <path d="M12 12v4"></path>
+                        <path d="m9.5 14.5 2.5 2.5 2.5-2.5"></path>
+                    </svg>
+                    <span class="wb-pill-text" data-i18n="tableau_blanc.curtain_btn">Rideau</span>
+                </button>
+                <button type="button" class="wb-pill-btn" id="wbMaskBtn" aria-haspopup="true" aria-expanded="false"
+                    data-tooltip="Masque & projecteur" aria-label="Masque & projecteur"
+                    data-i18n-attr="data-tooltip:tableau_blanc.mask_tooltip;aria-label:tableau_blanc.mask_tooltip">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                        <circle cx="12" cy="12" r="4"></circle>
+                    </svg>
+                    <span class="wb-pill-text" data-i18n="tableau_blanc.mask_btn">Masque</span>
+                </button>
+                <div class="wb-divider" aria-hidden="true"></div>
+                <button type="button" class="wb-pill-btn" id="wbWidgetsBtn" aria-haspopup="true" aria-expanded="false"
+                    data-tooltip="Outils de classe" aria-label="Outils de classe"
+                    data-i18n-attr="data-tooltip:tableau_blanc.widgets_tooltip;aria-label:tableau_blanc.widgets_tooltip">
+                    <i data-fa="grid"></i>
+                    <span class="wb-pill-text" data-i18n="tableau_blanc.widgets_btn">Outils</span>
+                </button>
+            </div>
+
+            <!-- Mask Popover -->
+            <div class="wb-island wb-popover wb-popover-bottom wb-popover-mask" id="wbMaskPopover" hidden role="menu">
+                <button type="button" class="wb-menu-item" id="wbMaskSpotlightToggle" role="menuitem">
+                    <i data-fa="bullseye"></i>
+                    <span data-i18n="tableau_blanc.mask_spotlight">Projecteur (Spotlight)</span>
+                </button>
+                <button type="button" class="wb-menu-item" id="wbMaskShapeToggle" role="menuitem">
+                    <i data-fa="circle"></i>
+                    <span id="wbMaskShapeLabel" data-i18n="tableau_blanc.mask_shape_toggle">Forme : Cercle / Rectangle</span>
+                </button>
+                <div class="wb-popover-divider" aria-hidden="true"></div>
+                <button type="button" class="wb-menu-item" id="wbAddCoverBtn" role="menuitem">
+                    <i data-fa="square"></i>
+                    <span data-i18n="tableau_blanc.mask_add_cover">Ajouter un cache de réponse</span>
+                </button>
+                <button type="button" class="wb-menu-item danger" id="wbClearMasksBtn" role="menuitem">
+                    <i data-fa="trash-can"></i>
+                    <span data-i18n="tableau_blanc.mask_clear_all">Retirer tous les masques</span>
+                </button>
+            </div>
+
+            <!-- Classroom Widgets Popover -->
+            <div class="wb-island wb-popover wb-popover-bottom wb-popover-widgets" id="wbWidgetsPopover" hidden role="menu">
+                <button type="button" class="wb-menu-item" data-widget="timer" role="menuitem">
+                    <i data-fa="timer"></i>
+                    <span data-i18n="tableau_blanc.widget_timer">Minuteur visuel</span>
+                </button>
+                <button type="button" class="wb-menu-item" data-widget="tirage" role="menuitem">
+                    <i data-fa="shuffle"></i>
+                    <span data-i18n="tableau_blanc.widget_tirage">Tirage au sort</span>
+                </button>
+                <button type="button" class="wb-menu-item" data-widget="roue" role="menuitem">
+                    <i data-fa="bullseye"></i>
+                    <span data-i18n="tableau_blanc.widget_roue">Roue de la chance</span>
+                </button>
+                <button type="button" class="wb-menu-item" data-widget="qrcode" role="menuitem">
+                    <i data-fa="qrcode"></i>
+                    <span data-i18n="tableau_blanc.widget_qrcode">Créateur de QR codes</span>
+                </button>
+                <button type="button" class="wb-menu-item" data-widget="groupes" role="menuitem">
+                    <i data-fa="users"></i>
+                    <span data-i18n="tableau_blanc.widget_groupes">Créateur de groupes</span>
                 </button>
             </div>
 

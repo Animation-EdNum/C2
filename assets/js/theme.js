@@ -124,6 +124,21 @@
     const saved = localStorage.getItem('global_theme') || 'light';
     setTheme(saved);
 
+    try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('embed') === '1') {
+            document.body.classList.add('embedded-widget');
+        }
+    } catch (_err) {
+        // Ignore malformed URL search parameters
+    }
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'global_theme' && e.newValue) {
+            setTheme(e.newValue);
+        }
+    });
+
     window.toggleTheme = function () {
         if (document.body.classList.contains('dark')) {
             setTheme('light');

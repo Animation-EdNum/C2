@@ -417,4 +417,114 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         const hlPaths = Array.from(svg.matchAll(/<path [^>]*stroke-opacity="0\.36"[^>]*>/g)).map(m => Number(m[0].match(/stroke-width="(\d+)"/)[1]));
         assert.deepStrictEqual(hlPaths, [12, 22, 36], 'Highlighter rendered/SVG stroke widths must be distinctly 12, 22, 36');
     });
+
+    await t.test('11. Modern 6x2 color palettes and custom color picker with single undo', () => {
+        const strokeButtons = win.document.querySelectorAll('#wbStrokeSwatches .wb-swatch:not(.wb-swatch-custom)');
+        const strokeCustom = win.document.querySelector('#wbStrokeSwatches .wb-swatch-custom');
+        const fillButtons = win.document.querySelectorAll('#wbFillSwatches .wb-swatch:not(.wb-swatch-custom)');
+        const fillCustom = win.document.querySelector('#wbFillSwatches .wb-swatch-custom');
+
+        assert.strictEqual(strokeButtons.length, 11, 'Stroke palette must contain 11 preset swatches');
+        assert.ok(strokeCustom, 'Stroke palette must include a 12th custom color picker swatch');
+        assert.strictEqual(fillButtons.length, 11, 'Fill palette must contain 11 preset swatches');
+        assert.ok(fillCustom, 'Fill palette must include a 12th custom color picker swatch');
+
+        const rect = engine.addElement({ type: 'rect', x: 50, y: 50, width: 140, height: 90 });
+        engine.selectedIds = new Set([rect.id]);
+
+        assert.strictEqual(engine.setCustomColor('strokeColor', '#12ab56'), true);
+        assert.strictEqual(engine.setCustomColor('fillColor', '#ff88cc'), true);
+        assert.strictEqual(rect.strokeColor, '#12ab56');
+        assert.strictEqual(rect.fillColor, '#ff88cc');
+        assert.strictEqual(strokeCustom.classList.contains('active'), true);
+        assert.strictEqual(fillCustom.classList.contains('active'), true);
+
+        const svg = engine.exportSVG();
+        assert.ok(svg.includes('#12ab56'), 'SVG export must use custom stroke color');
+        assert.ok(svg.includes('#ff88cc'), 'SVG export must use custom fill color');
+
+        const exported = engine.exportJSON();
+        engine.clearPage();
+        assert.strictEqual(engine.importJSON(exported), true);
+        const restored = engine.getActivePage().elements.find(el => el.type === 'rect');
+        assert.strictEqual(restored.strokeColor, '#12ab56');
+        assert.strictEqual(restored.fillColor, '#ff88cc');
+
+        // Single undo restores previous fillColor before custom change
+        assert.strictEqual(engine.setCustomColor('fillColor', '#00aaff'), true);
+        assert.strictEqual(engine.getActivePage().elements.find(el => el.type === 'rect').fillColor, '#00aaff');
+        assert.strictEqual(engine.undo(), true);
+        assert.strictEqual(engine.getActivePage().elements.find(el => el.type === 'rect').fillColor, '#ff88cc');
+    });
+
+    await t.test('12. Curtain (4 edges) and dual-mode mask (Spotlight + Cover patches)', () => {
+        const curtainOverlay = win.document.getElementById('wbCurtainOverlay');
+        const curtainShade = win.document.getElementById('wbCurtainShade');
+        assert.strictEqual(curtainOverlay.hidden, true);
+
+        engine.toggleCurtain(true);
+        assert.strictEqual(curtainOverlay.hidden, false);
+        engine.setCurtainBounds({ top: 0.2, left: 0.1, right: 0.85, bottom: 0.9 });
+        assert.strictEqual(curtainShade.style.top, '20.00%');
+        assert.strictEqual(curtainShade.style.left, '10.00%');
+        engine.resetCurtain();
+        assert.strictEqual(curtainShade.style.top, '0.00%');
+        engine.toggleCurtain(false);
+        assert.strictEqual(curtainOverlay.hidden, true);
+
+        // Spotlight variant: circle vs rect
+        const spotOverlay = win.document.getElementById('wbSpotlightOverlay');
+        const cutCircle = win.document.getElementById('wbSpotlightCutCircle');
+        const cutRect = win.document.getElementById('wbSpotlightCutRect');
+        engine.toggleSpotlight(true, 'circle');
+        assert.strictEqual(spotOverlay.hidden, false);
+        assert.strictEqual(cutCircle.hidden, false);
+        assert.strictEqual(cutRect.hidden, true);
+
+        engine.toggleSpotlightShape();
+        assert.strictEqual(cutCircle.hidden, true);
+        assert.strictEqual(cutRect.hidden, false);
+
+        // Cover patches variant: add, reveal/hide, remove, clearAllMasks
+        const cover = engine.addCoverPatch({ x: 100, y: 120, width: 200, height: 100 });
+        assert.strictEqual(win.document.querySelectorAll('#wbCoversLayer .wb-cover-patch').length, 1);
+        assert.strictEqual(engine.toggleCoverReveal(cover.id), true);
+        assert.strictEqual(win.document.querySelector('#wbCoversLayer .wb-cover-patch').classList.contains('is-revealed'), true);
+        assert.strictEqual(engine.removeCoverPatch(cover.id), true);
+        assert.strictEqual(win.document.querySelectorAll('#wbCoversLayer .wb-cover-patch').length, 0);
+
+        engine.addCoverPatch();
+        engine.clearAllMasks();
+        assert.strictEqual(spotOverlay.hidden, true);
+        assert.strictEqual(win.document.querySelectorAll('#wbCoversLayer .wb-cover-patch').length, 0);
+    });
+
+    await t.test('13. 5 corner teacher widgets (without bareme) and __onResetApp cleanup', () => {
+        const menuIds = Array.from(win.document.querySelectorAll('#wbWidgetsPopover [data-widget]'))
+            .map(el => el.dataset.widget);
+        assert.deepStrictEqual(menuIds, ['timer', 'tirage', 'roue', 'qrcode', 'groupes']);
+        assert.strictEqual(menuIds.includes('bareme'), false, 'Barème must not be included in whiteboard widgets');
+
+        const w = engine.openWidget('timer');
+        assert.ok(w && w.iframe);
+        assert.ok(w.iframe.getAttribute('src').includes('time_timer.html?embed=1'));
+        assert.strictEqual(win.document.querySelectorAll('#wbWidgetsLayer .wb-widget-win').length, 1);
+
+        assert.strictEqual(engine.toggleMinimizeWidget('timer'), true);
+        assert.strictEqual(w.el.classList.contains('is-minimized'), true);
+        assert.ok(win.document.querySelector('#wbWidgetsLayer iframe'), 'Minimizing must keep iframe mounted so timer keeps ticking');
+
+        assert.strictEqual(engine.snapWidgetToCorner('timer', 'top-left'), true);
+        assert.strictEqual(w.x, 16);
+
+        engine.toggleCurtain(true);
+        engine.toggleSpotlight(true, 'rect');
+        engine.addCoverPatch();
+        win.__onResetApp();
+
+        assert.strictEqual(win.document.querySelectorAll('#wbWidgetsLayer .wb-widget-win').length, 0);
+        assert.strictEqual(win.document.getElementById('wbCurtainOverlay').hidden, true);
+        assert.strictEqual(win.document.getElementById('wbSpotlightOverlay').hidden, true);
+        assert.strictEqual(win.document.querySelectorAll('#wbCoversLayer .wb-cover-patch').length, 0);
+    });
 });
