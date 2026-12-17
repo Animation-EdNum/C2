@@ -605,4 +605,59 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         assert.ok(svg.includes('stroke-dasharray="0.01 10"'), 'Dotted line SVG must emit 0.01 dash length for true round dots');
         assert.ok(svg.includes('stroke-linecap="round"'), 'Dotted line SVG must enforce round linecap');
     });
+
+    await t.test('16. Font family bounds/live editor sync, pen dblclick guard, exclusive popovers, lock guard and eraser binding cleanup', () => {
+        // Switching fontFamily on an active text editor updates live style without closing, and recomputes text bounds
+        engine.clearPage();
+        const txt = engine.addElement({ type: 'text', x: 100, y: 100, width: 140, height: 44, text: 'Bonjour DYS', fontFamily: 'school' });
+        engine.selectedIds = new Set([txt.id]);
+        engine.openTextEditor(txt);
+        const editor = win.document.getElementById('wbTextEditor');
+        engine.applyProperty('fontFamily', 'dys');
+        assert.strictEqual(txt.fontFamily, 'dys');
+        assert.ok(editor.style.fontFamily.includes('OpenDyslexic'), 'Open text editor must live-update to OpenDyslexic');
+        engine.commitTextEditor();
+
+        // Locked elements ignore applyProperty edits
+        txt.locked = true;
+        engine.selectedIds = new Set([txt.id]);
+        engine.applyProperty('fontFamily', 'code');
+        assert.strictEqual(txt.fontFamily, 'dys', 'Locked element must not be modified by applyProperty');
+        txt.locked = false;
+
+        // Double-click while Pen tool is active must NOT open text editor or switch tool
+        engine.setTool('pen');
+        engine.handleDoubleClick({ clientX: 500, clientY: 400 });
+        assert.strictEqual(engine.activeTool, 'pen');
+        assert.strictEqual(editor.hidden, true);
+
+        // Opening a top popover closes any open bottom popover
+        win.document.getElementById('wbMaskBtn').click();
+        assert.strictEqual(win.document.getElementById('wbMaskPopover').hidden, false);
+        win.document.getElementById('wbBgBtn').click();
+        assert.strictEqual(win.document.getElementById('wbBgPopover').hidden, false);
+        assert.strictEqual(win.document.getElementById('wbMaskPopover').hidden, true);
+        assert.strictEqual(win.document.getElementById('wbMaskBtn').getAttribute('aria-expanded'), 'false');
+
+        // Sticky editor adds .is-sticky class so dark mode preserves yellow sticky readability
+        const sticky = engine.addElement({ type: 'sticky', x: 200, y: 200, width: 200, height: 150, text: 'Note' });
+        engine.openTextEditor(sticky);
+        assert.strictEqual(editor.classList.contains('is-sticky'), true);
+        engine.addPage();
+        assert.strictEqual(editor.hidden, true, 'addPage must commit and close open text editor');
+        assert.strictEqual(editor.classList.contains('is-sticky'), false);
+
+        // Erasing a bound shape clears dangling bindings on attached arrow
+        engine.clearPage();
+        const box = engine.addElement({ type: 'rect', x: 100, y: 100, width: 120, height: 80 });
+        const arrow = engine.addElement({
+            type: 'arrow',
+            x: 220,
+            y: 140,
+            points: [[0, 0], [100, 0]],
+            startBinding: { elementId: box.id, side: 'right' }
+        });
+        assert.strictEqual(engine.eraseAt(160, 140), true);
+        assert.strictEqual(arrow.startBinding, null, 'Erasing bound shape must clear dangling startBinding');
+    });
 });

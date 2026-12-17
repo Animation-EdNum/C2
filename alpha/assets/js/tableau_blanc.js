@@ -1377,7 +1377,33 @@
             this.bindEvents();
             this.syncAllUi();
             this.resize();
+            this.preloadFonts();
             this.requestRender();
+        }
+
+        preloadFonts() {
+            if (typeof document === 'undefined' || !document.fonts || typeof document.fonts.load !== 'function') {
+                return;
+            }
+            const refresh = () => {
+                const page = this.getActivePage();
+                let resized = false;
+                for (const el of page.elements) {
+                    if (el.type === 'text' && el.text) {
+                        this.recomputeTextBounds(el);
+                        resized = true;
+                    }
+                }
+                if (resized || page.elements.length > 0) {
+                    this.requestRender();
+                }
+            };
+            const specs = [
+                '400 24px "Didact Gothic"',
+                '400 24px "OpenDyslexic"',
+                '700 24px "JetBrains Mono"'
+            ];
+            Promise.allSettled(specs.map(s => document.fonts.load(s))).then(refresh);
         }
 
         renderToolbar() {
@@ -1557,6 +1583,7 @@
         }
 
         undo() {
+            this.commitTextEditor();
             const page = this.getActivePage();
             const uStack = this.getUndoStack(page.id);
             if (uStack.length === 0) {
@@ -1573,6 +1600,7 @@
         }
 
         redo() {
+            this.commitTextEditor();
             const page = this.getActivePage();
             const rStack = this.getRedoStack(page.id);
             if (rStack.length === 0) {
@@ -1639,10 +1667,14 @@
             }
             const selected = this.getSelectedElements();
             if (selected.length > 0) {
+                const editable = selected.filter(el => !el.locked);
+                if (editable.length === 0) {
+                    return;
+                }
                 if (!opts.skipHistory) {
                     this.pushHistory();
                 }
-                for (const el of selected) {
+                for (const el of editable) {
                     if (prop === 'lineRouting') {
                         if (el.type !== 'arrow' && el.type !== 'line') {
                             continue;
@@ -1657,9 +1689,23 @@
                         el.fillStyle = 'hachure';
                     }
                     el[prop] = value;
-                    if (prop === 'fontSize' && el.type === 'text') {
+                    if ((prop === 'fontSize' || prop === 'fontFamily') && el.type === 'text') {
                         this.recomputeTextBounds(el);
                     }
+                    if (this.editingElementId === el.id) {
+                        this.syncTextEditorStyle(el);
+                    }
+                }
+                if (prop === 'fontFamily' && typeof document !== 'undefined' && document.fonts && typeof document.fonts.load === 'function') {
+                    const fontCss = FONT_MAP[value] || FONT_MAP.school;
+                    document.fonts.load('24px ' + fontCss).then(() => {
+                        for (const el of editable) {
+                            if (el.type === 'text' && el.text) {
+                                this.recomputeTextBounds(el);
+                            }
+                        }
+                        this.requestRender();
+                    }).catch(() => { });
                 }
                 if (opts.skipSave) {
                     this.saveStateSoon();
@@ -1673,6 +1719,10 @@
             this.state.defaults[prop] = value;
             if (prop === 'fillColor' && value !== 'transparent' && this.state.defaults.fillStyle === 'none') {
                 this.state.defaults.fillStyle = 'hachure';
+            }
+            if (prop === 'fontFamily' && typeof document !== 'undefined' && document.fonts && typeof document.fonts.load === 'function') {
+                const fontCss = FONT_MAP[value] || FONT_MAP.school;
+                document.fonts.load('24px ' + fontCss).catch(() => { });
             }
             this.saveStateSoon();
             this.syncInspectorUi();
@@ -1802,6 +1852,7 @@
         }
 
         addPage() {
+            this.commitTextEditor();
             const curBg = this.getActivePage().background;
             const newPage = createBlankPage(this.state.pages.length, curBg);
             this.state.pages.push(newPage);
@@ -1819,6 +1870,7 @@
         }
 
         duplicatePage() {
+            this.commitTextEditor();
             const current = this.getActivePage();
             const copy = cloneValue(current);
             copy.id = createBlankPage(this.state.pages.length, current.background).id;
@@ -1868,6 +1920,7 @@
             if (this.state.pages.length <= 1) {
                 return false;
             }
+            this.commitTextEditor();
             const removed = this.state.pages.splice(this.state.activePageIndex, 1)[0];
             this.undoStacks.delete(removed.id);
             this.redoStacks.delete(removed.id);
@@ -1883,6 +1936,7 @@
         }
 
         clearPage() {
+            this.commitTextEditor();
             const page = this.getActivePage();
             if (page.elements.length === 0) {
                 return false;
@@ -2806,6 +2860,20 @@
             return null;
         }
 
+        syncTextEditorStyle(el) {
+            if (!this.textEditor || !el) {
+                return;
+            }
+            const page = this.getActivePage();
+            const scaledFont = Math.max(16, Math.round((el.fontSize || 24) * page.zoom));
+            this.textEditor.classList.toggle('is-sticky', el.type === 'sticky');
+            this.textEditor.style.fontFamily = FONT_MAP[el.fontFamily] || FONT_MAP.school;
+            this.textEditor.style.fontSize = scaledFont + 'px';
+            this.textEditor.style.color = el.type === 'sticky'
+                ? '#0f172a'
+                : resolveRenderColor(el.strokeColor, isDarkTheme());
+        }
+
         openTextEditor(el) {
             if (!this.textEditor || !el || el.locked) {
                 return;
@@ -2813,17 +2881,12 @@
             this.editingElementId = el.id;
             const page = this.getActivePage();
             const pos = this.worldToScreen(el.x, el.y);
-            const scaledFont = Math.max(16, Math.round((el.fontSize || 24) * page.zoom));
             this.textEditor.hidden = false;
             this.textEditor.style.left = pos.x + 'px';
             this.textEditor.style.top = pos.y + 'px';
             this.textEditor.style.width = Math.max(120, Math.round(el.width * page.zoom)) + 'px';
             this.textEditor.style.height = Math.max(44, Math.round(el.height * page.zoom)) + 'px';
-            this.textEditor.style.fontFamily = FONT_MAP[el.fontFamily] || FONT_MAP.school;
-            this.textEditor.style.fontSize = scaledFont + 'px';
-            this.textEditor.style.color = el.type === 'sticky'
-                ? '#0f172a'
-                : resolveRenderColor(el.strokeColor, isDarkTheme());
+            this.syncTextEditorStyle(el);
             this.textEditor.style.textAlign = 'center';
             this.textEditor.value = el.text || '';
             this.textEditor.focus();
@@ -2840,6 +2903,7 @@
             const newText = this.textEditor.value;
             this.editingElementId = null;
             this.textEditor.hidden = true;
+            this.textEditor.classList.remove('is-sticky');
             if (!el) {
                 return;
             }
@@ -3352,6 +3416,14 @@
                 this.pushHistory();
             }
             page.elements = page.elements.filter(el => el.id !== victim.id);
+            for (const el of page.elements) {
+                if (el.startBinding && el.startBinding.elementId === victim.id) {
+                    el.startBinding = null;
+                }
+                if (el.endBinding && el.endBinding.elementId === victim.id) {
+                    el.endBinding = null;
+                }
+            }
             this.selectedIds.delete(victim.id);
             this.saveStateSoon();
             this.requestRender();
@@ -3371,6 +3443,9 @@
         }
 
         handleDoubleClick(e) {
+            if (this.activeTool !== 'select' && this.activeTool !== 'text') {
+                return;
+            }
             const rect = this.canvas.getBoundingClientRect();
             const wPt = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
             const page = this.getActivePage();
@@ -4305,6 +4380,14 @@
             // Inspector click delegation
             const inspector = document.getElementById('wbInspector');
             if (inspector) {
+                // Keep #wbTextEditor focused when clicking style controls during active text editing
+                const keepEditorFocus = (e) => {
+                    if (this.editingElementId && !e.target.closest('input')) {
+                        e.preventDefault();
+                    }
+                };
+                inspector.addEventListener('pointerdown', keepEditorFocus);
+                inspector.addEventListener('mousedown', keepEditorFocus);
                 inspector.addEventListener('click', (e) => {
                     const sw = e.target.closest('.wb-swatch');
                     if (sw) {
@@ -4328,13 +4411,15 @@
                 const el = document.getElementById(id);
                 if (el) { el.addEventListener('click', fn); }
             };
-            const toggleTopPopover = (openId, closeId, btn) => {
+            const toggleTopPopover = (openId, btn) => {
                 const pop = document.getElementById(openId);
-                const other = document.getElementById(closeId);
-                if (other) { other.hidden = true; }
-                if (pop) {
-                    pop.hidden = !pop.hidden;
-                    btn.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
+                const wasHidden = pop ? pop.hidden : true;
+                this.closePopovers();
+                if (pop && wasHidden) {
+                    pop.hidden = false;
+                    if (btn) {
+                        btn.setAttribute('aria-expanded', 'true');
+                    }
                 }
             };
 
@@ -4370,11 +4455,11 @@
                 }],
                 ['wbBgBtn', (e) => {
                     e.stopPropagation();
-                    toggleTopPopover('wbBgPopover', 'wbMenuPopover', e.currentTarget);
+                    toggleTopPopover('wbBgPopover', e.currentTarget);
                 }],
                 ['wbMenuBtn', (e) => {
                     e.stopPropagation();
-                    toggleTopPopover('wbMenuPopover', 'wbBgPopover', e.currentTarget);
+                    toggleTopPopover('wbMenuPopover', e.currentTarget);
                 }],
                 ['wbExportPngBtn', () => { this.closePopovers(); this.exportPNG(); }],
                 ['wbExportSvgBtn', () => {
