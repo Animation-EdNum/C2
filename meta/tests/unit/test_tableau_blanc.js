@@ -660,4 +660,69 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         assert.strictEqual(engine.eraseAt(160, 140), true);
         assert.strictEqual(arrow.startBinding, null, 'Erasing bound shape must clear dangling startBinding');
     });
+
+    await t.test('17. New backgrounds (seyes, millimeter, music, coords), darkness levels and magnetic snapping', () => {
+        for (const bg of ['plain', 'dots', 'grid', 'lined', 'seyes', 'millimeter', 'music', 'coords']) {
+            engine.setBackground(bg);
+            assert.strictEqual(engine.getActivePage().background, bg);
+            engine.render();
+        }
+
+        // Intensity control clamps to [1, 4], updates active button, and survives JSON export/import
+        engine.setBackgroundIntensity(4);
+        assert.strictEqual(engine.state.defaults.bgIntensity, 4);
+        assert.strictEqual(win.document.querySelector('#wbBgIntensityRow [data-bg-intensity="4"]').classList.contains('active'), true);
+        engine.setBackgroundIntensity(99);
+        assert.strictEqual(engine.state.defaults.bgIntensity, 4);
+
+        // Snap toggle updates UI & pill
+        assert.strictEqual(engine.state.defaults.snapToGrid, false);
+        engine.toggleSnapToGrid();
+        assert.strictEqual(engine.state.defaults.snapToGrid, true);
+        assert.strictEqual(win.document.getElementById('wbSnapPill').textContent, 'ON');
+        assert.strictEqual(win.document.getElementById('wbBgBtn').classList.contains('has-snap'), true);
+
+        // Per-background snapping geometry
+        const snap = (x, y, bypass) => ({ ...engine.snapPoint(x, y, bypass) });
+        engine.setBackground('dots');
+        assert.deepStrictEqual(snap(51, 70), { x: 48, y: 72, snapped: true });
+        assert.deepStrictEqual(snap(51, 70, true), { x: 51, y: 70, snapped: false }, 'Alt bypass disables snap');
+
+        engine.setBackground('seyes');
+        assert.deepStrictEqual(snap(135, 35), { x: 128, y: 32, snapped: true });
+
+        engine.setBackground('millimeter');
+        assert.deepStrictEqual(snap(124, 87), { x: 120, y: 90, snapped: true });
+
+        engine.setBackground('music');
+        const mSnap = snap(213, 67); // 60 + 6 = 66 (space between line 1 & 2)
+        assert.strictEqual(mSnap.x, 213, 'Music snap keeps X free');
+        assert.strictEqual(mSnap.y, 66, 'Music snap aligns Y to nearest staff line or space');
+
+        engine.setBackground('coords');
+        assert.deepStrictEqual(snap(643, 318), { x: 640, y: 320, snapped: true });
+
+        // Drawing a rectangle with snap active on coords snaps both origin and opposite corner to 40px grid
+        engine.clearPage();
+        engine.setTool('rect');
+        engine.handlePointerDown({ button: 0, pointerType: 'mouse', pointerId: 1, clientX: 603, clientY: 358 });
+        engine.handlePointerMove({ pointerType: 'mouse', pointerId: 1, clientX: 722, clientY: 438 });
+        engine.handlePointerUp({ pointerType: 'mouse', pointerId: 1, clientX: 722, clientY: 438 });
+        const snappedRect = engine.getActivePage().elements.find(el => el.type === 'rect');
+        assert.ok(snappedRect);
+        assert.strictEqual(snappedRect.x, 600);
+        assert.strictEqual(snappedRect.y, 360);
+        assert.strictEqual(snappedRect.width, 120);
+        assert.strictEqual(snappedRect.height, 80);
+
+        // JSON round-trip preserves bgIntensity, snapToGrid, and new background type
+        const exported = engine.exportJSON();
+        engine.setBackgroundIntensity(1);
+        engine.setSnapToGrid(false);
+        engine.setBackground('plain');
+        assert.strictEqual(engine.importJSON(exported), true);
+        assert.strictEqual(engine.state.defaults.bgIntensity, 4);
+        assert.strictEqual(engine.state.defaults.snapToGrid, true);
+        assert.strictEqual(engine.getActivePage().background, 'coords');
+    });
 });

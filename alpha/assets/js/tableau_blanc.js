@@ -177,7 +177,12 @@
     const VALID_TYPES = new Set([
         'rect', 'diamond', 'ellipse', 'sticky', 'line', 'arrow', 'pen', 'highlighter', 'text', 'image'
     ]);
-    const VALID_BACKGROUNDS = new Set(['plain', 'dots', 'grid', 'lined']);
+    const VALID_BACKGROUNDS = new Set([
+        'plain', 'dots', 'grid', 'lined', 'seyes', 'millimeter', 'music', 'coords'
+    ]);
+    const BG_INTENSITY_MULT = { 1: 0.85, 2: 1.55, 3: 2.45, 4: 3.6 };
+    const COORDS_ORIGIN = { x: 600, y: 360, step: 40 };
+    const MUSIC_LAYOUT = { startY: 60, lineGap: 12, staffPitch: 112 };
     const VALID_FILL_STYLES = new Set(['none', 'hachure', 'semi', 'solid']);
     const VALID_RENDER_STYLES = new Set(['sketch', 'clean']);
     const VALID_DASH_STYLES = new Set(['solid', 'dashed', 'dotted']);
@@ -265,7 +270,9 @@
             strokeDash: 'solid',
             lineRouting: 'straight',
             fontFamily: 'school',
-            fontSize: 26
+            fontSize: 26,
+            bgIntensity: 2,
+            snapToGrid: false
         };
     }
 
@@ -432,6 +439,12 @@
             }
             if (Number.isFinite(Number(raw.defaults.fontSize))) {
                 defs.fontSize = clamp(Number(raw.defaults.fontSize), 12, 96);
+            }
+            if (Number.isFinite(Number(raw.defaults.bgIntensity))) {
+                defs.bgIntensity = clamp(Math.round(Number(raw.defaults.bgIntensity)), 1, 4);
+            }
+            if (typeof raw.defaults.snapToGrid === 'boolean') {
+                defs.snapToGrid = raw.defaults.snapToGrid;
             }
         }
 
@@ -1351,6 +1364,7 @@
             this.interaction = null;
             this.spacePressed = false;
             this.marqueeRect = null;
+            this.snapIndicator = null;
             this.clipboardElements = [];
             this.editingElementId = null;
             this.renderQueued = false;
@@ -1655,6 +1669,72 @@
             this.saveNow();
             this.syncBackgroundUi();
             this.requestRender();
+        }
+
+        setBackgroundIntensity(level) {
+            const n = clamp(Math.round(Number(level)) || 2, 1, 4);
+            this.state.defaults.bgIntensity = n;
+            this.saveNow();
+            this.syncBackgroundUi();
+            this.requestRender();
+        }
+
+        setSnapToGrid(enabled) {
+            this.state.defaults.snapToGrid = Boolean(enabled);
+            if (!this.state.defaults.snapToGrid) {
+                this.snapIndicator = null;
+            }
+            this.saveNow();
+            this.syncBackgroundUi();
+            this.requestRender();
+        }
+
+        toggleSnapToGrid() {
+            this.setSnapToGrid(!this.state.defaults.snapToGrid);
+        }
+
+        snapPoint(wx, wy, bypass) {
+            if (!this.state.defaults.snapToGrid || bypass) {
+                return { x: wx, y: wy, snapped: false };
+            }
+            const page = this.getActivePage();
+            const bg = page.background;
+            const zoom = page.zoom || 1;
+            if (bg === 'dots') {
+                let step = 24;
+                if (zoom < 0.45) { step = 48; }
+                if (zoom < 0.22) { step = 96; }
+                return { x: Math.round(wx / step) * step, y: Math.round(wy / step) * step, snapped: true };
+            }
+            if (bg === 'grid') {
+                const step = zoom < 0.4 ? 48 : 24;
+                return { x: Math.round(wx / step) * step, y: Math.round(wy / step) * step, snapped: true };
+            }
+            if (bg === 'lined') {
+                return { x: wx, y: Math.round(wy / 36) * 36, snapped: true };
+            }
+            if (bg === 'seyes') {
+                return { x: Math.round(wx / 64) * 64, y: Math.round(wy / 16) * 16, snapped: true };
+            }
+            if (bg === 'millimeter') {
+                const step = zoom < 0.55 ? 50 : 10;
+                return { x: Math.round(wx / step) * step, y: Math.round(wy / step) * step, snapped: true };
+            }
+            if (bg === 'music') {
+                const { startY, lineGap, staffPitch } = MUSIC_LAYOUT;
+                const halfGap = lineGap / 2;
+                const staffIdx = Math.round((wy - (startY + lineGap * 2)) / staffPitch);
+                const staffTop = startY + staffIdx * staffPitch;
+                const localStep = clamp(Math.round((wy - staffTop) / halfGap), -4, 12);
+                return { x: wx, y: staffTop + localStep * halfGap, snapped: true };
+            }
+            if (bg === 'coords') {
+                const step = COORDS_ORIGIN.step;
+                const sx = COORDS_ORIGIN.x + Math.round((wx - COORDS_ORIGIN.x) / step) * step;
+                const sy = COORDS_ORIGIN.y + Math.round((wy - COORDS_ORIGIN.y) / step) * step;
+                return { x: sx, y: sy, snapped: true };
+            }
+            return { x: Math.round(wx / 20) * 20, y: Math.round(wy / 20) * 20, snapped: true };
         }
 
         applyProperty(prop, rawValue, options) {
@@ -2408,6 +2488,19 @@
                 ctx.restore();
             }
 
+            if (this.snapIndicator) {
+                const r = 5.5 / page.zoom;
+                ctx.save();
+                ctx.strokeStyle = '#2563eb';
+                ctx.fillStyle = 'rgba(37, 99, 235, 0.20)';
+                ctx.lineWidth = 1.6 / page.zoom;
+                ctx.beginPath();
+                ctx.arc(this.snapIndicator.x, this.snapIndicator.y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
             ctx.restore();
 
             const emptyHint = document.getElementById('wbEmptyHint');
@@ -2422,8 +2515,16 @@
                 return;
             }
             const zoom = page.zoom;
-            const gridColor = dark ? 'rgba(248, 250, 252, 0.13)' : 'rgba(15, 23, 42, 0.11)';
-            const majorColor = dark ? 'rgba(248, 250, 252, 0.22)' : 'rgba(15, 23, 42, 0.19)';
+            const intensity = clamp(Math.round(Number(this.state.defaults.bgIntensity)) || 2, 1, 4);
+            const mult = BG_INTENSITY_MULT[intensity] || 1.55;
+            const tone = (rgbLight, rgbDark, baseAlpha, maxAlpha) => {
+                const rgb = dark ? rgbDark : rgbLight;
+                const alpha = clamp(baseAlpha * mult, 0.05, maxAlpha || 0.90);
+                return `rgba(${rgb}, ${alpha.toFixed(3)})`;
+            };
+            const gridColor = tone('15, 23, 42', '248, 250, 252', 0.14, 0.72);
+            const majorColor = tone('15, 23, 42', '248, 250, 252', 0.24, 0.90);
+            const marginColor = tone('225, 29, 72', '251, 113, 133', 0.26, 0.85);
 
             const left = -page.panX / zoom;
             const top = -page.panY / zoom;
@@ -2440,11 +2541,13 @@
                 if (zoom < 0.22) { step = 96; }
                 const startX = Math.floor(left / step) * step;
                 const startY = Math.floor(top / step) * step;
-                const radius = Math.max(1.1, 1.35 / Math.sqrt(zoom));
-                ctx.fillStyle = gridColor;
+                const size = Math.max(1.4, (1.45 + (intensity - 1) * 0.22) / Math.sqrt(zoom));
+                ctx.fillStyle = tone('15, 23, 42', '248, 250, 252', 0.20, 0.88);
                 for (let gx = startX; gx <= right; gx += step) {
                     for (let gy = startY; gy <= bottom; gy += step) {
-                        ctx.fillRect(gx - radius * 0.5, gy - radius * 0.5, radius, radius);
+                        ctx.beginPath();
+                        ctx.arc(gx, gy, size * 0.65, 0, Math.PI * 2);
+                        ctx.fill();
                     }
                 }
             } else if (bg === 'grid') {
@@ -2472,19 +2575,216 @@
                 const step = 36;
                 const startY = Math.floor(top / step) * step;
                 ctx.lineWidth = 1 / zoom;
-                ctx.strokeStyle = gridColor;
+                ctx.strokeStyle = majorColor;
                 for (let gy = startY; gy <= bottom; gy += step) {
                     ctx.beginPath();
                     ctx.moveTo(left, gy);
                     ctx.lineTo(right, gy);
                     ctx.stroke();
                 }
-                ctx.strokeStyle = dark ? 'rgba(251, 113, 133, 0.25)' : 'rgba(225, 29, 72, 0.22)';
-                ctx.lineWidth = 1.5 / zoom;
+                ctx.strokeStyle = marginColor;
+                ctx.lineWidth = 1.6 / zoom;
                 ctx.beginPath();
-                ctx.moveTo(-260, top);
-                ctx.lineTo(-260, bottom);
+                ctx.moveTo(110, top);
+                ctx.lineTo(110, bottom);
                 ctx.stroke();
+            } else if (bg === 'seyes') {
+                const major = 64;
+                const minor = 16;
+                const startX = Math.floor(left / major) * major;
+                const startY = Math.floor(top / minor) * minor;
+                const minorCol = tone('37, 99, 235', '125, 211, 252', 0.13, 0.56);
+                const majorCol = tone('67, 56, 202', '165, 180, 252', 0.28, 0.90);
+                const vertCol = tone('59, 130, 246', '147, 197, 253', 0.18, 0.72);
+
+                // Vertical Seyès columns (every 64 px)
+                ctx.lineWidth = 1 / zoom;
+                ctx.strokeStyle = vertCol;
+                for (let gx = startX; gx <= right; gx += major) {
+                    ctx.beginPath();
+                    ctx.moveTo(gx, top);
+                    ctx.lineTo(gx, bottom);
+                    ctx.stroke();
+                }
+                // Horizontal interlignes (every 16 px) and major baselines (every 64 px)
+                for (let gy = startY; gy <= bottom; gy += minor) {
+                    const isMajor = Math.round(gy) % major === 0;
+                    ctx.strokeStyle = isMajor ? majorCol : minorCol;
+                    ctx.lineWidth = (isMajor ? 1.5 : 0.85) / zoom;
+                    ctx.beginPath();
+                    ctx.moveTo(left, gy);
+                    ctx.lineTo(right, gy);
+                    ctx.stroke();
+                }
+                // Left red Seyès margin line
+                ctx.strokeStyle = marginColor;
+                ctx.lineWidth = 1.8 / zoom;
+                ctx.beginPath();
+                ctx.moveTo(128, top);
+                ctx.lineTo(128, bottom);
+                ctx.stroke();
+            } else if (bg === 'millimeter') {
+                const fine = 10;
+                const mid = 50;
+                const major = 100;
+                const showFine = zoom >= 0.55;
+                const step = showFine ? fine : mid;
+                const startX = Math.floor(left / step) * step;
+                const startY = Math.floor(top / step) * step;
+                const fineCol = tone('15, 23, 42', '248, 250, 252', 0.08, 0.42);
+                const midCol = tone('15, 23, 42', '248, 250, 252', 0.16, 0.68);
+                const majCol = tone('15, 23, 42', '248, 250, 252', 0.28, 0.90);
+
+                for (let gx = startX; gx <= right; gx += step) {
+                    const rx = Math.round(gx);
+                    const isMaj = rx % major === 0;
+                    const isMid = !isMaj && rx % mid === 0;
+                    ctx.strokeStyle = isMaj ? majCol : (isMid ? midCol : fineCol);
+                    ctx.lineWidth = (isMaj ? 1.5 : (isMid ? 1.05 : 0.7)) / zoom;
+                    ctx.beginPath();
+                    ctx.moveTo(gx, top);
+                    ctx.lineTo(gx, bottom);
+                    ctx.stroke();
+                }
+                for (let gy = startY; gy <= bottom; gy += step) {
+                    const ry = Math.round(gy);
+                    const isMaj = ry % major === 0;
+                    const isMid = !isMaj && ry % mid === 0;
+                    ctx.strokeStyle = isMaj ? majCol : (isMid ? midCol : fineCol);
+                    ctx.lineWidth = (isMaj ? 1.5 : (isMid ? 1.05 : 0.7)) / zoom;
+                    ctx.beginPath();
+                    ctx.moveTo(left, gy);
+                    ctx.lineTo(right, gy);
+                    ctx.stroke();
+                }
+            } else if (bg === 'music') {
+                const { startY, lineGap, staffPitch } = MUSIC_LAYOUT;
+                const firstStaff = Math.floor((top - startY) / staffPitch) - 1;
+                const lastStaff = Math.ceil((bottom - startY) / staffPitch) + 1;
+                ctx.strokeStyle = majorColor;
+                ctx.lineWidth = 1.25 / zoom;
+                for (let s = firstStaff; s <= lastStaff; s++) {
+                    const base = startY + s * staffPitch;
+                    for (let l = 0; l < 5; l++) {
+                        const y = base + l * lineGap;
+                        if (y < top - 20 || y > bottom + 20) {
+                            continue;
+                        }
+                        ctx.beginPath();
+                        ctx.moveTo(left, y);
+                        ctx.lineTo(right, y);
+                        ctx.stroke();
+                    }
+                }
+            } else if (bg === 'coords') {
+                const { x: ox, y: oy, step } = COORDS_ORIGIN;
+                const startX = ox + Math.floor((left - ox) / step) * step;
+                const startY = oy + Math.floor((top - oy) / step) * step;
+                const axisCol = tone('15, 23, 42', '248, 250, 252', 0.42, 0.94);
+
+                // Unit grid
+                ctx.lineWidth = 1 / zoom;
+                ctx.strokeStyle = gridColor;
+                for (let gx = startX; gx <= right; gx += step) {
+                    if (Math.round(gx) === ox) { continue; }
+                    ctx.beginPath();
+                    ctx.moveTo(gx, top);
+                    ctx.lineTo(gx, bottom);
+                    ctx.stroke();
+                }
+                for (let gy = startY; gy <= bottom; gy += step) {
+                    if (Math.round(gy) === oy) { continue; }
+                    ctx.beginPath();
+                    ctx.moveTo(left, gy);
+                    ctx.lineTo(right, gy);
+                    ctx.stroke();
+                }
+
+                // Axes X & Y
+                ctx.strokeStyle = axisCol;
+                ctx.fillStyle = axisCol;
+                ctx.lineWidth = 2 / zoom;
+                if (oy >= top - 40 && oy <= bottom + 40) {
+                    ctx.beginPath();
+                    ctx.moveTo(left, oy);
+                    ctx.lineTo(right - 14 / zoom, oy);
+                    ctx.stroke();
+                    // +X arrowhead
+                    const ax = right - 10 / zoom;
+                    const ah = 7 / zoom;
+                    ctx.beginPath();
+                    ctx.moveTo(ax, oy);
+                    ctx.lineTo(ax - ah * 1.4, oy - ah * 0.65);
+                    ctx.lineTo(ax - ah * 1.4, oy + ah * 0.65);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                if (ox >= left - 40 && ox <= right + 40) {
+                    ctx.beginPath();
+                    ctx.moveTo(ox, bottom);
+                    ctx.lineTo(ox, top + 14 / zoom);
+                    ctx.stroke();
+                    // +Y arrowhead
+                    const ay = top + 10 / zoom;
+                    const ah = 7 / zoom;
+                    ctx.beginPath();
+                    ctx.moveTo(ox, ay);
+                    ctx.lineTo(ox - ah * 0.65, ay + ah * 1.4);
+                    ctx.lineTo(ox + ah * 0.65, ay + ah * 1.4);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Unit ticks & numeric labels
+                const labelEvery = zoom < 0.45 ? 5 : (zoom < 0.8 ? 2 : 1);
+                const tickHalf = 4 / zoom;
+                const fontPx = Math.round(11 / zoom);
+                ctx.font = `600 ${fontPx}px "Outfit", sans-serif`;
+                ctx.lineWidth = 1.4 / zoom;
+
+                if (oy >= top - 40 && oy <= bottom + 40) {
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
+                    for (let gx = startX; gx <= right; gx += step) {
+                        const unit = Math.round((gx - ox) / step);
+                        if (unit === 0) { continue; }
+                        ctx.beginPath();
+                        ctx.moveTo(gx, oy - tickHalf);
+                        ctx.lineTo(gx, oy + tickHalf);
+                        ctx.stroke();
+                        if (unit % labelEvery === 0 && gx < right - 26 / zoom) {
+                            ctx.fillText(String(unit), gx, oy + tickHalf + 3 / zoom);
+                        }
+                    }
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText('x', right - 14 / zoom, oy - 8 / zoom);
+                }
+
+                if (ox >= left - 40 && ox <= right + 40) {
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'middle';
+                    for (let gy = startY; gy <= bottom; gy += step) {
+                        const unit = Math.round((oy - gy) / step);
+                        if (unit === 0) { continue; }
+                        ctx.beginPath();
+                        ctx.moveTo(ox - tickHalf, gy);
+                        ctx.lineTo(ox + tickHalf, gy);
+                        ctx.stroke();
+                        if (unit % labelEvery === 0 && gy > top + 26 / zoom) {
+                            ctx.fillText(String(unit), ox - tickHalf - 4 / zoom, gy);
+                        }
+                    }
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'top';
+                    ctx.fillText('y', ox + 10 / zoom, top + 12 / zoom);
+                }
+
+                if (ox >= left && ox <= right && oy >= top && oy <= bottom) {
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'top';
+                    ctx.fillText('0', ox - 6 / zoom, oy + 6 / zoom);
+                }
             }
             ctx.restore();
         }
@@ -2965,19 +3265,20 @@
                 if (this.workspace) {
                     this.workspace.classList.remove('is-pointer-dragging');
                 }
+                const sp = this.snapPoint(wPt.x, wPt.y, e.altKey);
                 const el = this.activeTool === 'text'
                     ? this.addElement({
                         type: 'text',
-                        x: wPt.x - 40,
-                        y: wPt.y - 18,
+                        x: sp.snapped ? sp.x : wPt.x - 40,
+                        y: sp.snapped ? sp.y - 22 : wPt.y - 18,
                         width: 180,
                         height: 44,
                         text: ''
                     })
                     : this.addElement({
                         type: 'sticky',
-                        x: wPt.x - 105,
-                        y: wPt.y - 90,
+                        x: sp.snapped ? sp.x : wPt.x - 105,
+                        y: sp.snapped ? sp.y : wPt.y - 90,
                         width: 210,
                         height: 180,
                         fillColor: this.state.defaults.fillColor === 'transparent' ? '#fde047' : this.state.defaults.fillColor,
@@ -3096,8 +3397,10 @@
 
             if (this.activeTool === 'line' || this.activeTool === 'arrow') {
                 const startBind = this.findNearestBinding(wPt.x, wPt.y, null);
-                const sxW = startBind ? startBind.point.x : wPt.x;
-                const syW = startBind ? startBind.point.y : wPt.y;
+                const sp = startBind ? { x: startBind.point.x, y: startBind.point.y, snapped: false } : this.snapPoint(wPt.x, wPt.y, e.altKey);
+                const sxW = sp.x;
+                const syW = sp.y;
+                this.snapIndicator = sp.snapped ? { x: sxW, y: syW } : null;
                 const el = this.addElement({
                     type: this.activeTool,
                     x: sxW,
@@ -3113,15 +3416,17 @@
             }
 
             if (this.activeTool === 'rect' || this.activeTool === 'diamond' || this.activeTool === 'ellipse') {
+                const sp = this.snapPoint(wPt.x, wPt.y, e.altKey);
+                this.snapIndicator = sp.snapped ? { x: sp.x, y: sp.y } : null;
                 const el = this.addElement({
                     type: this.activeTool,
-                    x: wPt.x,
-                    y: wPt.y,
+                    x: sp.x,
+                    y: sp.y,
                     width: 8,
                     height: 8
                 });
                 if (el) {
-                    this.interaction = { mode: 'draw-box', elId: el.id, startWx: wPt.x, startWy: wPt.y };
+                    this.interaction = { mode: 'draw-box', elId: el.id, startWx: sp.x, startWy: sp.y };
                 }
             }
         }
@@ -3175,12 +3480,23 @@
                 return;
             }
             if (it.mode === 'move') {
-                const dx = wPt.x - it.startWx;
-                const dy = wPt.y - it.startWy;
+                let dx = wPt.x - it.startWx;
+                let dy = wPt.y - it.startWy;
                 if (!it.historyPushed && Math.hypot(dx, dy) < 1) {
                     return;
                 }
                 this.ensureHistory(it);
+                if (it.origins.length > 0) {
+                    const primary = it.origins[0];
+                    const sp = this.snapPoint(primary.x + dx, primary.y + dy, e.altKey);
+                    if (sp.snapped) {
+                        dx = sp.x - primary.x;
+                        dy = sp.y - primary.y;
+                        this.snapIndicator = { x: sp.x, y: sp.y };
+                    } else {
+                        this.snapIndicator = null;
+                    }
+                }
                 const byId = this.getElementMap(page);
                 for (const o of it.origins) {
                     const target = byId.get(o.id);
@@ -3212,8 +3528,10 @@
             }
 
             if (it.mode === 'draw-box') {
-                let dx = wPt.x - it.startWx;
-                let dy = wPt.y - it.startWy;
+                const sp = this.snapPoint(wPt.x, wPt.y, e.altKey);
+                this.snapIndicator = sp.snapped ? { x: sp.x, y: sp.y } : null;
+                let dx = sp.x - it.startWx;
+                let dy = sp.y - it.startWy;
                 if (e.shiftKey) {
                     const side = Math.max(Math.abs(dx), Math.abs(dy));
                     dx = dx < 0 ? -side : side;
@@ -3226,8 +3544,10 @@
                 this.requestRender();
             } else if (it.mode === 'draw-line') {
                 const endBind = this.findNearestBinding(wPt.x, wPt.y, el.id);
-                const ex = endBind ? endBind.point.x : wPt.x;
-                const ey = endBind ? endBind.point.y : wPt.y;
+                const sp = endBind ? { x: endBind.point.x, y: endBind.point.y, snapped: false } : this.snapPoint(wPt.x, wPt.y, e.altKey);
+                const ex = sp.x;
+                const ey = sp.y;
+                this.snapIndicator = sp.snapped ? { x: ex, y: ey } : null;
                 el.points = [[0, 0], [ex - el.x, ey - el.y]];
                 el.endBinding = endBind ? { elementId: endBind.elementId, side: endBind.side } : null;
                 this.requestRender();
@@ -3243,8 +3563,10 @@
                 this.ensureHistory(it);
                 const idx = it.handle === 'endpoint-0' ? 0 : 1;
                 const bind = this.findNearestBinding(wPt.x, wPt.y, el.id);
-                const nx = bind ? bind.point.x : wPt.x;
-                const ny = bind ? bind.point.y : wPt.y;
+                const sp = bind ? { x: bind.point.x, y: bind.point.y, snapped: false } : this.snapPoint(wPt.x, wPt.y, e.altKey);
+                const nx = sp.x;
+                const ny = sp.y;
+                this.snapIndicator = sp.snapped ? { x: nx, y: ny } : null;
                 if (idx === 0) {
                     const endAbsX = el.x + el.points[1][0];
                     const endAbsY = el.y + el.points[1][1];
@@ -3294,26 +3616,36 @@
             } else if (it.mode === 'resize') {
                 this.ensureHistory(it);
                 const orig = it.origEl;
-                const dx = wPt.x - it.startWx;
-                const dy = wPt.y - it.startWy;
+                const sp = this.snapPoint(wPt.x, wPt.y, e.altKey);
+                const dx = (sp.snapped ? sp.x : wPt.x) - it.startWx;
+                const dy = (sp.snapped ? sp.y : wPt.y) - it.startWy;
                 let nx = orig.x;
                 let ny = orig.y;
                 let nw = orig.width;
                 let nh = orig.height;
-                if (it.handle.includes('e')) { nw = Math.max(16, orig.width + dx); }
-                if (it.handle.includes('s')) { nh = Math.max(16, orig.height + dy); }
+                if (it.handle.includes('e')) {
+                    const targetRight = sp.snapped ? sp.x : orig.x + orig.width + dx;
+                    nw = Math.max(16, targetRight - orig.x);
+                }
+                if (it.handle.includes('s')) {
+                    const targetBottom = sp.snapped ? sp.y : orig.y + orig.height + dy;
+                    nh = Math.max(16, targetBottom - orig.y);
+                }
                 if (it.handle.includes('w')) {
-                    nw = Math.max(16, orig.width - dx);
-                    nx = orig.x + (orig.width - nw);
+                    const targetLeft = sp.snapped ? sp.x : orig.x + dx;
+                    nw = Math.max(16, orig.x + orig.width - targetLeft);
+                    nx = orig.x + orig.width - nw;
                 }
                 if (it.handle.includes('n')) {
-                    nh = Math.max(16, orig.height - dy);
-                    ny = orig.y + (orig.height - nh);
+                    const targetTop = sp.snapped ? sp.y : orig.y + dy;
+                    nh = Math.max(16, orig.y + orig.height - targetTop);
+                    ny = orig.y + orig.height - nh;
                 }
                 if (e.shiftKey && orig.height > 0) {
                     const ratio = orig.width / orig.height;
                     nh = nw / ratio;
                 }
+                this.snapIndicator = sp.snapped ? { x: sp.x, y: sp.y } : null;
                 el.x = nx;
                 el.y = ny;
                 el.width = nw;
@@ -3338,6 +3670,7 @@
             }
             const it = this.interaction;
             this.interaction = null;
+            this.snapIndicator = null;
             this.updateCursor(false);
 
             const page = this.getActivePage();
@@ -3790,20 +4123,43 @@
 
         syncBackgroundUi() {
             const bg = this.getActivePage().background;
+            const intensity = clamp(Math.round(Number(this.state.defaults.bgIntensity)) || 2, 1, 4);
+            const snapOn = Boolean(this.state.defaults.snapToGrid);
             const labelEl = document.getElementById('wbBgLabel');
             const labels = {
                 plain: ['tableau_blanc.bg_plain', 'Uni'],
                 dots: ['tableau_blanc.bg_dots', 'Points'],
                 grid: ['tableau_blanc.bg_grid', 'Quadrillé'],
-                lined: ['tableau_blanc.bg_lined', 'Ligné']
+                lined: ['tableau_blanc.bg_lined', 'Ligné'],
+                seyes: ['tableau_blanc.bg_seyes', 'Seyès'],
+                millimeter: ['tableau_blanc.bg_millimeter', 'Millimétré'],
+                music: ['tableau_blanc.bg_music', 'Portées'],
+                coords: ['tableau_blanc.bg_coords', 'Repère']
             };
             const pair = labels[bg] || labels.dots;
             if (labelEl) {
                 labelEl.setAttribute('data-i18n', pair[0]);
                 labelEl.textContent = t(pair[0], pair[1]);
             }
-            for (const item of document.querySelectorAll('#wbBgPopover .wb-menu-item')) {
+            for (const item of document.querySelectorAll('#wbBgPopover [data-bg]')) {
                 item.classList.toggle('active', item.dataset.bg === bg);
+            }
+            for (const btn of document.querySelectorAll('#wbBgIntensityRow [data-bg-intensity]')) {
+                btn.classList.toggle('active', Number(btn.dataset.bgIntensity) === intensity);
+            }
+            const snapBtn = document.getElementById('wbSnapToggleBtn');
+            const snapPill = document.getElementById('wbSnapPill');
+            if (snapBtn) {
+                snapBtn.classList.toggle('active', snapOn);
+                snapBtn.setAttribute('aria-pressed', snapOn ? 'true' : 'false');
+                snapBtn.setAttribute('aria-checked', snapOn ? 'true' : 'false');
+            }
+            if (snapPill) {
+                snapPill.textContent = snapOn ? 'ON' : 'OFF';
+            }
+            const bgBtn = document.getElementById('wbBgBtn');
+            if (bgBtn) {
+                bgBtn.classList.toggle('has-snap', snapOn);
             }
         }
 
@@ -4493,6 +4849,15 @@
                     if (item) {
                         this.setBackground(item.dataset.bg);
                         this.closePopovers();
+                        return;
+                    }
+                    const intBtn = e.target.closest('[data-bg-intensity]');
+                    if (intBtn) {
+                        this.setBackgroundIntensity(Number(intBtn.dataset.bgIntensity));
+                        return;
+                    }
+                    if (e.target.closest('#wbSnapToggleBtn')) {
+                        this.toggleSnapToGrid();
                     }
                 });
             }
