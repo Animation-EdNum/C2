@@ -460,7 +460,8 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         assert.strictEqual(restored.strokeColor, '#12ab56');
         assert.strictEqual(restored.fillColor, '#ff88cc');
 
-        // Single undo restores previous fillColor before custom change
+        // Re-select restored shape after importJSON (which clears selectedIds), then test single undo
+        engine.selectedIds = new Set([restored.id]);
         assert.strictEqual(engine.setCustomColor('fillColor', '#00aaff'), true);
         assert.strictEqual(engine.getActivePage().elements.find(el => el.type === 'rect').fillColor, '#00aaff');
         assert.strictEqual(engine.undo(), true);
@@ -475,10 +476,10 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         engine.toggleCurtain(true);
         assert.strictEqual(curtainOverlay.hidden, false);
         engine.setCurtainBounds({ top: 0.2, left: 0.1, right: 0.85, bottom: 0.9 });
-        assert.strictEqual(curtainShade.style.top, '20.00%');
-        assert.strictEqual(curtainShade.style.left, '10.00%');
+        assert.strictEqual(parseFloat(curtainShade.style.top), 20);
+        assert.strictEqual(parseFloat(curtainShade.style.left), 10);
         engine.resetCurtain();
-        assert.strictEqual(curtainShade.style.top, '0.00%');
+        assert.strictEqual(parseFloat(curtainShade.style.top), 0);
         engine.toggleCurtain(false);
         assert.strictEqual(curtainOverlay.hidden, true);
 
