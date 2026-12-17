@@ -92,8 +92,17 @@ def test_tableau_blanc_interactive_workflow_and_i18n(page: Page):
     page.mouse.click(box["x"] + 620, box["y"] + 230)
     page.keyboard.press("Escape")
 
+    # Add a text element via tool 3 (Texte): click canvas, type real text, Escape to commit
+    page.locator('button[data-tool="text"]').click()
+    page.mouse.click(box["x"] + 500, box["y"] + 150)
+    expect(page.locator("#wbTextEditor")).to_be_visible()
+    page.keyboard.type("Salut TBI")
+    page.keyboard.press("Escape")
+    saved_texts = page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements.filter(e => e.type === 'text').map(e => e.text))()")
+    assert saved_texts == ["Salut TBI"], f"Expected typed text to persist, got {saved_texts}"
+
     count = page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements.length)()")
-    assert count == 2, f"Expected 2 elements after drawing rect & sticky note, got {count}"
+    assert count == 3, f"Expected 3 elements after drawing rect, sticky note & text, got {count}"
 
     # Select the rectangle on canvas, then switch render style to clean and background to grid
     page.mouse.click(box["x"] + 340, box["y"] + 210)
@@ -104,15 +113,16 @@ def test_tableau_blanc_interactive_workflow_and_i18n(page: Page):
     bg = page.evaluate("(() => window.WhiteboardEngine.getActivePage().background)()")
     assert bg == "grid"
 
-    # Undo renderStyle change, then undo sticky note creation, then Redo
+    # Undo renderStyle change, then undo text edit (restores text before edit), undo text creation, then Redo
     page.locator("#wbUndoBtn").click()
     assert page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements[0].renderStyle)()") == "sketch"
-    assert page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements.length)()") == 2
+    assert page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements.length)()") == 3
 
     page.locator("#wbUndoBtn").click()
-    assert page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements.length)()") == 1
-    page.locator("#wbRedoBtn").click()
+    page.locator("#wbUndoBtn").click()
     assert page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements.length)()") == 2
+    page.locator("#wbRedoBtn").click()
+    assert page.evaluate("(() => window.WhiteboardEngine.getActivePage().elements.length)()") == 3
 
     # Add a second page and switch back
     page.locator("#wbAddPageBtn").click()

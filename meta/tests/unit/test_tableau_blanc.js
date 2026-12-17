@@ -468,10 +468,12 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         assert.strictEqual(engine.getActivePage().elements.find(el => el.type === 'rect').fillColor, '#ff88cc');
     });
 
-    await t.test('12. Curtain (4 edges) and dual-mode mask (Spotlight + Cover patches)', () => {
+    await t.test('12. Curtain (4 edges) and answer cover patches (without spotlight)', () => {
         const curtainOverlay = win.document.getElementById('wbCurtainOverlay');
         const curtainShade = win.document.getElementById('wbCurtainShade');
         assert.strictEqual(curtainOverlay.hidden, true);
+        assert.strictEqual(win.document.getElementById('wbSpotlightOverlay'), null, 'Spotlight overlay must be removed (YAGNI)');
+        assert.strictEqual(typeof engine.toggleSpotlight, 'undefined', 'Spotlight engine methods must be removed (YAGNI)');
 
         engine.toggleCurtain(true);
         assert.strictEqual(curtainOverlay.hidden, false);
@@ -483,47 +485,10 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         engine.toggleCurtain(false);
         assert.strictEqual(curtainOverlay.hidden, true);
 
-        // Spotlight variant: circle vs rect via evenodd SVG path and direct menu items
-        const spotOverlay = win.document.getElementById('wbSpotlightOverlay');
-        const spotFrame = win.document.getElementById('wbSpotlightFrame');
-        const spotPath = win.document.getElementById('wbSpotlightPath');
-        const circleMenuBtn = win.document.getElementById('wbMaskSpotlightCircle');
-        const rectMenuBtn = win.document.getElementById('wbMaskSpotlightRect');
-        const circleCtrlBtn = win.document.getElementById('wbSpotlightCircleBtn');
-        const rectCtrlBtn = win.document.getElementById('wbSpotlightRectBtn');
-
-        assert.strictEqual(spotPath.getAttribute('fill-rule'), 'evenodd');
-        circleMenuBtn.click();
-        assert.strictEqual(spotOverlay.hidden, false);
-        assert.strictEqual(spotFrame.classList.contains('is-circle'), true);
-        assert.strictEqual(circleCtrlBtn.classList.contains('active'), true);
-        assert.strictEqual(rectCtrlBtn.classList.contains('active'), false);
-        const circleD = spotPath.getAttribute('d') || '';
-        assert.ok(circleD.includes(' A '), 'Circle spotlight path must include SVG arc cutout');
-
-        rectCtrlBtn.click();
-        assert.strictEqual(spotFrame.classList.contains('is-rect'), true);
-        assert.strictEqual(rectCtrlBtn.classList.contains('active'), true);
-        assert.strictEqual(circleCtrlBtn.classList.contains('active'), false);
-        const rectD = spotPath.getAttribute('d') || '';
-        assert.notStrictEqual(rectD, circleD, 'Rectangle spotlight path must differ from circle path');
-        assert.ok(rectD.includes(' V '), 'Rectangle spotlight path must emit vertical/horizontal rounded-rect edges');
-
-        // Clicking active shape item in popover closes spotlight; clicking other shape switches directly
-        circleMenuBtn.click();
-        assert.strictEqual(spotOverlay.hidden, false);
-        assert.strictEqual(spotFrame.classList.contains('is-circle'), true);
-        circleMenuBtn.click();
-        assert.strictEqual(spotOverlay.hidden, true);
-
-        engine.toggleSpotlight(true, 'circle');
-        assert.strictEqual(spotOverlay.hidden, false);
-        rectMenuBtn.click();
-        assert.strictEqual(spotFrame.classList.contains('is-rect'), true);
-
-        // Cover patches variant: add, reveal/hide, remove, clearAllMasks
+        // Cover patches: add, reveal/hide, remove, clearAllMasks
         const cover = engine.addCoverPatch({ x: 100, y: 120, width: 200, height: 100 });
         assert.strictEqual(win.document.querySelectorAll('#wbCoversLayer .wb-cover-patch').length, 1);
+        assert.strictEqual(win.document.getElementById('wbMaskBtn').classList.contains('active'), true);
         assert.strictEqual(engine.toggleCoverReveal(cover.id), true);
         assert.strictEqual(win.document.querySelector('#wbCoversLayer .wb-cover-patch').classList.contains('is-revealed'), true);
         assert.strictEqual(engine.removeCoverPatch(cover.id), true);
@@ -531,8 +496,8 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
 
         engine.addCoverPatch();
         engine.clearAllMasks();
-        assert.strictEqual(spotOverlay.hidden, true);
         assert.strictEqual(win.document.querySelectorAll('#wbCoversLayer .wb-cover-patch').length, 0);
+        assert.strictEqual(win.document.getElementById('wbMaskBtn').classList.contains('active'), false);
     });
 
     await t.test('13. 5 corner teacher widgets (without bareme) and __onResetApp cleanup', () => {
@@ -554,13 +519,11 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         assert.strictEqual(w.x, 16);
 
         engine.toggleCurtain(true);
-        engine.toggleSpotlight(true, 'rect');
         engine.addCoverPatch();
         win.__onResetApp();
 
         assert.strictEqual(win.document.querySelectorAll('#wbWidgetsLayer .wb-widget-win').length, 0);
         assert.strictEqual(win.document.getElementById('wbCurtainOverlay').hidden, true);
-        assert.strictEqual(win.document.getElementById('wbSpotlightOverlay').hidden, true);
         assert.strictEqual(win.document.querySelectorAll('#wbCoversLayer .wb-cover-patch').length, 0);
     });
 
@@ -600,5 +563,46 @@ test('tableau_blanc.html - structure, engine, tools, pages and export', async (t
         assert.strictEqual(insets.bottom, 130, 'Bottom inset must clear raised bottom islands (720 - 602 + 12)');
         const pos = engine.computeCornerPosition('bottom-left', 340, 320, 16);
         assert.ok(pos.y + 320 <= 602, 'Bottom-snapped widget must not overlap raised .wb-bottom-left island');
+
+        // Single-source TOOLS generates shortcuts modal and static buttons mirror aria-label to data-tooltip
+        const shortcutRows = win.document.querySelectorAll('#wbShortcutsGrid .wb-shortcut-row');
+        assert.strictEqual(shortcutRows.length, 18, 'Shortcuts grid must list all 14 toolbar entries + 4 global rows');
+        assert.strictEqual(win.document.getElementById('wbUndoBtn').getAttribute('data-tooltip'), 'Annuler (Ctrl+Z)');
+        assert.strictEqual(win.document.querySelector('[data-tool="pen"]').getAttribute('data-tooltip'), 'Crayon (P / 1)');
+    });
+
+    await t.test('15. Text tool prevents canvas focus steal and dotted stroke renders circular dots', () => {
+        // Text tool calls preventDefault() on pointerdown so <canvas tabindex="0"> does not steal focus from #wbTextEditor
+        engine.clearPage();
+        engine.setTool('text');
+        let prevented = false;
+        engine.handlePointerDown({
+            button: 0,
+            pointerType: 'mouse',
+            pointerId: 1,
+            clientX: 300,
+            clientY: 220,
+            preventDefault: () => { prevented = true; }
+        });
+        assert.strictEqual(prevented, true, 'Text tool pointerdown must call preventDefault() to keep editor focused');
+        const editor = win.document.getElementById('wbTextEditor');
+        assert.strictEqual(editor.hidden, false, 'Text editor must stay open after clicking with text tool');
+        editor.value = 'Bonjour classe';
+        engine.commitTextEditor();
+        const textEl = engine.getActivePage().elements.find(el => el.type === 'text');
+        assert.ok(textEl && textEl.text === 'Bonjour classe', 'Typed text must be saved on commit');
+
+        // Dotted stroke emits near-zero dash with round linecap (true circular dots) in SVG export
+        engine.addElement({
+            type: 'line',
+            x: 100,
+            y: 100,
+            points: [[0, 0], [200, 0]],
+            strokeWidth: 4,
+            strokeDash: 'dotted'
+        });
+        const svg = engine.exportSVG();
+        assert.ok(svg.includes('stroke-dasharray="0.01 10"'), 'Dotted line SVG must emit 0.01 dash length for true round dots');
+        assert.ok(svg.includes('stroke-linecap="round"'), 'Dotted line SVG must enforce round linecap');
     });
 });

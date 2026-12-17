@@ -21,6 +21,106 @@
         '#c4b5fd', '#93c5fd', '#67e8f9', '#6ee7b7', '#cbd5e1'
     ];
 
+    const TOOLBAR_GROUPS = [
+        [
+            { tool: 'pen', key: 'p', digit: '1', hint: '1', icon: 'pen', labelKey: 'tableau_blanc.tool_pen', fallback: 'Crayon' },
+            { tool: 'highlighter', key: 'm', digit: '2', hint: '2', icon: 'marker', labelKey: 'tableau_blanc.tool_highlighter', fallback: 'Surligneur' },
+            { tool: 'text', key: 't', digit: '3', hint: '3', icon: 'a', labelKey: 'tableau_blanc.tool_text', fallback: 'Texte' },
+            { tool: 'eraser', key: 'e', digit: '4', hint: '4', svg: 'eraser', labelKey: 'tableau_blanc.tool_eraser', fallback: 'Gomme' }
+        ],
+        [
+            { tool: 'select', key: 'v', digit: '5', hint: '5', icon: 'hand-pointer', labelKey: 'tableau_blanc.tool_select', fallback: 'Sélectionner' },
+            { tool: 'hand', key: 'h', hint: 'H', extraKey: 'Espace', extraKeyDe: 'Leertaste', icon: 'hand', labelKey: 'tableau_blanc.tool_hand', fallback: 'Déplacer la vue' }
+        ],
+        [
+            { tool: 'rect', key: 'r', digit: '6', hint: '6', icon: 'square', labelKey: 'tableau_blanc.tool_rect', fallback: 'Rectangle' },
+            { tool: 'diamond', key: 'd', digit: '7', hint: '7', icon: 'diamond', labelKey: 'tableau_blanc.tool_diamond', fallback: 'Losange' },
+            { tool: 'ellipse', key: 'o', digit: '8', hint: '8', icon: 'circle', labelKey: 'tableau_blanc.tool_ellipse', fallback: 'Ellipse / Cercle' },
+            { tool: 'arrow', key: 'a', digit: '9', hint: '9', icon: 'arrow-right', labelKey: 'tableau_blanc.tool_arrow', fallback: 'Flèche' },
+            { tool: 'line', key: 'l', digit: '0', hint: '0', svg: 'line', labelKey: 'tableau_blanc.tool_line', fallback: 'Ligne droite' }
+        ],
+        [
+            { tool: 'sticky', key: 'n', hint: 'N', icon: 'message', labelKey: 'tableau_blanc.tool_sticky', fallback: 'Post-it' },
+            { action: 'insert-image', id: 'wbInsertImageBtn', key: 'i', hint: 'I', icon: 'image', labelKey: 'tableau_blanc.tool_image', fallback: 'Insérer une image' }
+        ],
+        [
+            { action: 'lock-tool', id: 'wbLockToolBtn', key: 'q', hint: 'Q', lockIcons: true, labelKey: 'tableau_blanc.tool_lock', fallback: "Garder l'outil actif" }
+        ]
+    ];
+
+    const TOOLBAR_ITEMS = TOOLBAR_GROUPS.flat();
+    const TOOL_KEY_MAP = {};
+    for (const spec of TOOLBAR_ITEMS) {
+        if (spec.tool) {
+            if (spec.key) {
+                TOOL_KEY_MAP[spec.key] = spec.tool;
+            }
+            if (spec.digit) {
+                TOOL_KEY_MAP[spec.digit] = spec.tool;
+            }
+        }
+    }
+
+    const EXTRA_SHORTCUT_ROWS = [
+        { labelKey: 'tableau_blanc.sc_undo', fallback: 'Annuler / Rétablir', kbd: 'Ctrl+Z / Y' },
+        { labelKey: 'tableau_blanc.sc_dup', fallback: 'Dupliquer / Supprimer', kbd: 'Ctrl+D / Suppr', kbdDe: 'Ctrl+D / Entf' },
+        { labelKey: 'tableau_blanc.sc_zoom', fallback: 'Zoomer / Ajuster', kbd: 'Molette / Ctrl+0', kbdDe: 'Mausrad / Ctrl+0' },
+        { labelKey: 'tableau_blanc.sc_paste', fallback: 'Coller image / Glisser-déposer', kbd: 'Ctrl+V' }
+    ];
+
+    function formatToolShortcut(spec) {
+        const isDe = typeof window !== 'undefined' && window.I18N && window.I18N.locale === 'de';
+        const parts = [];
+        if (spec.key) {
+            parts.push(spec.key.toUpperCase());
+        }
+        if (spec.digit) {
+            parts.push(spec.digit);
+        } else if (spec.extraKey) {
+            parts.push(isDe && spec.extraKeyDe ? spec.extraKeyDe : spec.extraKey);
+        }
+        return parts.join(' / ');
+    }
+
+    function formatToolLabel(spec) {
+        const base = t(spec.labelKey, spec.fallback);
+        const sc = formatToolShortcut(spec);
+        return sc ? `${base} (${sc})` : base;
+    }
+
+    function createToolbarSvg(kind) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        if (kind === 'line') {
+            svg.setAttribute('stroke-width', '2.2');
+            const line = document.createElementNS(ns, 'line');
+            line.setAttribute('x1', '5');
+            line.setAttribute('y1', '19');
+            line.setAttribute('x2', '19');
+            line.setAttribute('y2', '5');
+            svg.appendChild(line);
+        } else if (kind === 'eraser') {
+            svg.setAttribute('stroke-width', '2');
+            svg.setAttribute('stroke-linejoin', 'round');
+            const paths = [
+                'm7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21',
+                'M22 21H7',
+                'm5 11 9 9'
+            ];
+            for (const d of paths) {
+                const p = document.createElementNS(ns, 'path');
+                p.setAttribute('d', d);
+                svg.appendChild(p);
+            }
+        }
+        return svg;
+    }
+
     const TEACHER_WIDGETS = [
         {
             id: 'timer',
@@ -1001,11 +1101,29 @@
         return sw;
     }
 
+    function getArrowheadPoints(x2, y2, endAngle, headLen) {
+        return {
+            p1x: x2 - headLen * Math.cos(endAngle - Math.PI / 6),
+            p1y: y2 - headLen * Math.sin(endAngle - Math.PI / 6),
+            p2x: x2 - headLen * Math.cos(endAngle + Math.PI / 6),
+            p2y: y2 - headLen * Math.sin(endAngle + Math.PI / 6)
+        };
+    }
+
+    function getSvgFillAttrs(el, fillRaw) {
+        const fillAttr = el.type === 'sticky' ? fillRaw : (el.fillStyle === 'none' ? 'none' : fillRaw);
+        const fillOpacity = el.fillStyle === 'semi'
+            ? ' fill-opacity="0.32"'
+            : (el.fillStyle === 'hachure' ? ' fill-opacity="0.24"' : '');
+        return `fill="${fillAttr}"${fillOpacity}`;
+    }
+
     function applyStrokeDash(ctx, dashStyle, strokeWidth) {
         if (dashStyle === 'dashed') {
             ctx.setLineDash([Math.max(8, strokeWidth * 3.5), Math.max(6, strokeWidth * 2.5)]);
         } else if (dashStyle === 'dotted') {
-            ctx.setLineDash([strokeWidth * 1.1, Math.max(5, strokeWidth * 2.4)]);
+            // With lineCap='round', a ~0-length dash renders as a true circular dot of diameter strokeWidth
+            ctx.setLineDash([0.01, Math.max(8, strokeWidth * 2.6)]);
         } else {
             ctx.setLineDash([]);
         }
@@ -1026,21 +1144,24 @@
         ctx.bezierCurveTo(mx1, my1, mx2, my2, x2 + (rng() - 0.5) * amp * 0.4, y2 + (rng() - 0.5) * amp * 0.4);
     }
 
-    function drawSketchLine(ctx, x1, y1, x2, y2, seed, roughness) {
+    function drawSketchLine(ctx, x1, y1, x2, y2, seed, roughness, singlePass) {
         const rng = mulberry32(seed);
         ctx.beginPath();
         sketchLinePath(ctx, x1, y1, x2, y2, rng, roughness);
         ctx.stroke();
-        ctx.beginPath();
-        sketchLinePath(ctx, x1, y1, x2, y2, rng, roughness * 0.75);
-        ctx.stroke();
+        if (!singlePass) {
+            ctx.beginPath();
+            sketchLinePath(ctx, x1, y1, x2, y2, rng, roughness * 0.75);
+            ctx.stroke();
+        }
     }
 
-    function drawSketchQuadratic(ctx, x1, y1, cx, cy, x2, y2, seed, roughness) {
+    function drawSketchQuadratic(ctx, x1, y1, cx, cy, x2, y2, seed, roughness, singlePass) {
         const rng = mulberry32(seed);
         const len = Math.hypot(x2 - x1, y2 - y1);
         const amp = Math.min(roughness, len * 0.015);
-        for (let pass = 0; pass < 2; pass++) {
+        const passes = singlePass ? 1 : 2;
+        for (let pass = 0; pass < passes; pass++) {
             const pAmp = pass === 0 ? amp : amp * 0.75;
             ctx.beginPath();
             ctx.moveTo(x1 + (rng() - 0.5) * pAmp * 0.4, y1 + (rng() - 0.5) * pAmp * 0.4);
@@ -1238,7 +1359,6 @@
             this.pinchState = null;
 
             this.curtain = { active: false, top: 0, left: 0, right: 1, bottom: 1 };
-            this.spotlight = { active: false, shape: 'circle', x: 320, y: 180, width: 280, height: 220 };
             this.covers = [];
             this.coverSeq = 0;
             this.widgets = new Map();
@@ -1250,11 +1370,119 @@
                 window.matchMedia &&
                 window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+            this.renderToolbar();
+            this.renderShortcutsModal();
+            this.syncButtonTooltips();
             this.initPalettes();
             this.bindEvents();
             this.syncAllUi();
             this.resize();
             this.requestRender();
+        }
+
+        renderToolbar() {
+            const toolbar = document.getElementById('wbToolbar') || document.querySelector('.wb-toolbar');
+            if (!toolbar) {
+                return;
+            }
+            toolbar.replaceChildren();
+            TOOLBAR_GROUPS.forEach((group, groupIdx) => {
+                if (groupIdx > 0) {
+                    const divider = document.createElement('div');
+                    divider.className = 'wb-divider';
+                    divider.setAttribute('aria-hidden', 'true');
+                    toolbar.appendChild(divider);
+                }
+                for (const spec of group) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'wb-tool-btn';
+                    if (spec.id) {
+                        btn.id = spec.id;
+                    }
+                    if (spec.tool) {
+                        btn.dataset.tool = spec.tool;
+                        const isActive = spec.tool === this.activeTool;
+                        btn.classList.toggle('active', isActive);
+                        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                    }
+                    if (spec.action) {
+                        btn.dataset.action = spec.action;
+                        if (spec.action === 'lock-tool') {
+                            btn.setAttribute('aria-pressed', 'false');
+                        }
+                    }
+                    const label = formatToolLabel(spec);
+                    btn.setAttribute('data-tooltip', label);
+                    btn.setAttribute('aria-label', label);
+
+                    if (spec.lockIcons) {
+                        const openIcon = document.createElement('i');
+                        openIcon.setAttribute('data-fa', 'lock-open');
+                        openIcon.id = 'wbLockOpenIcon';
+                        const closedIcon = document.createElement('i');
+                        closedIcon.setAttribute('data-fa', 'lock');
+                        closedIcon.id = 'wbLockClosedIcon';
+                        closedIcon.style.display = 'none';
+                        btn.appendChild(openIcon);
+                        btn.appendChild(closedIcon);
+                    } else if (spec.svg) {
+                        btn.appendChild(createToolbarSvg(spec.svg));
+                    } else if (spec.icon) {
+                        const icon = document.createElement('i');
+                        icon.setAttribute('data-fa', spec.icon);
+                        btn.appendChild(icon);
+                    }
+
+                    if (spec.hint) {
+                        const hint = document.createElement('span');
+                        hint.className = 'wb-key-hint';
+                        hint.textContent = spec.hint;
+                        btn.appendChild(hint);
+                    }
+                    toolbar.appendChild(btn);
+                }
+            });
+            if (window.fa && typeof window.fa.createIcons === 'function') {
+                window.fa.createIcons(toolbar);
+            }
+        }
+
+        renderShortcutsModal() {
+            const grid = document.getElementById('wbShortcutsGrid');
+            if (!grid) {
+                return;
+            }
+            const isDe = typeof window !== 'undefined' && window.I18N && window.I18N.locale === 'de';
+            const addRow = (label, kbd) => {
+                const row = document.createElement('div');
+                row.className = 'wb-shortcut-row';
+                const lbl = document.createElement('span');
+                lbl.textContent = label;
+                const badge = document.createElement('span');
+                badge.className = 'wb-kbd';
+                badge.textContent = kbd;
+                row.appendChild(lbl);
+                row.appendChild(badge);
+                grid.appendChild(row);
+            };
+            grid.replaceChildren();
+            for (const spec of TOOLBAR_ITEMS) {
+                addRow(t(spec.labelKey, spec.fallback), formatToolShortcut(spec));
+            }
+            for (const extra of EXTRA_SHORTCUT_ROWS) {
+                addRow(t(extra.labelKey, extra.fallback), isDe && extra.kbdDe ? extra.kbdDe : extra.kbd);
+            }
+        }
+
+        syncButtonTooltips() {
+            const buttons = document.querySelectorAll('[data-wb-tooltip]');
+            for (const btn of buttons) {
+                const label = btn.getAttribute('aria-label');
+                if (label) {
+                    btn.setAttribute('data-tooltip', label);
+                }
+            }
         }
 
         loadState() {
@@ -1910,31 +2138,28 @@
             for (const el of page.elements) {
                 const stroke = resolveRenderColor(el.strokeColor, dark);
                 const fillRaw = el.fillColor === 'transparent' ? 'none' : resolveRenderColor(el.fillColor, dark);
-                const dashAttr = el.strokeDash === 'dashed' ? ' stroke-dasharray="10 7"' : (el.strokeDash === 'dotted' ? ' stroke-dasharray="2 6"' : '');
+                const dotGap = Math.max(8, Math.round((el.strokeWidth || 2) * 2.6));
+                const dashAttr = el.strokeDash === 'dashed'
+                    ? ' stroke-dasharray="10 7" stroke-linecap="round"'
+                    : (el.strokeDash === 'dotted' ? ` stroke-dasharray="0.01 ${dotGap}" stroke-linecap="round"` : '');
                 const cx = el.x + (el.width || 0) / 2;
                 const cy = el.y + (el.height || 0) / 2;
                 const rotAttr = el.angle ? ` transform="rotate(${(el.angle * 180 / Math.PI).toFixed(2)} ${cx} ${cy})"` : '';
 
                 if (el.type === 'rect' || el.type === 'sticky') {
-                    const fillAttr = el.type === 'sticky' ? fillRaw : (el.fillStyle === 'none' ? 'none' : fillRaw);
-                    const fillOpacity = el.fillStyle === 'semi' ? ' fill-opacity="0.32"' : (el.fillStyle === 'hachure' ? ' fill-opacity="0.24"' : '');
                     const rx = el.type === 'rect' ? 8 : 2;
-                    parts.push(`<rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" rx="${rx}" fill="${fillAttr}"${fillOpacity} stroke="${stroke}" stroke-width="${el.strokeWidth}"${dashAttr}${rotAttr}/>`);
+                    parts.push(`<rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" rx="${rx}" ${getSvgFillAttrs(el, fillRaw)} stroke="${stroke}" stroke-width="${el.strokeWidth}"${dashAttr}${rotAttr}/>`);
                     if (el.text) {
                         parts.push(this.renderSvgText(el, dark));
                     }
                 } else if (el.type === 'diamond') {
                     const pts = `${cx},${el.y} ${el.x + el.width},${cy} ${cx},${el.y + el.height} ${el.x},${cy}`;
-                    const fillAttr = el.fillStyle === 'none' ? 'none' : fillRaw;
-                    const fillOpacity = el.fillStyle === 'semi' ? ' fill-opacity="0.32"' : (el.fillStyle === 'hachure' ? ' fill-opacity="0.24"' : '');
-                    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${fillOpacity} stroke="${stroke}" stroke-width="${el.strokeWidth}"${dashAttr}${rotAttr}/>`);
+                    parts.push(`<polygon points="${pts}" ${getSvgFillAttrs(el, fillRaw)} stroke="${stroke}" stroke-width="${el.strokeWidth}"${dashAttr}${rotAttr}/>`);
                     if (el.text) {
                         parts.push(this.renderSvgText(el, dark));
                     }
                 } else if (el.type === 'ellipse') {
-                    const fillAttr = el.fillStyle === 'none' ? 'none' : fillRaw;
-                    const fillOpacity = el.fillStyle === 'semi' ? ' fill-opacity="0.32"' : (el.fillStyle === 'hachure' ? ' fill-opacity="0.24"' : '');
-                    parts.push(`<ellipse cx="${cx}" cy="${cy}" rx="${el.width / 2}" ry="${el.height / 2}" fill="${fillAttr}"${fillOpacity} stroke="${stroke}" stroke-width="${el.strokeWidth}"${dashAttr}${rotAttr}/>`);
+                    parts.push(`<ellipse cx="${cx}" cy="${cy}" rx="${el.width / 2}" ry="${el.height / 2}" ${getSvgFillAttrs(el, fillRaw)} stroke="${stroke}" stroke-width="${el.strokeWidth}"${dashAttr}${rotAttr}/>`);
                     if (el.text) {
                         parts.push(this.renderSvgText(el, dark));
                     }
@@ -1950,19 +2175,15 @@
                         parts.push(`<line x1="${geom.x1}" y1="${geom.y1}" x2="${geom.x2}" y2="${geom.y2}" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round"${dashAttr}/>`);
                     }
                     if (el.type === 'arrow') {
-                        const ang = geom.endAngle;
-                        const head = 12 + el.strokeWidth * 1.4;
-                        const a1x = geom.x2 - head * Math.cos(ang - Math.PI / 6);
-                        const a1y = geom.y2 - head * Math.sin(ang - Math.PI / 6);
-                        const a2x = geom.x2 - head * Math.cos(ang + Math.PI / 6);
-                        const a2y = geom.y2 - head * Math.sin(ang + Math.PI / 6);
-                        parts.push(`<polyline points="${a1x},${a1y} ${geom.x2},${geom.y2} ${a2x},${a2y}" fill="none" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`);
+                        const ah = getArrowheadPoints(geom.x2, geom.y2, geom.endAngle, 12 + el.strokeWidth * 1.4);
+                        parts.push(`<polyline points="${ah.p1x},${ah.p1y} ${geom.x2},${geom.y2} ${ah.p2x},${ah.p2y}" fill="none" stroke="${stroke}" stroke-width="${el.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`);
                     }
                 } else if (el.type === 'pen' || el.type === 'highlighter') {
                     const d = el.points.map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${(el.x + pt[0]).toFixed(1)} ${(el.y + pt[1]).toFixed(1)}`).join(' ');
                     const op = el.type === 'highlighter' ? ' stroke-opacity="0.36"' : '';
                     const effWidth = getEffectiveStrokeWidth(el);
-                    parts.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${effWidth}" stroke-linecap="round" stroke-linejoin="round"${op}/>`);
+                    const penDash = el.type === 'highlighter' ? '' : dashAttr;
+                    parts.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${effWidth}" stroke-linecap="round" stroke-linejoin="round"${penDash}${op}/>`);
                 } else if (el.type === 'text') {
                     parts.push(this.renderSvgText(el, dark));
                 } else if (el.type === 'image') {
@@ -2075,9 +2296,6 @@
             const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
             this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
             this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-            if (this.spotlight && this.spotlight.active) {
-                this.syncMasksUi();
-            }
             this.requestRender();
         }
 
@@ -2248,9 +2466,10 @@
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
                 applyStrokeDash(ctx, el.strokeDash, el.strokeWidth);
+                const singlePass = el.strokeDash === 'dotted' || el.strokeDash === 'dashed';
                 if (geom.routing === 'curved') {
                     if (el.renderStyle === 'sketch') {
-                        drawSketchQuadratic(ctx, geom.x1, geom.y1, geom.ctrlX, geom.ctrlY, geom.x2, geom.y2, el.seed, 2.2);
+                        drawSketchQuadratic(ctx, geom.x1, geom.y1, geom.ctrlX, geom.ctrlY, geom.x2, geom.y2, el.seed, 2.2, singlePass);
                     } else {
                         ctx.beginPath();
                         ctx.moveTo(geom.x1, geom.y1);
@@ -2263,14 +2482,14 @@
                             const pA = geom.elbowPoints[i - 1];
                             const pB = geom.elbowPoints[i];
                             if (Math.hypot(pB[0] - pA[0], pB[1] - pA[1]) > 0.5) {
-                                drawSketchLine(ctx, pA[0], pA[1], pB[0], pB[1], el.seed + i * 31, 2.0);
+                                drawSketchLine(ctx, pA[0], pA[1], pB[0], pB[1], el.seed + i * 31, 2.0, singlePass);
                             }
                         }
                     } else {
                         traceCleanElbow(ctx, geom.elbowPoints);
                     }
                 } else if (el.renderStyle === 'sketch') {
-                    drawSketchLine(ctx, geom.x1, geom.y1, geom.x2, geom.y2, el.seed, 2.2);
+                    drawSketchLine(ctx, geom.x1, geom.y1, geom.x2, geom.y2, el.seed, 2.2, singlePass);
                 } else {
                     ctx.beginPath();
                     ctx.moveTo(geom.x1, geom.y1);
@@ -2278,17 +2497,12 @@
                     ctx.stroke();
                 }
                 if (el.type === 'arrow') {
-                    const ang = geom.endAngle;
-                    const head = 11 + el.strokeWidth * 1.5;
-                    const p1x = geom.x2 - head * Math.cos(ang - Math.PI / 6);
-                    const p1y = geom.y2 - head * Math.sin(ang - Math.PI / 6);
-                    const p2x = geom.x2 - head * Math.cos(ang + Math.PI / 6);
-                    const p2y = geom.y2 - head * Math.sin(ang + Math.PI / 6);
+                    const ah = getArrowheadPoints(geom.x2, geom.y2, geom.endAngle, 11 + el.strokeWidth * 1.5);
                     ctx.setLineDash([]);
                     ctx.beginPath();
-                    ctx.moveTo(p1x, p1y);
+                    ctx.moveTo(ah.p1x, ah.p1y);
                     ctx.lineTo(geom.x2, geom.y2);
-                    ctx.lineTo(p2x, p2y);
+                    ctx.lineTo(ah.p2x, ah.p2y);
                     ctx.stroke();
                 }
                 ctx.restore();
@@ -2392,23 +2606,26 @@
 
             if (el.renderStyle === 'sketch') {
                 const rng = mulberry32(el.seed);
+                const singlePass = el.strokeDash === 'dotted' || el.strokeDash === 'dashed';
                 if (el.type === 'rect') {
-                    drawSketchLine(ctx, 0, 0, el.width, 0, el.seed + 1, 2.2);
-                    drawSketchLine(ctx, el.width, 0, el.width, el.height, el.seed + 2, 2.2);
-                    drawSketchLine(ctx, el.width, el.height, 0, el.height, el.seed + 3, 2.2);
-                    drawSketchLine(ctx, 0, el.height, 0, 0, el.seed + 4, 2.2);
+                    drawSketchLine(ctx, 0, 0, el.width, 0, el.seed + 1, 2.2, singlePass);
+                    drawSketchLine(ctx, el.width, 0, el.width, el.height, el.seed + 2, 2.2, singlePass);
+                    drawSketchLine(ctx, el.width, el.height, 0, el.height, el.seed + 3, 2.2, singlePass);
+                    drawSketchLine(ctx, 0, el.height, 0, 0, el.seed + 4, 2.2, singlePass);
                 } else if (el.type === 'diamond') {
                     const hw = el.width / 2;
                     const hh = el.height / 2;
-                    drawSketchLine(ctx, hw, 0, el.width, hh, el.seed + 1, 2.2);
-                    drawSketchLine(ctx, el.width, hh, hw, el.height, el.seed + 2, 2.2);
-                    drawSketchLine(ctx, hw, el.height, 0, hh, el.seed + 3, 2.2);
-                    drawSketchLine(ctx, 0, hh, hw, 0, el.seed + 4, 2.2);
+                    drawSketchLine(ctx, hw, 0, el.width, hh, el.seed + 1, 2.2, singlePass);
+                    drawSketchLine(ctx, el.width, hh, hw, el.height, el.seed + 2, 2.2, singlePass);
+                    drawSketchLine(ctx, hw, el.height, 0, hh, el.seed + 3, 2.2, singlePass);
+                    drawSketchLine(ctx, 0, hh, hw, 0, el.seed + 4, 2.2, singlePass);
                 } else if (el.type === 'ellipse') {
                     traceRoughEllipse(ctx, el.width, el.height, rng, 2.1);
                     ctx.stroke();
-                    traceRoughEllipse(ctx, el.width, el.height, rng, 1.5);
-                    ctx.stroke();
+                    if (!singlePass) {
+                        traceRoughEllipse(ctx, el.width, el.height, rng, 1.5);
+                        ctx.stroke();
+                    }
                 }
             } else {
                 traceCleanShape(ctx, el.type, el.width, el.height);
@@ -2670,6 +2887,50 @@
                 }
             }
 
+            const rect = this.canvas.getBoundingClientRect();
+            const sx = e.clientX - rect.left;
+            const sy = e.clientY - rect.top;
+            const wPt = this.screenToWorld(sx, sy);
+            const page = this.getActivePage();
+
+            // Prevent browser default mousedown focus on <canvas tabindex="0"> from stealing focus from #wbTextEditor
+            if (this.activeTool === 'text' || this.activeTool === 'sticky') {
+                if (typeof e.preventDefault === 'function') {
+                    e.preventDefault();
+                }
+                if (this.workspace) {
+                    this.workspace.classList.remove('is-pointer-dragging');
+                }
+                const el = this.activeTool === 'text'
+                    ? this.addElement({
+                        type: 'text',
+                        x: wPt.x - 40,
+                        y: wPt.y - 18,
+                        width: 180,
+                        height: 44,
+                        text: ''
+                    })
+                    : this.addElement({
+                        type: 'sticky',
+                        x: wPt.x - 105,
+                        y: wPt.y - 90,
+                        width: 210,
+                        height: 180,
+                        fillColor: this.state.defaults.fillColor === 'transparent' ? '#fde047' : this.state.defaults.fillColor,
+                        fillStyle: 'solid',
+                        text: ''
+                    });
+                if (el) {
+                    this.selectedIds = new Set([el.id]);
+                    if (!this.state.toolLock) {
+                        this.setTool('select');
+                        this.selectedIds = new Set([el.id]);
+                    }
+                    this.openTextEditor(el);
+                }
+                return;
+            }
+
             if (this.canvas && this.canvas.setPointerCapture) {
                 try {
                     this.canvas.setPointerCapture(e.pointerId);
@@ -2677,12 +2938,6 @@
                     // Ignore in JSDOM
                 }
             }
-
-            const rect = this.canvas.getBoundingClientRect();
-            const sx = e.clientX - rect.left;
-            const sy = e.clientY - rect.top;
-            const wPt = this.screenToWorld(sx, sy);
-            const page = this.getActivePage();
 
             if (e.button === 1 || this.spacePressed || this.activeTool === 'hand') {
                 this.interaction = {
@@ -2699,48 +2954,6 @@
             if (this.activeTool === 'eraser') {
                 const erased = this.eraseAt(wPt.x, wPt.y);
                 this.interaction = { mode: 'erase', erasedAny: erased, snapshotPushed: false };
-                return;
-            }
-
-            if (this.activeTool === 'text') {
-                const el = this.addElement({
-                    type: 'text',
-                    x: wPt.x - 40,
-                    y: wPt.y - 18,
-                    width: 180,
-                    height: 44,
-                    text: ''
-                });
-                if (el) {
-                    this.selectedIds = new Set([el.id]);
-                    if (!this.state.toolLock) {
-                        this.setTool('select');
-                        this.selectedIds = new Set([el.id]);
-                    }
-                    this.openTextEditor(el);
-                }
-                return;
-            }
-
-            if (this.activeTool === 'sticky') {
-                const el = this.addElement({
-                    type: 'sticky',
-                    x: wPt.x - 105,
-                    y: wPt.y - 90,
-                    width: 210,
-                    height: 180,
-                    fillColor: this.state.defaults.fillColor === 'transparent' ? '#fde047' : this.state.defaults.fillColor,
-                    fillStyle: 'solid',
-                    text: ''
-                });
-                if (el) {
-                    this.selectedIds = new Set([el.id]);
-                    if (!this.state.toolLock) {
-                        this.setTool('select');
-                        this.selectedIds = new Set([el.id]);
-                    }
-                    this.openTextEditor(el);
-                }
                 return;
             }
 
@@ -2849,6 +3062,13 @@
             }
         }
 
+        ensureHistory(it) {
+            if (!it.historyPushed) {
+                this.pushHistorySnapshot(it.preSnapshot);
+                it.historyPushed = true;
+            }
+        }
+
         handlePointerMove(e) {
             if (e.pointerType === 'touch' && this.activePointers.has(e.pointerId)) {
                 this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -2896,12 +3116,10 @@
                 if (!it.historyPushed && Math.hypot(dx, dy) < 1) {
                     return;
                 }
-                if (!it.historyPushed) {
-                    this.pushHistorySnapshot(it.preSnapshot);
-                    it.historyPushed = true;
-                }
+                this.ensureHistory(it);
+                const byId = this.getElementMap(page);
                 for (const o of it.origins) {
-                    const target = page.elements.find(el => el.id === o.id);
+                    const target = byId.get(o.id);
                     if (target) {
                         target.x = o.x + dx;
                         target.y = o.y + dy;
@@ -2958,10 +3176,7 @@
                     this.requestRender();
                 }
             } else if (it.mode === 'endpoint') {
-                if (!it.historyPushed) {
-                    this.pushHistorySnapshot(it.preSnapshot);
-                    it.historyPushed = true;
-                }
+                this.ensureHistory(it);
                 const idx = it.handle === 'endpoint-0' ? 0 : 1;
                 const bind = this.findNearestBinding(wPt.x, wPt.y, el.id);
                 const nx = bind ? bind.point.x : wPt.x;
@@ -2979,10 +3194,7 @@
                 }
                 this.requestRender();
             } else if (it.mode === 'midpoint') {
-                if (!it.historyPushed) {
-                    this.pushHistorySnapshot(it.preSnapshot);
-                    it.historyPushed = true;
-                }
+                this.ensureHistory(it);
                 const midX = el.x + (el.points[0][0] + el.points[1][0]) / 2;
                 const midY = el.y + (el.points[0][1] + el.points[1][1]) / 2;
                 const ox = wPt.x - midX;
@@ -3004,10 +3216,7 @@
                 }
                 this.requestRender();
             } else if (it.mode === 'rotate') {
-                if (!it.historyPushed) {
-                    this.pushHistorySnapshot(it.preSnapshot);
-                    it.historyPushed = true;
-                }
+                this.ensureHistory(it);
                 const cx = el.x + el.width / 2;
                 const cy = el.y + el.height / 2;
                 let ang = Math.atan2(wPt.y - cy, wPt.x - cx) + Math.PI / 2;
@@ -3019,10 +3228,7 @@
                 this.updateBoundConnectors();
                 this.requestRender();
             } else if (it.mode === 'resize') {
-                if (!it.historyPushed) {
-                    this.pushHistorySnapshot(it.preSnapshot);
-                    it.historyPushed = true;
-                }
+                this.ensureHistory(it);
                 const orig = it.origEl;
                 const dx = wPt.x - it.startWx;
                 const dy = wPt.y - it.startWy;
@@ -3621,103 +3827,7 @@
             }
         }
 
-        // --- Masks (Projecteur Spotlight + Caches de réponse) ---
-        buildSpotlightPathD(wsWidth, wsHeight, spot) {
-            const maxW = Math.max(1200, Math.ceil(wsWidth));
-            const maxH = Math.max(800, Math.ceil(wsHeight));
-            const outer = `M -1000 -1000 H ${maxW + 2000} V ${maxH + 2000} H -1000 Z`;
-            if (spot.shape === 'rect') {
-                const x = Math.round(spot.x);
-                const y = Math.round(spot.y);
-                const w = Math.max(40, Math.round(spot.width));
-                const h = Math.max(40, Math.round(spot.height));
-                const r = Math.min(16, Math.floor(w / 4), Math.floor(h / 4));
-                return `${outer} M ${x + r} ${y} H ${x + w - r} A ${r} ${r} 0 0 1 ${x + w} ${y + r} V ${y + h - r} A ${r} ${r} 0 0 1 ${x + w - r} ${y + h} H ${x + r} A ${r} ${r} 0 0 1 ${x} ${y + h - r} V ${y + r} A ${r} ${r} 0 0 1 ${x + r} ${y} Z`;
-            }
-            const rx = Math.max(20, Math.round(spot.width / 2));
-            const ry = Math.max(20, Math.round(spot.height / 2));
-            const cx = Math.round(spot.x + rx);
-            const cy = Math.round(spot.y + ry);
-            return `${outer} M ${cx - rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`;
-        }
-
-        toggleSpotlight(forceActive, shape) {
-            const hasShape = (shape === 'circle' || shape === 'rect');
-            let next;
-            if (forceActive !== undefined) {
-                next = Boolean(forceActive);
-            } else if (hasShape) {
-                next = !(this.spotlight.active && this.spotlight.shape === shape);
-            } else {
-                next = !this.spotlight.active;
-            }
-            const targetShape = hasShape ? shape : this.spotlight.shape;
-            const ws = this.getWorkspaceBounds();
-            if (next && !this.spotlight.active) {
-                this.spotlight.shape = targetShape;
-                const w = targetShape === 'circle'
-                    ? clamp(Math.round(ws.width * 0.28), 180, 340)
-                    : clamp(Math.round(ws.width * 0.34), 220, 440);
-                const h = targetShape === 'circle'
-                    ? w
-                    : clamp(Math.round(ws.height * 0.26), 150, 280);
-                this.spotlight.width = w;
-                this.spotlight.height = h;
-                this.spotlight.x = Math.round((ws.width - w) / 2);
-                this.spotlight.y = Math.round((ws.height - h) / 2);
-            } else if (next && hasShape && this.spotlight.shape !== targetShape) {
-                this.setSpotlightShape(targetShape);
-                return;
-            }
-            this.spotlight.active = next;
-            this.syncMasksUi();
-        }
-
-        setSpotlightShape(shape) {
-            if (shape !== 'circle' && shape !== 'rect') {
-                return;
-            }
-            this.spotlight.shape = shape;
-            const ws = this.getWorkspaceBounds();
-            if (shape === 'circle') {
-                const side = clamp(
-                    Math.round((this.spotlight.width + this.spotlight.height) / 2),
-                    120,
-                    Math.max(120, Math.min(ws.width, ws.height) - 32)
-                );
-                this.spotlight.width = side;
-                this.spotlight.height = side;
-            } else if (Math.abs(this.spotlight.width - this.spotlight.height) < 12) {
-                const nextW = clamp(Math.round(this.spotlight.width * 1.28), 160, Math.max(160, ws.width - 32));
-                const nextH = clamp(Math.round(this.spotlight.height * 0.78), 120, Math.max(120, ws.height - 32));
-                this.spotlight.width = nextW;
-                this.spotlight.height = nextH;
-            }
-            this.spotlight.x = clamp(this.spotlight.x, 0, Math.max(0, ws.width - this.spotlight.width));
-            this.spotlight.y = clamp(this.spotlight.y, 0, Math.max(0, ws.height - this.spotlight.height));
-            this.syncMasksUi();
-        }
-
-        toggleSpotlightShape() {
-            this.setSpotlightShape(this.spotlight.shape === 'circle' ? 'rect' : 'circle');
-        }
-
-        setSpotlightRect(spec) {
-            if (!spec || typeof spec !== 'object') {
-                return;
-            }
-            const ws = this.getWorkspaceBounds();
-            const w = clamp(Number(spec.width) || this.spotlight.width, 80, ws.width - 20);
-            const h = clamp(Number(spec.height) || this.spotlight.height, 80, ws.height - 20);
-            const x = clamp(Number.isFinite(Number(spec.x)) ? Number(spec.x) : this.spotlight.x, 0, Math.max(0, ws.width - w));
-            const y = clamp(Number.isFinite(Number(spec.y)) ? Number(spec.y) : this.spotlight.y, 0, Math.max(0, ws.height - h));
-            this.spotlight.x = x;
-            this.spotlight.y = y;
-            this.spotlight.width = w;
-            this.spotlight.height = h;
-            this.syncMasksUi();
-        }
-
+        // --- Answer Cover Patches (Caches de réponse) ---
         addCoverPatch(spec) {
             const ws = this.getWorkspaceBounds();
             const opts = spec || {};
@@ -3760,45 +3870,11 @@
         }
 
         clearAllMasks() {
-            this.spotlight.active = false;
             this.covers = [];
             this.syncMasksUi();
         }
 
         syncMasksUi() {
-            const spotOverlay = document.getElementById('wbSpotlightOverlay');
-            const spotFrame = document.getElementById('wbSpotlightFrame');
-            const spotPath = document.getElementById('wbSpotlightPath');
-            const circleBtn = document.getElementById('wbSpotlightCircleBtn');
-            const rectBtn = document.getElementById('wbSpotlightRectBtn');
-            const isCircle = this.spotlight.shape === 'circle';
-
-            if (spotOverlay) {
-                spotOverlay.hidden = !this.spotlight.active;
-            }
-            if (this.spotlight.active) {
-                const ws = this.getWorkspaceBounds();
-                if (spotPath) {
-                    spotPath.setAttribute('d', this.buildSpotlightPathD(ws.width, ws.height, this.spotlight));
-                }
-                if (spotFrame) {
-                    spotFrame.classList.toggle('is-circle', isCircle);
-                    spotFrame.classList.toggle('is-rect', !isCircle);
-                    spotFrame.style.left = Math.round(this.spotlight.x) + 'px';
-                    spotFrame.style.top = Math.round(this.spotlight.y) + 'px';
-                    spotFrame.style.width = Math.round(this.spotlight.width) + 'px';
-                    spotFrame.style.height = Math.round(this.spotlight.height) + 'px';
-                }
-                if (circleBtn) {
-                    circleBtn.classList.toggle('active', isCircle);
-                    circleBtn.setAttribute('aria-pressed', isCircle ? 'true' : 'false');
-                }
-                if (rectBtn) {
-                    rectBtn.classList.toggle('active', !isCircle);
-                    rectBtn.setAttribute('aria-pressed', !isCircle ? 'true' : 'false');
-                }
-            }
-
             const coversLayer = document.getElementById('wbCoversLayer');
             if (coversLayer) {
                 coversLayer.replaceChildren();
@@ -3859,17 +3935,8 @@
             }
 
             const maskBtn = document.getElementById('wbMaskBtn');
-            const spotCircleItem = document.getElementById('wbMaskSpotlightCircle');
-            const spotRectItem = document.getElementById('wbMaskSpotlightRect');
-            const anyMask = this.spotlight.active || this.covers.length > 0;
             if (maskBtn) {
-                maskBtn.classList.toggle('active', anyMask);
-            }
-            if (spotCircleItem) {
-                spotCircleItem.classList.toggle('active', this.spotlight.active && isCircle);
-            }
-            if (spotRectItem) {
-                spotRectItem.classList.toggle('active', this.spotlight.active && !isCircle);
+                maskBtn.classList.toggle('active', this.covers.length > 0);
             }
         }
 
@@ -4261,62 +4328,78 @@
                 const el = document.getElementById(id);
                 if (el) { el.addEventListener('click', fn); }
             };
-
-            bindBtn('wbBringFrontBtn', () => this.bringSelectionToFront());
-            bindBtn('wbSendBackBtn', () => this.sendSelectionToBack());
-            bindBtn('wbDuplicateSelBtn', () => this.duplicateSelection());
-            bindBtn('wbLockElementBtn', () => this.toggleLockSelection());
-            bindBtn('wbDeleteSelBtn', () => this.deleteSelection());
-
-            bindBtn('wbZoomOutBtn', () => this.zoomAt(0.85));
-            bindBtn('wbZoomResetBtn', () => this.resetZoom());
-            bindBtn('wbZoomInBtn', () => this.zoomAt(1.18));
-            bindBtn('wbZoomFitBtn', () => this.fitToContent());
-            bindBtn('wbUndoBtn', () => this.undo());
-            bindBtn('wbRedoBtn', () => this.redo());
-
-            bindBtn('wbPrevPageBtn', () => this.switchPage(this.state.activePageIndex - 1));
-            bindBtn('wbNextPageBtn', () => this.switchPage(this.state.activePageIndex + 1));
-            bindBtn('wbAddPageBtn', () => this.addPage());
-            bindBtn('wbDupPageBtn', () => this.duplicatePage());
-            bindBtn('wbDelPageBtn', () => this.deletePage());
-
-            bindBtn('wbMobileInspectorBtn', () => {
-                if (inspector) {
-                    const open = inspector.classList.toggle('mobile-open');
-                    if (open) { inspector.hidden = false; }
-                    const mb = document.getElementById('wbMobileInspectorBtn');
-                    if (mb) { mb.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-                }
-            });
-
-            bindBtn('wbExitProjectionBtn', () => {
-                if (typeof window.setProjectionMode === 'function') {
-                    window.setProjectionMode(false);
-                }
-            });
-
-            bindBtn('wbBgBtn', (e) => {
-                e.stopPropagation();
-                const pop = document.getElementById('wbBgPopover');
-                const menuPop = document.getElementById('wbMenuPopover');
-                if (menuPop) { menuPop.hidden = true; }
+            const toggleTopPopover = (openId, closeId, btn) => {
+                const pop = document.getElementById(openId);
+                const other = document.getElementById(closeId);
+                if (other) { other.hidden = true; }
                 if (pop) {
                     pop.hidden = !pop.hidden;
-                    e.currentTarget.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
+                    btn.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
                 }
-            });
+            };
 
-            bindBtn('wbMenuBtn', (e) => {
-                e.stopPropagation();
-                const pop = document.getElementById('wbMenuPopover');
-                const bgPop = document.getElementById('wbBgPopover');
-                if (bgPop) { bgPop.hidden = true; }
-                if (pop) {
-                    pop.hidden = !pop.hidden;
-                    e.currentTarget.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
-                }
-            });
+            const buttonBindings = [
+                ['wbBringFrontBtn', () => this.bringSelectionToFront()],
+                ['wbSendBackBtn', () => this.sendSelectionToBack()],
+                ['wbDuplicateSelBtn', () => this.duplicateSelection()],
+                ['wbLockElementBtn', () => this.toggleLockSelection()],
+                ['wbDeleteSelBtn', () => this.deleteSelection()],
+                ['wbZoomOutBtn', () => this.zoomAt(0.85)],
+                ['wbZoomResetBtn', () => this.resetZoom()],
+                ['wbZoomInBtn', () => this.zoomAt(1.18)],
+                ['wbZoomFitBtn', () => this.fitToContent()],
+                ['wbUndoBtn', () => this.undo()],
+                ['wbRedoBtn', () => this.redo()],
+                ['wbPrevPageBtn', () => this.switchPage(this.state.activePageIndex - 1)],
+                ['wbNextPageBtn', () => this.switchPage(this.state.activePageIndex + 1)],
+                ['wbAddPageBtn', () => this.addPage()],
+                ['wbDupPageBtn', () => this.duplicatePage()],
+                ['wbDelPageBtn', () => this.deletePage()],
+                ['wbMobileInspectorBtn', () => {
+                    if (inspector) {
+                        const open = inspector.classList.toggle('mobile-open');
+                        if (open) { inspector.hidden = false; }
+                        const mb = document.getElementById('wbMobileInspectorBtn');
+                        if (mb) { mb.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+                    }
+                }],
+                ['wbExitProjectionBtn', () => {
+                    if (typeof window.setProjectionMode === 'function') {
+                        window.setProjectionMode(false);
+                    }
+                }],
+                ['wbBgBtn', (e) => {
+                    e.stopPropagation();
+                    toggleTopPopover('wbBgPopover', 'wbMenuPopover', e.currentTarget);
+                }],
+                ['wbMenuBtn', (e) => {
+                    e.stopPropagation();
+                    toggleTopPopover('wbMenuPopover', 'wbBgPopover', e.currentTarget);
+                }],
+                ['wbExportPngBtn', () => { this.closePopovers(); this.exportPNG(); }],
+                ['wbExportSvgBtn', () => {
+                    this.closePopovers();
+                    this.downloadFile(`tableau-blanc-page-${this.state.activePageIndex + 1}.svg`, this.exportSVG(), 'image/svg+xml');
+                    notify(t('tableau_blanc.toast_exported_svg', 'SVG exporté'), 'success');
+                }],
+                ['wbCopyPngBtn', () => { this.closePopovers(); this.copyPNG(); }],
+                ['wbSaveJsonBtn', () => {
+                    this.closePopovers();
+                    this.downloadFile('tableau-blanc.ednum.json', this.exportJSON(), 'application/json');
+                    notify(t('tableau_blanc.toast_saved_json', 'Fichier enregistré'), 'success');
+                }],
+                ['wbOpenJsonBtn', () => {
+                    this.closePopovers();
+                    const jsonIn = document.getElementById('wbJsonInput');
+                    if (jsonIn) { jsonIn.click(); }
+                }],
+                ['wbClearPageBtn', () => { this.closePopovers(); this.clearPage(); }],
+                ['wbHelpBtn', () => this.toggleShortcutsModal(true)],
+                ['wbCloseShortcutsBtn', () => this.toggleShortcutsModal(false)]
+            ];
+            for (const [id, fn] of buttonBindings) {
+                bindBtn(id, fn);
+            }
 
             const bgPopover = document.getElementById('wbBgPopover');
             if (bgPopover) {
@@ -4328,31 +4411,6 @@
                     }
                 });
             }
-
-            bindBtn('wbExportPngBtn', () => { this.closePopovers(); this.exportPNG(); });
-            bindBtn('wbExportSvgBtn', () => {
-                this.closePopovers();
-                this.downloadFile(`tableau-blanc-page-${this.state.activePageIndex + 1}.svg`, this.exportSVG(), 'image/svg+xml');
-                notify(t('tableau_blanc.toast_exported_svg', 'SVG exporté'), 'success');
-            });
-            bindBtn('wbCopyPngBtn', () => { this.closePopovers(); this.copyPNG(); });
-            bindBtn('wbSaveJsonBtn', () => {
-                this.closePopovers();
-                this.downloadFile('tableau-blanc.ednum.json', this.exportJSON(), 'application/json');
-                notify(t('tableau_blanc.toast_saved_json', 'Fichier enregistré'), 'success');
-            });
-            bindBtn('wbOpenJsonBtn', () => {
-                this.closePopovers();
-                const jsonIn = document.getElementById('wbJsonInput');
-                if (jsonIn) { jsonIn.click(); }
-            });
-            bindBtn('wbClearPageBtn', () => {
-                this.closePopovers();
-                this.clearPage();
-            });
-
-            bindBtn('wbHelpBtn', () => this.toggleShortcutsModal(true));
-            bindBtn('wbCloseShortcutsBtn', () => this.toggleShortcutsModal(false));
 
             const modal = document.getElementById('wbShortcutsModal');
             if (modal) {
@@ -4458,20 +4516,6 @@
                     return;
                 }
 
-                const keyMap = {
-                    'p': 'pen', '1': 'pen',
-                    'm': 'highlighter', '2': 'highlighter',
-                    't': 'text', '3': 'text',
-                    'e': 'eraser', '4': 'eraser',
-                    'v': 'select', '5': 'select',
-                    'h': 'hand',
-                    'r': 'rect', '6': 'rect',
-                    'd': 'diamond', '7': 'diamond',
-                    'o': 'ellipse', '8': 'ellipse',
-                    'a': 'arrow', '9': 'arrow',
-                    'l': 'line', '0': 'line',
-                    'n': 'sticky'
-                };
                 const lower = e.key.toLowerCase();
                 if (lower === 'q') {
                     this.toggleToolLock();
@@ -4480,8 +4524,8 @@
                     if (imgIn) { imgIn.click(); }
                 } else if (e.key === '?') {
                     this.toggleShortcutsModal();
-                } else if (keyMap[lower]) {
-                    this.setTool(keyMap[lower]);
+                } else if (TOOL_KEY_MAP[lower]) {
+                    this.setTool(TOOL_KEY_MAP[lower]);
                 }
             });
 
@@ -4517,14 +4561,6 @@
                 e.stopPropagation();
                 togglePopover('wbMaskPopover', e.currentTarget);
             });
-            bindBtn('wbMaskSpotlightCircle', () => {
-                this.closePopovers();
-                this.toggleSpotlight(undefined, 'circle');
-            });
-            bindBtn('wbMaskSpotlightRect', () => {
-                this.closePopovers();
-                this.toggleSpotlight(undefined, 'rect');
-            });
             bindBtn('wbAddCoverBtn', () => {
                 this.closePopovers();
                 this.addCoverPatch();
@@ -4533,10 +4569,6 @@
                 this.closePopovers();
                 this.clearAllMasks();
             });
-
-            bindBtn('wbSpotlightCircleBtn', () => this.setSpotlightShape('circle'));
-            bindBtn('wbSpotlightRectBtn', () => this.setSpotlightShape('rect'));
-            bindBtn('wbSpotlightCloseBtn', () => this.toggleSpotlight(false));
 
             bindBtn('wbWidgetsBtn', (e) => {
                 e.stopPropagation();
@@ -4576,43 +4608,6 @@
                         startX: e.clientX,
                         startY: e.clientY,
                         orig: { ...this.curtain }
-                    });
-                });
-            }
-
-            const spotPath = document.getElementById('wbSpotlightPath');
-            if (spotPath) {
-                spotPath.addEventListener('pointerdown', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    startOverlayDrag({
-                        kind: 'spotlight',
-                        mode: 'move',
-                        startX: e.clientX,
-                        startY: e.clientY,
-                        orig: { ...this.spotlight }
-                    });
-                });
-            }
-
-            const spotFrame = document.getElementById('wbSpotlightFrame');
-            if (spotFrame) {
-                spotFrame.addEventListener('pointerdown', (e) => {
-                    if (e.target.closest('button')) {
-                        return;
-                    }
-                    const handle = e.target.closest('[data-spotlight-handle]');
-                    if (!handle) {
-                        return;
-                    }
-                    e.preventDefault();
-                    e.stopPropagation();
-                    startOverlayDrag({
-                        kind: 'spotlight',
-                        mode: handle.dataset.spotlightHandle,
-                        startX: e.clientX,
-                        startY: e.clientY,
-                        orig: { ...this.spotlight }
                     });
                 });
             }
@@ -4728,29 +4723,6 @@
                         next.right = clamp(drag.orig.right + dx / ws.width, drag.orig.left + minSpan, 1);
                     }
                     this.setCurtainBounds(next);
-                } else if (drag.kind === 'spotlight') {
-                    if (drag.mode === 'move') {
-                        this.setSpotlightRect({
-                            x: drag.orig.x + dx,
-                            y: drag.orig.y + dy,
-                            width: drag.orig.width,
-                            height: drag.orig.height
-                        });
-                    } else {
-                        let w = Math.max(80, drag.orig.width + dx);
-                        let h = Math.max(80, drag.orig.height + dy);
-                        if (this.spotlight.shape === 'circle') {
-                            const side = Math.max(w, h);
-                            w = side;
-                            h = side;
-                        }
-                        this.setSpotlightRect({
-                            x: drag.orig.x,
-                            y: drag.orig.y,
-                            width: w,
-                            height: h
-                        });
-                    }
                 } else if (drag.kind === 'cover') {
                     const cover = this.covers.find(c => c.id === drag.id);
                     if (!cover) {

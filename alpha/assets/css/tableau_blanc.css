@@ -48,6 +48,9 @@
     --wb-island-border: rgba(148, 163, 184, 0.35);
     --wb-island-shadow: 0 8px 24px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.06);
     --wb-pill-hover: rgba(37, 99, 235, 0.10);
+    --wb-primary-ring: rgba(37, 99, 235, 0.28);
+    --wb-drag-bg: rgba(37, 99, 235, 0.08);
+    --wb-cover-revealed-bg: rgba(37, 99, 235, 0.06);
 }
 
 body.dark {
@@ -74,6 +77,9 @@ body.dark {
     --wb-island-border: rgba(148, 163, 184, 0.22);
     --wb-island-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
     --wb-pill-hover: rgba(59, 130, 246, 0.18);
+    --wb-primary-ring: rgba(59, 130, 246, 0.35);
+    --wb-drag-bg: rgba(59, 130, 246, 0.12);
+    --wb-cover-revealed-bg: rgba(59, 130, 246, 0.12);
 }
 
 body.high-contrast {
@@ -145,13 +151,6 @@ body.dark .container > header.app-header:first-child {
     background: rgba(15, 23, 42, 0.45);
 }
 
-.header-title-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-width: 0;
-}
-
 .header-icon {
     background: var(--primary);
     color: #ffffff;
@@ -191,13 +190,6 @@ body.dark .badge-level {
     border-color: var(--border);
 }
 
-.action-buttons {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    flex-shrink: 0;
-}
-
 /* Whiteboard stage */
 .wb-workspace {
     position: relative;
@@ -216,7 +208,7 @@ body.dark .badge-level {
     inset: 12px;
     border: 2.5px dashed var(--primary);
     border-radius: var(--radius-xl);
-    background: rgba(37, 99, 235, 0.08);
+    background: var(--wb-drag-bg);
     pointer-events: none;
     z-index: 40;
 }
@@ -353,6 +345,32 @@ body.projection .wb-popover-bg {
     flex-shrink: 0;
 }
 
+/* Shared interactive button base */
+.wb-tool-btn,
+.wb-pill-btn,
+.wb-seg-btn,
+.wb-mini-ctrl-btn,
+.wb-widget-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.wb-tool-btn svg,
+.wb-tool-btn i,
+.wb-pill-btn svg,
+.wb-pill-btn i,
+.wb-seg-btn svg,
+.wb-seg-btn i,
+.wb-mini-ctrl-btn svg,
+.wb-mini-ctrl-btn i,
+.wb-widget-btn svg,
+.wb-widget-btn i {
+    pointer-events: none;
+}
+
 .wb-tool-btn {
     position: relative;
     width: 38px;
@@ -363,10 +381,6 @@ body.projection .wb-popover-bg {
     border-radius: var(--radius-lg);
     background: transparent;
     color: var(--text-main);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
     flex-shrink: 0;
     transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
 }
@@ -387,7 +401,7 @@ body.projection .wb-popover-bg {
 .wb-tool-btn.active {
     background: var(--primary);
     color: #ffffff;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+    box-shadow: 0 2px 8px var(--wb-primary-ring);
 }
 
 .wb-tool-btn.active-lock {
@@ -404,7 +418,6 @@ body.dark .wb-tool-btn.active-lock {
 .wb-tool-btn i {
     width: 17px;
     height: 17px;
-    pointer-events: none;
 }
 
 .wb-key-hint {
@@ -441,14 +454,9 @@ body.dark .wb-tool-btn.active-lock {
     border-radius: var(--radius-lg);
     background: transparent;
     color: var(--text-main);
-    font-family: inherit;
     font-size: 0.8rem;
     font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     gap: 6px;
-    cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -471,7 +479,6 @@ body.dark .wb-tool-btn.active-lock {
 .wb-pill-btn i {
     width: 15px;
     height: 15px;
-    pointer-events: none;
 }
 
 /* Left contextual inspector */
@@ -597,14 +604,9 @@ body.dark .wb-swatch {
     border-radius: var(--radius-md);
     background: transparent;
     color: var(--text-main);
-    font-family: inherit;
     font-size: 0.74rem;
     font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     gap: 4px;
-    cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
@@ -623,7 +625,6 @@ body.dark .wb-swatch {
 .wb-seg-btn i {
     width: 14px;
     height: 14px;
-    pointer-events: none;
 }
 
 .wb-seg-row--routing .wb-seg-btn {
@@ -722,21 +723,7 @@ body.dark .wb-swatch {
     gap: 4px;
 }
 
-.wb-popover-bottom {
-    top: auto;
-    bottom: 62px;
-    right: 16px;
-}
-
-.wb-popover-mask {
-    right: 92px;
-}
-
-.wb-popover-widgets {
-    right: 16px;
-}
-
-/* Classroom presentation overlays: Covers, Spotlight, Curtain */
+/* Classroom presentation overlays: Covers, Curtain */
 .wb-covers-layer {
     position: absolute;
     inset: 0;
@@ -763,7 +750,7 @@ body.dark .wb-swatch {
 }
 
 .wb-cover-patch.is-revealed {
-    background: rgba(37, 99, 235, 0.06);
+    background: var(--wb-cover-revealed-bg);
     border-style: dashed;
     border-color: var(--primary);
     box-shadow: none;
@@ -815,23 +802,18 @@ body.dark .wb-swatch {
     border-radius: 8px;
     background: rgba(15, 23, 42, 0.80);
     color: #f8fafc;
-    font-family: inherit;
     font-size: 0.78rem;
     font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     gap: 4px;
-    cursor: pointer;
     transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
 .wb-mini-ctrl-btn:hover {
-    background: #2563eb;
+    background: var(--primary);
 }
 
 .wb-mini-ctrl-btn.active {
-    background: #2563eb;
+    background: var(--primary);
     border-color: #93c5fd;
 }
 
@@ -843,108 +825,6 @@ body.dark .wb-swatch {
 .wb-mini-ctrl-btn i {
     width: 13px;
     height: 13px;
-    pointer-events: none;
-}
-
-/* Spotlight (Mask Variant 1) */
-.wb-spotlight-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 15;
-    pointer-events: none;
-}
-
-.wb-spotlight-overlay[hidden] {
-    display: none;
-}
-
-.wb-spotlight-svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    pointer-events: none;
-}
-
-.wb-spotlight-backdrop {
-    fill: rgba(15, 23, 42, 0.86);
-    fill-rule: evenodd;
-    pointer-events: visibleFill;
-    cursor: grab;
-}
-
-.wb-spotlight-backdrop:active {
-    cursor: grabbing;
-}
-
-.wb-spotlight-frame {
-    position: absolute;
-    border: 2.5px solid rgba(96, 165, 250, 0.90);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
-    pointer-events: none;
-}
-
-.wb-spotlight-frame.is-circle {
-    border-radius: 50%;
-}
-
-.wb-spotlight-frame.is-rect {
-    border-radius: 16px;
-}
-
-.wb-spotlight-drag-bar {
-    position: absolute;
-    top: -16px;
-    left: 50%;
-    transform: translateX(-50%);
-    min-width: 68px;
-    height: 30px;
-    padding: 0 10px;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.88);
-    border: 1px solid rgba(148, 163, 184, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: grab;
-    pointer-events: auto;
-    touch-action: none;
-}
-
-.wb-spotlight-drag-bar:active {
-    cursor: grabbing;
-}
-
-.wb-spotlight-grip {
-    width: 28px;
-    height: 4px;
-    border-radius: 999px;
-    background: rgba(248, 250, 252, 0.85);
-}
-
-.wb-spotlight-controls {
-    position: absolute;
-    top: -16px;
-    right: 0;
-    display: flex;
-    gap: 4px;
-    pointer-events: auto;
-}
-
-.wb-spotlight-resize {
-    position: absolute;
-    right: -10px;
-    bottom: -10px;
-    width: 28px;
-    height: 28px;
-    border-radius: 999px;
-    background: #2563eb;
-    border: 2px solid #ffffff;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
-    cursor: nwse-resize;
-    pointer-events: auto;
-    touch-action: none;
 }
 
 /* Curtain (Rideau 4 bords) */
@@ -1140,10 +1020,6 @@ body.dark .wb-swatch {
     color: #ffffff;
     font-size: 0.9rem;
     font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
     transition: background-color 0.14s ease;
 }
 
@@ -1159,7 +1035,6 @@ body.dark .wb-swatch {
 .wb-widget-btn i {
     width: 12px;
     height: 12px;
-    pointer-events: none;
 }
 
 .wb-widget-body {
@@ -1236,6 +1111,20 @@ body.dark .wb-swatch {
 
 .wb-popover-bg {
     right: 96px;
+}
+
+.wb-popover-bottom {
+    top: auto;
+    bottom: 68px;
+    right: 16px;
+}
+
+.wb-popover-mask {
+    right: 92px;
+}
+
+.wb-popover-widgets {
+    right: 16px;
 }
 
 .wb-menu-item {
@@ -1557,6 +1446,7 @@ body.high-contrast footer.no-print a {
     }
 
     .wb-popover-bottom {
+        top: auto;
         bottom: 118px;
         right: 10px;
     }
@@ -1583,7 +1473,6 @@ body.high-contrast footer.no-print a {
     .wb-exit-projection-btn,
     .wb-mobile-inspector-btn,
     .wb-curtain-overlay,
-    .wb-spotlight-overlay,
     .wb-covers-layer,
     .wb-widgets-layer {
         display: none !important;
